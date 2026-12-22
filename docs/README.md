@@ -8,6 +8,7 @@
 - [Adaptadores opcionales](adapters/README.md)
 - [Galería de vistas y regeneración](galeria.md)
 - [Licencias y créditos](licencias.md)
+- [Releases y publicación de versiones](releases/README.md)
 
 Documentación de componentes: [sesión](../sesion/README.md),
 [Quickshell](../quickshell/README.md), [terminal](../Terminal/README.md).
