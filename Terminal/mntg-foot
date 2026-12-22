@@ -1,0 +1,9 @@
+#!/bin/sh
+# Perfil opcional para una nueva instancia. No escribe en ~/.config.
+set -eu
+base=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+export MNTG_TERMINAL="$base"
+if [ "$#" -gt 0 ]; then
+    exec foot --config="$base/foot.ini" "$@"
+fi
+exec foot --config="$base/foot.ini" fish -C 'source "$MNTG_TERMINAL/inicio.fish"'

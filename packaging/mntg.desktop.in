@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=MNTG
+Comment=Sesión MNTG sobre Hyprland
+Exec=@SUPERVISOR@ session --sddm --energy
+Type=Application
+DesktopNames=Hyprland

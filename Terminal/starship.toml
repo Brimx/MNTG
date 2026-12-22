@@ -1,0 +1,22 @@
+# Configuración mínima de Starship para MNTG cuando no existe ~/.config/starship.toml
+add_newline = false
+format = "$directory$git_branch$git_status$character"
+
+[directory]
+style = "bold #e9e2d0"
+truncation_length = 3
+truncate_to_repo = true
+format = "[$path]($style)[$read_only]($read_only_style) "
+
+[git_branch]
+style = "bold #80dbe4"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "bold #ffc857"
+format = "($all_status$ahead_behind) "
+
+[character]
+success_symbol = "[❯](bold #6ba3ff)"
+error_symbol = "[❯](bold #ff7167)"
+vimcmd_symbol = "[❮](bold #7ccb8c)"

@@ -1,0 +1,491 @@
+#!/usr/bin/python3
+"""CLI e instalador no destructivo de MNTG.
+
+Instala versiones completas bajo ${XDG_DATA_HOME:-~/.local/share}/mntg,
+conserva la versión anterior para reversión y solo escribe en rutas propias.
+Nunca modifica ~/.config/hypr, otras sesiones, hyprland.desktop ni unidades ajenas.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+SOURCE = Path(__file__).resolve().parent.parent
+CONFIG_SCHEMA = 1
+RUNTIME = ("quickshell", "sesion", "Terminal", "bin", "packaging", "assets/fonts", "assets/wallpaper", "assets/brand", "VERSION", "README.md")
+IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git")
+
+# comando -> paquete Arch (orientativo; el instalador solo comprueba por defecto)
+CORE = {
+    "quickshell": "quickshell",
+    "Hyprland": "hyprland",
+    "start-hyprland": "hyprland",
+    "hyprctl": "hyprland",
+    "qs": "quickshell",
+    "python3": "python",
+    "foot": "foot",
+    "fish": "fish",
+    "fastfetch": "fastfetch",
+    "starship": "starship",
+    "btop": "btop",
+    "wl-paste": "wl-clipboard",
+    "wl-copy": "wl-clipboard",
+    "cliphist": "cliphist",
+    "grim": "grim",
+    "slurp": "slurp",
+    "hyprpicker": "hyprpicker",
+    "tesseract": "tesseract",
+    "pactl": "libpulse",
+    "powerprofilesctl": "power-profiles-daemon",
+    "notify-send": "libnotify",
+    "thunar": "thunar",
+    "foot": "foot",
+    "dbus-update-activation-environment": "dbus",
+}
+OPTIONAL = {
+    "hyprlock": "hyprlock",
+    "hypridle": "hypridle",
+    "magick": "imagemagick",
+    "asusctl": "asusctl",
+    "vrgb": "vrgb (AUR/local)",
+}
+PYMODULES = {"PIL": "python-pillow", "gi": "python-gobject", "libevdev": "python-libevdev"}
+
+
+def version_of(root):
+    try:
+        return (Path(root) / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "desconocida"
+
+
+def default_root():
+    env = os.environ.get("MNTG_INSTALL_ROOT")
+    if env:
+        return Path(env).expanduser()
+    data = os.environ.get("XDG_DATA_HOME")
+    return (Path(data) if data else Path.home() / ".local" / "share") / "mntg"
+
+
+def config_dir():
+    env = os.environ.get("XDG_CONFIG_HOME")
+    return (Path(env) if env else Path.home() / ".config") / "mntg"
+
+
+def bin_dir():
+    env = os.environ.get("MNTG_BIN_DIR")
+    return Path(env).expanduser() if env else Path.home() / ".local" / "bin"
+
+
+def sddm_path():
+    env = os.environ.get("MNTG_SDDM_DIR")
+    return Path(env).expanduser() if env else Path("/usr/share/wayland-sessions")
+
+
+def read_manifest():
+    path = config_dir() / "install.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def write_json(path, data):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.chmod(temporary, 0o600)
+    temporary.replace(path)
+
+
+def copy_tree(source, target):
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    for item in RUNTIME:
+        origin = Path(source) / item
+        if not origin.exists():
+            continue
+        destination = target / item
+        if origin.is_dir():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(origin, destination, ignore=IGNORE)
+        else:
+            shutil.copy2(origin, destination)
+    local = Path(source) / "local"
+    if local.is_dir():
+        shutil.copytree(local, target / "local", ignore=IGNORE)
+    for relative in ("sesion/supervisor.py", "bin/mntg", "Terminal/mntg-foot", "Terminal/malorian-tint.py"):
+        path = target / relative
+        if path.exists():
+            path.chmod(0o755)
+
+
+def migrate_config():
+    """Migración aditiva: crea rutas propias ausentes sin sobrescribir al usuario."""
+    base = config_dir()
+    base.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for name in ("generated", "state", "energy", "backups"):
+        path = base / name
+        if not path.exists():
+            path.mkdir(mode=0o700, parents=True)
+    return base
+
+
+def backup_config(label):
+    base = config_dir()
+    if not base.is_dir():
+        return None
+    backups = base / "backups"
+    backups.mkdir(mode=0o700, parents=True, exist_ok=True)
+    destination = backups / f"{label}-{time.strftime('%Y%m%d-%H%M%S')}"
+    suffix = 1
+    while destination.exists():
+        suffix += 1
+        destination = backups / f"{label}-{time.strftime('%Y%m%d-%H%M%S')}-{suffix}"
+    shutil.copytree(base, destination, ignore=shutil.ignore_patterns("backups", "__pycache__"))
+    return destination
+
+
+def dependencies():
+    missing = [pkg for cmd, pkg in CORE.items() if not shutil.which(cmd)]
+    missing = sorted(set(missing))
+    optional = sorted({pkg for cmd, pkg in OPTIONAL.items() if not shutil.which(cmd)})
+    missing_py = []
+    for module, package in PYMODULES.items():
+        try:
+            __import__(module)
+        except Exception:
+            if package not in missing_py:
+                missing_py.append(package)
+    return missing, optional, sorted(set(missing_py))
+
+
+def check_dependencies(install=False):
+    required, optional, python_missing = dependencies()
+    if required or python_missing:
+        todo = sorted(set(required + python_missing))
+        print("Dependencias base ausentes:", ", ".join(todo))
+        if install:
+            if not shutil.which("pacman"):
+                print("pacman no está disponible; instala manualmente:", " ".join(todo), file=sys.stderr)
+            else:
+                subprocess.run(["sudo", "pacman", "-S", "--needed", *todo], check=False)
+    else:
+        print("Dependencias base presentes.")
+    if optional:
+        print("Opcionales no instaladas (no se instalan automáticamente):", ", ".join(optional))
+    return not (required or python_missing)
+
+
+def sddm_content(supervisor):
+    template = (SOURCE / "packaging" / "mntg.desktop.in")
+    text = template.read_text(encoding="utf-8")
+    return text.replace("@SUPERVISOR@", str(supervisor))
+
+
+def install_sddm(force=False):
+    target_dir = sddm_path()
+    target = target_dir / "mntg.desktop"
+    supervisor = default_root() / "current" / "sesion" / "supervisor.py"
+    content = "# Managed by MNTG installer\n" + sddm_content(supervisor)
+    try:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        target.chmod(0o644)
+    except PermissionError:
+        with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8") as handle:
+            handle.write(content)
+            temp = handle.name
+        try:
+            command = ["sudo", "install", "-Dm644", temp, str(target)]
+            if sys.stdin.isatty():
+                subprocess.run(command, check=True)
+            else:
+                raise RuntimeError("Se requiere sudo para instalar " + str(target) + ": " + " ".join(command))
+        finally:
+            Path(temp).unlink(missing_ok=True)
+    print("Entrada SDDM instalada:", target)
+    return target
+
+
+def remove_sddm():
+    target = sddm_path() / "mntg.desktop"
+    if not target.exists():
+        return
+    try:
+        text = target.read_text(encoding="utf-8", errors="replace")
+        if "Managed by MNTG installer" not in text and str(default_root()) not in text:
+            print("No se elimina", target, "(no parece gestionado por MNTG)")
+            return
+        target.unlink()
+        print("Entrada SDDM retirada:", target)
+    except PermissionError:
+        command = ["sudo", "rm", "-f", str(target)]
+        if sys.stdin.isatty():
+            subprocess.run(command, check=True)
+            print("Entrada SDDM retirada:", target)
+        else:
+            print("No se pudo retirar sin permisos:", " ".join(command), file=sys.stderr)
+
+
+def switch_current(root, version):
+    current = root / "current"
+    temporary = root / f".current-{os.getpid()}"
+    if temporary.is_symlink() or temporary.exists():
+        temporary.unlink()
+    temporary.symlink_to(Path("versions") / version)
+    temporary.replace(current)
+
+
+def link_command(root):
+    folder = bin_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "mntg"
+    wanted = root / "current" / "bin" / "mntg"
+    if target.is_symlink():
+        if Path(os.readlink(target)) == wanted:
+            return
+        target.unlink()
+    elif target.exists():
+        print("Se conserva", target, "(ya existe y no es un enlace de MNTG)")
+        return
+    target.symlink_to(wanted)
+    print("Comando instalado:", target)
+
+
+def install_version(source, *, sddm=False, install_deps=False, force=False, previous=None):
+    source = Path(source).resolve()
+    if not (source / "VERSION").is_file() or not (source / "sesion" / "supervisor.py").is_file():
+        raise RuntimeError("Fuente MNTG inválida: " + str(source))
+    ok = check_dependencies(install=install_deps)
+    if not ok:
+        print("Aviso: faltan dependencias base; MNTG puede arrancar de forma limitada.", file=sys.stderr)
+    version = version_of(source)
+    root = default_root()
+    versions = root / "versions"
+    versions.mkdir(mode=0o755, parents=True, exist_ok=True)
+    destination = versions / version
+    current_link = root / "current"
+    current_version = None
+    if current_link.is_symlink():
+        try:
+            current_version = current_link.resolve().relative_to(versions.resolve()).parts[0]
+        except (ValueError, OSError):
+            current_version = None
+    if previous is None and current_version and current_version != version:
+        previous = current_version
+    if previous is None:
+        previous = read_manifest().get("previous") if current_version == version else current_version
+    temporary = versions / f".new-{version}-{os.getpid()}"
+    copy_tree(source, temporary)
+    if destination.exists():
+        backup = versions / f".old-{version}-{os.getpid()}"
+        destination.rename(backup)
+        temporary.rename(destination)
+        shutil.rmtree(backup)
+    else:
+        temporary.rename(destination)
+    switch_current(root, version)
+    link_command(root)
+    return version, previous
+
+
+def install(args):
+    source = Path(args.source or os.getcwd())
+    manifest = read_manifest()
+    if manifest.get("version") and version_of(source) != manifest.get("version"):
+        backup = backup_config("pre-" + version_of(source))
+        if backup:
+            print("Respaldo de configuración:", backup)
+    migrate_config()
+    source_version = version_of(source)
+    previous = manifest.get("version") if manifest.get("version") != source_version else manifest.get("previous")
+    version, previous = install_version(source, sddm=args.sddm, install_deps=args.install_deps,
+                                        force=args.force, previous=previous)
+    sddm = args.sddm or bool(manifest.get("sddm"))
+    if sddm:
+        install_sddm()
+    write_json(config_dir() / "install.json", {
+        "version": version, "previous": previous, "source": str(source),
+        "installRoot": str(default_root()), "sddm": sddm, "configSchema": CONFIG_SCHEMA,
+    })
+    print(f"MNTG {version} instalado en {default_root()}")
+    return 0
+
+
+def update(args):
+    source = Path(args.source or os.getcwd())
+    manifest = read_manifest()
+    old = manifest.get("version")
+    new = version_of(source)
+    if new == old and not args.force:
+        print(f"La versión instalada ya es {old}. Usa --force para reinstalar.")
+        return 0
+    base = config_dir()
+    if base.is_dir():
+        backup = backup_config("pre-" + new)
+        if backup:
+            print("Respaldo de configuración:", backup)
+    migrate_config()
+    version, _ = install_version(source, sddm=bool(manifest.get("sddm")) or args.sddm,
+                                 install_deps=args.install_deps, force=args.force,
+                                 previous=old if old != new else manifest.get("previous"))
+    if args.sddm or manifest.get("sddm"):
+        install_sddm()
+    write_json(base / "install.json", {
+        "version": version, "previous": old, "source": str(source.resolve()),
+        "installRoot": str(default_root()), "sddm": bool(manifest.get("sddm") or args.sddm),
+        "configSchema": CONFIG_SCHEMA,
+    })
+    print(f"MNTG actualizado: {old or 'ninguna'} → {version}")
+    return 0
+
+
+def rollback(args):
+    manifest = read_manifest()
+    root = default_root()
+    current = manifest.get("version")
+    previous = manifest.get("previous")
+    if not previous:
+        raise RuntimeError("No hay versión anterior registrada para revertir.")
+    target = root / "versions" / previous
+    if not target.is_dir():
+        raise RuntimeError("No existe la versión anterior: " + str(target))
+    switch_current(root, previous)
+    manifest["version"], manifest["previous"] = previous, current
+    write_json(config_dir() / "install.json", manifest)
+    if args.restore_config:
+        backups = sorted((config_dir() / "backups").glob("*"), key=lambda p: p.stat().st_mtime)
+        if not backups:
+            raise RuntimeError("No hay respaldo de configuración para restaurar.")
+        source = backups[-1]
+        for item in source.iterdir():
+            if item.name in ("install.json", "backups"):
+                continue
+            dest = config_dir() / item.name
+            if item.is_dir():
+                if dest.exists():
+                    shutil.rmtree(dest)
+                shutil.copytree(item, dest)
+            else:
+                shutil.copy2(item, dest)
+        print("Configuración restaurada desde:", source)
+    print(f"MNTG revertido a {previous} (anterior: {current})")
+    return 0
+
+
+def uninstall(args):
+    root = default_root()
+    command = bin_dir() / "mntg"
+    if command.is_symlink():
+        try:
+            if Path(os.readlink(command)).is_relative_to(root):
+                command.unlink()
+                print("Comando retirado:", command)
+        except OSError:
+            pass
+    current = root / "current"
+    if current.is_symlink() or current.exists():
+        current.unlink()
+    if root.exists():
+        shutil.rmtree(root)
+        print("Código MNTG retirado:", root)
+    remove_sddm()
+    if args.purge:
+        base = config_dir()
+        if base.exists():
+            shutil.rmtree(base)
+            print("Configuración MNTG retirada:", base)
+    else:
+        print("Configuración conservada en", config_dir(), "(usa --purge para retirarla)")
+    return 0
+
+
+def doctor(args):
+    root = default_root()
+    print(f"MNTG {version_of(root) if (root / 'VERSION').is_file() else version_of(SOURCE)}")
+    print("Fuente:", SOURCE)
+    print("Instalación:", root, "(activa)" if (root / "current").is_symlink() else "(no instalada)")
+    print("Configuración:", config_dir())
+    missing, optional, py_missing = dependencies()
+    print("Faltan base:", ", ".join(sorted(set(missing + py_missing))) or "ninguna")
+    if optional:
+        print("Opcionales ausentes:", ", ".join(optional))
+    supervisor = SOURCE / "sesion" / "supervisor.py"
+    if shutil.which("Hyprland") and supervisor.is_file():
+        result = subprocess.run([sys.executable, str(supervisor), "check"], cwd=supervisor.parent)
+        if result.returncode:
+            return result.returncode
+    return 0
+
+
+def run_session(args):
+    supervisor = SOURCE / "sesion" / "supervisor.py"
+    command = [sys.executable, str(supervisor), "session", "--energy", *args]
+    os.execv(command[0], command)
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="mntg", description="CLI de MNTG")
+    parser.add_argument("--version", action="store_true", help="Mostrar versión")
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("version", help="Mostrar versión")
+    install_p = sub.add_parser("install", help="Instalar MNTG sin modificar otras sesiones")
+    install_p.add_argument("--source", help="Directorio fuente (por defecto el actual)")
+    install_p.add_argument("--sddm", action="store_true", help="Instalar también la entrada SDDM")
+    install_p.add_argument("--install-deps", action="store_true", help="Instalar dependencias base con pacman")
+    install_p.add_argument("--force", action="store_true")
+    update_p = sub.add_parser("update", help="Actualizar a la versión de --source")
+    update_p.add_argument("--source", help="Directorio fuente (por defecto el actual)")
+    update_p.add_argument("--sddm", action="store_true")
+    update_p.add_argument("--install-deps", action="store_true")
+    update_p.add_argument("--force", action="store_true")
+    rollback_p = sub.add_parser("rollback", help="Volver a la versión anterior")
+    rollback_p.add_argument("--restore-config", action="store_true", help="Restaurar el último respaldo de ~/.config/mntg")
+    uninstall_p = sub.add_parser("uninstall", help="Desinstalar MNTG")
+    uninstall_p.add_argument("--purge", action="store_true", help="Borrar también ~/.config/mntg")
+    sub.add_parser("doctor", help="Comprobar dependencias y configuración")
+    session_p = sub.add_parser("session", help="Arrancar la sesión MNTG")
+    session_p.add_argument("extra", nargs=argparse.REMAINDER)
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.version or args.command == "version":
+        print(version_of(SOURCE))
+        return 0
+    if args.command in (None,):
+        parser.print_help()
+        return 0
+    try:
+        if args.command == "install":
+            return install(args)
+        if args.command == "update":
+            return update(args)
+        if args.command == "rollback":
+            return rollback(args)
+        if args.command == "uninstall":
+            return uninstall(args)
+        if args.command == "doctor":
+            return doctor(args)
+        if args.command == "session":
+            return run_session(args.extra)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        print("mntg:", error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,9 @@
+# Artefactos locales y recursos personales/de terceros (no redistribuibles)
+local/
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
+
+# Estado de pruebas
+.pytest_cache/

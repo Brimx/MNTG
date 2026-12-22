@@ -1,0 +1,172 @@
+"""Prueba los callbacks de entrada con una API simulada, sin compositor ni actions."""
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+
+LUA = r"""
+local binds, gestures, dispatched = {}, {}, {}
+local workspace = { id = 1 }
+local monitor = { active_workspace = workspace }
+local special = nil
+
+local function dispatcher(name)
+    return setmetatable({}, {
+        __index = function(_, key) return dispatcher(name .. "." .. key) end,
+        __call = function(_, args) return { name = name, args = args } end,
+    })
+end
+
+hl = {
+    dsp = dispatcher("dsp"),
+    bind = function(key, action, flags)
+        key = key:lower()
+        assert(not binds[key], "Atajo duplicado: " .. key)
+        binds[key] = { action = action, flags = flags or {} }
+    end,
+    gesture = function(gesture)
+        local key = gesture.fingers .. ":" .. gesture.direction
+        assert(not gestures[key], "Gesto duplicado: " .. key)
+        gestures[key] = gesture
+    end,
+    config = function() end,
+    dispatch = function(action) table.insert(dispatched, action) end,
+    get_active_workspace = function() return workspace end,
+    get_active_monitor = function() return monitor end,
+    get_active_special_workspace = function() return special end,
+}
+
+package.path = "hypr/?.lua"
+require("keybinds")
+require("gestures")
+
+local function press(key)
+    dispatched = {}
+    local bind = assert(binds[key:lower()], key)
+    if type(bind.action) == "function" then
+        bind.action()
+    else
+        hl.dispatch(bind.action)
+    end
+    return dispatched[1], bind.flags
+end
+
+local function check(start, key, target, name, follow)
+    workspace = { id = start }
+    local call = press(key)
+    if target == nil then
+        assert(call == nil, key)
+        return
+    end
+    assert(call and call.name == name, key)
+    assert(call.args.workspace == target, key .. ": " .. tostring(call.args.workspace))
+    assert(call.args.follow == follow, key)
+end
+
+check(1, "CTRL + SUPER + 2", 11, "dsp.focus")
+check(9, "CTRL + SUPER + 2", 19, "dsp.focus")
+check(10, "CTRL + SUPER + 2", 20, "dsp.focus")
+check(20, "CTRL + SUPER + 1", 10, "dsp.focus")
+check(100, "CTRL + SUPER + ALT + 1", 10, "dsp.window.move")
+check(19, "SUPER + 0", 20, "dsp.focus")
+check(19, "SUPER + SHIFT + 1", 11, "dsp.window.move", false)
+check(1, "CTRL + SUPER + Left", nil)
+check(10, "CTRL + SUPER + mouse_up", nil)
+check(1, "CTRL + SUPER + mouse_down", 11, "dsp.focus")
+check(11, "CTRL + SUPER + mouse_up", 1, "dsp.focus")
+check(5, "SUPER + ALT + mouse_down", 6, "dsp.window.move")
+check(3, "SUPER + ALT + G", 10, "dsp.focus")
+check(10, "SUPER + ALT + G", "previous", "dsp.focus")
+check(12, "CTRL + SUPER + SHIFT + Up", "special:special", "dsp.window.move")
+monitor.active_workspace = { id = 24 }
+check(-99, "SUPER + 1", 21, "dsp.focus")
+check(-99, "CTRL + SUPER + SHIFT + Down", 24, "dsp.window.move")
+
+assert(press("SUPER + SHIFT + Escape").name == "dsp.exit")
+assert(press("CTRL + ALT + Tab").name == "dsp.group.next")
+assert(press("CTRL + ALT + SHIFT + Tab").name == "dsp.group.prev")
+assert(press("SUPER + SHIFT + Comma").name == "dsp.group.lock")
+assert(press("SUPER + SHIFT + P").name == "dsp.window.pin")
+assert(not binds["super + l"])
+assert(not binds["super + page_up"] and not binds["super + alt + page_down"])
+local prefix = [[/usr/bin/python3 -I "$MNTG_ACTIONS" ]]
+if os.getenv("MNTG_GAME") then
+    assert(press("SUPER + G").args == prefix .. "gamebar")
+else
+    assert(not binds["super + g"])
+end
+local shot, shot_flags = press("F12")
+assert(shot.args == prefix .. "screenshot" and not shot_flags.locked)
+local volume, volume_flags = press("XF86AudioRaiseVolume")
+assert(volume.args == prefix .. "volume-up" and volume_flags.locked and volume_flags.repeating)
+local player, player_flags = press("XF86AudioPlay")
+assert(player.args == prefix .. "play-pause" and not player_flags.locked)
+
+assert(gestures["4:horizontal"].action == "workspace")
+assert(gestures["3:up"].action == "special")
+assert(gestures["3:up"].workspace_name == "special")
+special = { name = "special:music" }
+dispatched = {}
+gestures["3:down"].action()
+assert(#dispatched == 1 and dispatched[1].args == "music")
+for key, name in pairs({ ["4:down"] = "mute", ["3:left"] = "previous", ["3:right"] = "next" }) do
+    dispatched = {}
+    gestures[key].action()
+    assert(#dispatched == 1 and dispatched[1].args == prefix .. name)
+end
+
+local lab = os.getenv("MNTG_LAB") == "1"
+for _, key in ipairs({ "super + w", "super + c", "super + e", "ctrl + alt + v" }) do
+    assert((binds[key] == nil) == lab, key)
+end
+local shell = os.getenv("MNTG_SHELL")
+if shell and shell ~= "" then
+    local drawer = [[/usr/bin/qs ipc -p "$MNTG_SHELL" call drawers toggle ]]
+    assert(press("SUPER + I").args == [[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop settings]])
+    local launch, flags = press("SUPER + SUPER_L")
+    assert(press("SUPER + P").args:find("call desktop project", 1, true))
+    assert(launch.args == drawer .. "launcher" and flags.release and not flags.locked)
+    assert(press("SUPER + V").args == drawer .. "clipboard")
+    assert(press("SUPER + Period").args == drawer .. "emoji")
+    assert(press("SUPER + SPACE").args == "hyprctl switchxkblayout all next")
+    local overview, overview_flags = press("SUPER + Tab")
+    assert(overview.name == "dsp.exec_cmd" and overview.args == prefix .. "overview")
+    assert(not overview_flags.locked and not overview_flags.repeating)
+else
+    assert(not binds["super + super_l"] and not binds["super + i"])
+    assert(not binds["super + tab"] and not binds["super + v"] and not binds["super + period"])
+end
+if os.getenv("MNTG_FREEZE") == "1" then
+    assert(press("SUPER + SHIFT + S").args == prefix .. "freeze")
+else
+    assert(not binds["super + shift + s"])
+end
+"""
+
+
+class AtajosTest(unittest.TestCase):
+    def test_lab(self):
+        self.run_lua(MNTG_LAB="1", MNTG_SHELL="/tmp/mntg/quickshell")
+
+    def test_without_shell(self):
+        self.run_lua(MNTG_LAB="1")
+        self.run_lua(MNTG_LAB="1", MNTG_SHELL="")
+
+    def test_daily(self):
+        self.run_lua(MNTG_LAB="0", MNTG_SHELL="/tmp/mntg/quickshell", MNTG_FREEZE="1",
+                     MNTG_GAME="enabled")
+
+    def run_lua(self, **variables):
+        env = {**os.environ, "MNTG_FREEZE": "", "MNTG_GAME": ""}
+        env.pop("MNTG_SHELL", None)
+        env.update(variables)
+        result = subprocess.run(
+            ["/usr/bin/lua", "-"], input=LUA, text=True, capture_output=True,
+            env=env, cwd=Path(__file__).resolve().parent, timeout=5,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
