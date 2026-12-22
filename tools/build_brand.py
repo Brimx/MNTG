@@ -43,6 +43,7 @@ def main():
     total_width = int(text_x + width_units * scale + 16)
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="{total_width}" height="{height}" viewBox="0 0 {total_width} {height}">
 <title>MNTG</title>
+<rect id="fondo-logotipo" width="{total_width}" height="{height}" fill="#ffffff"/>
 <g id="icono-sala">{icon_groups}</g>
 <g id="palabra" fill="#111118" transform="translate({text_x:.2f} {baseline:.2f}) scale({scale})">{paths}</g>
 </svg>
