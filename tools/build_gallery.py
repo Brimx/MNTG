@@ -115,7 +115,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;background:#0b1018 url
 body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,13,20,.58),rgba(9,13,20,.86))}
 header,nav,main{max-width:1680px;margin:auto;padding:0 4vw;position:relative}
 header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;padding-top:30px}
-.brand{display:flex;align-items:center;gap:18px}.mark{width:236px;height:auto;background:#e9e2d0;border:1px solid #c9c0ad;border-radius:8px;padding:9px 13px;box-shadow:0 3px 0 #080808}
+.brand{display:flex;align-items:center;gap:18px}.mark{display:inline-flex;align-items:center;gap:12px;background:#e9e2d0;border:1px solid #c9c0ad;border-radius:8px;padding:8px 14px;box-shadow:0 3px 0 #080808;text-decoration:none}
+.mark img.icon{width:54px;height:54px;display:block}.mark img.wordmark{width:132px;height:auto;display:block}
 h1{margin:0;font-size:clamp(24px,3vw,40px);letter-spacing:-.04em}p,small{color:#b8c3d2}button,input{font:inherit;color:inherit;background:none;border:0;padding:0}
 input{background:#202938d9;padding:13px 16px;width:min(100%,340px);border-radius:6px;border:1px solid #394254}
 button{cursor:pointer}button:hover,b{color:#a9cbff}
@@ -186,9 +187,9 @@ def render_html():
         '<!doctype html><html lang="es"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>MNTG · Galería</title>'
-        '<link rel="icon" type="image/png" href="../../assets/brand/logo-mntg.png">'
+        '<link rel="icon" type="image/svg+xml" href="../../assets/brand/logo-sala.svg">'
         f'<style>{STYLE}</style>'
-        '<header><div class="brand"><img class="mark" src="../../assets/brand/logo-mntg.png" alt="MNTG">'
+        '<header><div class="brand"><span class="mark"><img class="icon" src="../../assets/brand/logo-sala.svg" alt=""><img class="wordmark" src="../../assets/brand/monogram.png" alt="MNTG"></span>'
         '<div><h1>MNTG · Galería</h1>'
         f'<p>{len(SHOTS)} vistas simuladas · 1920 × 1080 · 100 % · Selecciona una para ampliarla. Usa ← y → para recorrerlas.</p></div></div>'
         '<input type="search" placeholder="Buscar vista o número" aria-label="Buscar vista"></header>'

@@ -1,4 +1,11 @@
-<p align="center"><img src="assets/brand/logo-mntg.png?v=0.1.0" width="340" alt="MNTG"></p>
+<p align="center">
+  <img src="assets/brand/logo-sala.svg" width="64" height="64" valign="middle" alt="Logo MNTG">
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/monogram_white.png">
+    <img src="assets/brand/monogram.png" width="186" valign="middle" alt="MNTG">
+  </picture>
+</p>
 
 <h1 align="center">MNTG</h1>
 
