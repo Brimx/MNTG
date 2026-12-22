@@ -322,9 +322,13 @@ TestCase {
         compare(panel.history[0].cpu, 24.6)
         network.activated(0)
         for (let i=0; i<60; i++) {
-            const wave = Math.abs(Math.sin(i*.23))
-            panel.record({cpu_percent:15+wave*25+(i%11===0?40:0), gpu_busy_percent:10+12*Math.sin(i*.15)**2,
-                          network:{interface:"wlan0", rx_rate:wave*75000*(i%7+2), tx_rate:30000*(i%6)}})
+            const d = (59 - i) / 59, k = 59 - i
+            const cpu = 24.6 + d * (5.5*Math.sin(k*.27) + 1.4*Math.sin(k*.62+1))
+            const gpu = 17.0 + d * (3.4*Math.sin(k*.24+.6) + .9*Math.sin(k*.53))
+            const rx = Math.max(0, 18432.5 + d * (6200*Math.sin(k*.25+.4) + 2100*Math.sin(k*.55)))
+            const tx = Math.max(0, 4096.0 + d * (1300*Math.sin(k*.27+1.1) + 450*Math.sin(k*.6)))
+            panel.record({cpu_percent:cpu, gpu_busy_percent:gpu,
+                          network:{interface:"wlan0", rx_rate:rx, tx_rate:tx}})
         }
         mouseMove(demo.view, 10, 550)
         capture("activity-performance")

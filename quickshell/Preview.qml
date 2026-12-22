@@ -214,12 +214,12 @@ Window {
     QtObject {
         id: track
         property string player: "Reproductor"
-        property string title: "Frecuencias"
-        property string artist: "MNTG"
-        property string cover: ""
+        property string title: "Harder, Better, Faster, Stronger"
+        property string artist: "Daft Punk"
+        property string cover: Qt.resolvedUrl("../assets/music/harder-better-faster-stronger.jpg")
         property bool available: true
         property bool playing: true
-        property int duration: 231
+        property int duration: 228
         property int position: 88
         property string trackUrl: ""
         property bool canSeek: true

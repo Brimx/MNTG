@@ -13,11 +13,13 @@ Item {
     function send(req) {
         if (req.kind === "lyrics") {
             result(req, {state:"ready",synced:true,lines:[
-                {time:0,text:"La tarde cae sobre el ruido de la calle"},
-                {time:58,text:"Entre las antenas se disuelve el sol"},
-                {time:84,text:"Sigo tu frecuencia por la ciudad"},
-                {time:104,text:"Cada luz dibuja otra señal"},
-                {time:144,text:"Y el silencio vuelve a respirar"}]})
+                {time:0,text:"Work it, make it, do it, makes us"},
+                {time:30,text:"Harder, better, faster, stronger"},
+                {time:60,text:"More than ever, hour after hour"},
+                {time:120,text:"Work is never over"},
+                {time:150,text:"Work it, make it, do it, makes us"},
+                {time:180,text:"Harder, better, faster, stronger"},
+                {time:210,text:"More than ever, hour after hour"}]})
             return
         }
         const next = JSON.parse(JSON.stringify(state))

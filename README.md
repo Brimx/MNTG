@@ -146,8 +146,8 @@ sesion/           Supervisor Python, Hyprland Lua, backend y estado
 sesion/adapters/  Adaptadores opcionales (ASUS, EPP/LAVD, RGB, gestos)
 Terminal/         Perfil Foot/Fish/Starship/Fastfetch/btop
 packaging/        Plantilla de la entrada SDDM
-assets/           Monograma y logos (brand/), fuentes con licencias (fonts/),
-                  fondo de la galería (wallpaper/) y capturas (screenshots/)
+assets/           Logo (brand/), fuentes con licencias (fonts/), fondo de la
+                  galería (wallpaper/), portada de demo (music/) y capturas (screenshots/)
 docs/             Instalación, requisitos, arquitectura, galería y licencias
 tools/            Generador de la galería y experimentos de referencia
 local/            Arte Malorian y notas locales (ignorado por git)
@@ -163,8 +163,11 @@ local/            Arte Malorian y notas locales (ignorado por git)
 - [Licencias y créditos](docs/licencias.md)
 - [Sesión y supervisor](sesion/README.md) · [Shell QML](quickshell/README.md) · [Terminal](Terminal/README.md)
 
-## Estado
+## Licencia
 
-Versión **0.1.0** en desarrollo activo. La licencia del código está pendiente
-de decisión del autor; las fuentes, iconos y el fondo de la galería incluyen sus
-licencias en `assets/`.
+Código bajo **GNU General Public License v3.0** (GPL-3.0). Copyright (C) 2026
+Santiago Montenegro (Brimx). Consulta [LICENSE](LICENSE); las fuentes, iconos,
+fondo de la galería y datos de demostración tienen sus notas en
+[docs/licencias.md](docs/licencias.md).
+
+Versión **0.1.0** en desarrollo activo.

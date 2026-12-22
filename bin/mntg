@@ -17,7 +17,7 @@ import time
 
 SOURCE = Path(__file__).resolve().parent.parent
 CONFIG_SCHEMA = 1
-RUNTIME = ("quickshell", "sesion", "Terminal", "bin", "packaging", "assets/fonts", "assets/wallpaper", "assets/brand", "VERSION", "README.md")
+RUNTIME = ("quickshell", "sesion", "Terminal", "bin", "packaging", "assets/fonts", "assets/wallpaper", "assets/brand", "assets/music", "VERSION", "README.md")
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git")
 
 # comando -> paquete Arch (orientativo; el instalador solo comprueba por defecto)

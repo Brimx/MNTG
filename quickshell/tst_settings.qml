@@ -291,8 +291,13 @@ TestCase {
         verify(!panel.paused)
         compare(panel.history[count], null)
         tryVerify(() => panel.history.length >= count + 3)
-        for (let i = 0; i < 65; i++)
-            panel.record({cpu_percent: 25 + 20*Math.sin(i/3), ram:{percent:48+i%6}, gpu_busy_percent:i%20})
+        for (let i = 0; i < 65; i++) {
+            const d = (59 - i) / 59, k = 59 - i
+            const cpu = 24.6 + d * (5.5*Math.sin(k*.27) + 1.4*Math.sin(k*.62+1))
+            const ram = 63.1 + d * (1.6*Math.sin(k*.18+.4))
+            const gpu = 17.0 + d * (3.4*Math.sin(k*.24+.6) + .9*Math.sin(k*.53))
+            panel.record({cpu_percent: cpu, ram:{percent: ram}, gpu_busy_percent: gpu})
+        }
         compare(panel.history.length, 60)
         panel.refresh()
         capture("settings-performance")
