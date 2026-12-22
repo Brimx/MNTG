@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1565" height="512" viewBox="0 0 1565 512">
 <title>MNTG</title>
+<rect id="fondo-logotipo" width="1565" height="512" fill="#ffffff"/>
 <g id="icono-sala"><g id="fondo" inkscape:groupmode="layer" inkscape:label="fondo"><defs><radialGradient id="g"><stop offset="0" stop-color="#4F8BFF" stop-opacity=".2"/><stop offset="1" stop-color="#4F8BFF" stop-opacity="0"/></radialGradient><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E1E28"/><stop offset=".55" stop-color="#111118"/><stop offset="1" stop-color="#080808"/></linearGradient></defs><rect width="512" height="512" fill="#000000"/><circle cx="220" cy="220" r="290" fill="url(#g)"/></g>
 <g id="sombra" inkscape:groupmode="layer" inkscape:label="sombra"><path d="M99 96H356L416 156V413Q416 416 413 416H99Q96 416 96 413V99Q96 96 99 96Z" transform="translate(10 10)" fill="#2A3F5C"/></g>
 <g id="cuerpo" inkscape:groupmode="layer" inkscape:label="cuerpo"><path d="M99 96H356L416 156V413Q416 416 413 416H99Q96 416 96 413V99Q96 96 99 96Z" fill="url(#l)" stroke="#E9E2D0" stroke-width="6"/></g>
