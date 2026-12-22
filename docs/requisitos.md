@@ -13,7 +13,7 @@ la memoria local del proyecto; aquí quedan los requisitos funcionales.
 | Python | `python`, `python-pillow`, `python-libevdev` (gestos), `python-gobject` (energía) |
 | Terminal | `foot`, `fish`, `fastfetch`, `starship`, `btop`, `imagemagick` (opcional para tintar el saludo) |
 | Portapapeles/emojis | `wl-clipboard`, `cliphist`, `noto-fonts-emoji` |
-| Captura | `grim`, `slurp`, `hyprpicker`, `tesseract`, `tesseract-data-eng`, `tesseract-data-spa`, `gpu-screen-recorder` (grabación opcional) |
+| Captura | `grim`, `slurp`, `hyprpicker`, `tesseract`, `tesseract-data-eng`, `tesseract-data-spa`, `gpu-screen-recorder` (grabación) |
 | Sonido | `pipewire`, `pipewire-pulse`, `wireplumber`, `libpulse`, `playerctl` |
 | Red/energía | `networkmanager`, `bluez`, `bluez-utils`, `upower`, `power-profiles-daemon` |
 | Pantallas | `hyprmoncfg` (perfiles opcionales), `brightnessctl` |

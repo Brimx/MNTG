@@ -1,3 +1,5 @@
+<p align="center"><img src="../assets/brand/logo-mntg.png" width="300" alt="MNTG"></p>
+
 # Documentación de MNTG
 
 - [Instalación y actualización](instalacion.md)

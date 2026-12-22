@@ -70,8 +70,10 @@ BlueZ, UPower/sysfs y Power Profiles Daemon.
   `~/.config/mntg/energy`, expone un socket local y aplica la política de
   inactividad: 180 s bloqueo, 210 s salida y 300 s suspensión. `Super+L` y
   `Super+Shift+L` usan el mismo daemon.
-- `recording.py` se activa solo con `--record-dir RUTA` y coordina grabación,
-  aviso REC y parada al bloquear o salir.
+- `recording.py` está activo por defecto cuando la shell arranca; guarda MP4 en
+  `~/Vídeos/Recordings` (se puede cambiar con `MNTG_RECORD_DIR` o `--record-dir`).
+  Atajos: `Ctrl+Alt+R` monitor sin audio, `Super+Alt+R` con audio de salida,
+  `Super+Shift+Alt+R` región. Publica el estado REC y detiene al bloquear o salir.
 - Dos vigilantes de `wl-paste` alimentan el historial privado de `cliphist`
   (`$XDG_CACHE_HOME/mntg/cliphist/db`).
 - La apariencia, ventanas, atajos, textura, clima y preferencias de servicios

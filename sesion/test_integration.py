@@ -17,7 +17,11 @@ class Features(unittest.TestCase):
     def test_defaults(self):
         s.features(self.env, self.args)
         self.assertTrue((Path(self.env["MNTG_SHELL"]) / "shell.qml").is_file())
-        self.assertNotIn("MNTG_RECORDER", self.env)
+        self.assertIn("MNTG_RECORDER", self.env)
+        self.assertTrue(Path(self.env["MNTG_RECORDER"]).is_file())
+        record_dir = Path(self.env["MNTG_RECORD_DIR"])
+        self.assertTrue(record_dir.is_dir())
+        self.assertTrue(record_dir.is_relative_to(self.base))
         self.assertNotIn("MNTG_POWER", self.env)
 
     def test_no_invisible_recording(self):

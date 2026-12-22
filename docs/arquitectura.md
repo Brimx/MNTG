@@ -44,6 +44,7 @@ como no disponibles. Se pueden desactivar por nombre con
 | `~/.config/mntg/apps/` | Overlays privados opcionales de Firefox y Thunar |
 | `~/.cache/mntg/` | Miniaturas de fondos, cliphist propio y logo tintado en caché |
 | `~/.local/share/mntg/` | Catálogo de emojis y la instalación versionada de MNTG |
+| `~/Vídeos/Recordings/` | Grabaciones MP4 por defecto (cambiable con `MNTG_RECORD_DIR` o `--record-dir`) |
 | `~/.config/mntg/backups/` | Respaldos previos a una actualización |
 
 ## Instalación versionada
