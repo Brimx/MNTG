@@ -1,0 +1,127 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic
+import "."
+
+FocusScope {
+    id: center
+    required property var store
+    required property var session
+    required property bool toast
+    readonly property var latest: store.items[0] ?? null
+    property var folded: []
+    property bool confirming: false
+    implicitHeight: toast ? popup.implicitHeight + 28 : Math.min(516, Math.max(206, list.contentHeight + 112))
+    function fold(app) {
+        folded = folded.includes(app) ? folded.filter(x => x !== app) : folded.concat([app])
+    }
+    Keys.onEscapePressed: event => {
+        if (confirming) confirming = false
+        else event.accepted = false
+    }
+    Column {
+        id: popup
+        x: 16; y: 12; width: parent.width - 32
+        visible: center.toast && !!center.latest && !center.session.drawers?.locked
+        LabelText {
+            width: parent.width; text: center.latest?.notice?.appName || qsTr("Sistema")
+            color: Ink.accent; font.family: Ink.mono.name; font.pixelSize: 13
+        }
+        NoticeCard { width: parent.width; entry: center.latest; toast: true }
+    }
+    Item {
+        anchors.fill: parent; visible: !center.toast && !center.session.drawers?.locked
+        Paper {
+            width: parent.width; height: 54
+            LabelText {
+                id: heading
+                objectName: "noticeHeading"
+                x: 16; height: parent.height; font.family: Ink.notch.name; font.pixelSize: 22
+                width: Math.max(0,Math.min(implicitWidth,quietToggle.x-countBadge.width-40))
+                color: Ink.ink; text: qsTr("Notificaciones")
+            }
+            Rectangle {
+                id: countBadge
+                objectName: "noticeCount"
+                x: heading.x+heading.width+10; y: 14; width: 44; height: 26; color: Ink.stamp
+                LabelText { anchors.centerIn: parent; text: center.store.count; font.family: Ink.mono.name }
+            }
+            Toggle {
+                id: quietToggle; objectName: "quietNotices"
+                anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                onPaper: true
+                active: center.session.dnd
+                text: qsTr("No molestar")
+                onClicked: center.session.quiet(center.session.dnd ? 0 : -1)
+            }
+        }
+        ListView {
+            id: list
+            x: 14; y: 64; width: parent.width-28; height: Math.max(0, parent.height-y-48)
+            clip: true; spacing: 12
+            model: center.toast ? [] : center.store.groups
+            ScrollBar.vertical: ScrollBar {}
+            LabelText {
+                anchors.centerIn: parent; visible: !list.count
+                text: center.session.dnd ? qsTr("Sin notificaciones · No molestar activo") : qsTr("Sin notificaciones")
+                color: Ink.muted
+            }
+            delegate: Column {
+                id: group
+                required property var modelData
+                width: list.width-6; spacing: 5
+                Row {
+                    width: parent.width
+                    AbstractButton {
+                        id: toggle
+                        width: parent.width-78; height: 32
+                        objectName: "group-" + group.modelData.app
+                        text: group.modelData.app
+                        contentItem: LabelText {
+                            text: (center.folded.includes(toggle.text) ? "›   " : "⌄   ") + toggle.text + "  ·  " + group.modelData.entries.length
+                            font.family: Ink.bold.name; color: toggle.visualFocus ? Ink.paper : Ink.accent
+                        }
+                        background: Rectangle { color: toggle.hovered || toggle.visualFocus ? Ink.hover : "transparent" }
+                        onClicked: center.fold(text)
+                    }
+                    Tap {
+                        compact: true; width: 78; text: qsTr("Quitar")
+                        hint: qsTr("Descartar notificaciones de %1").arg(group.modelData.app)
+                        onClicked: center.store.clear(group.modelData.app)
+                    }
+                }
+                FadeHairline { width: parent.width }
+                Repeater {
+                    model: center.folded.includes(group.modelData.app) ? [] : group.modelData.entries
+                    NoticeCard {
+                        required property var modelData
+                        entry: modelData; x: 10; width: group.width-10
+                    }
+                }
+            }
+        }
+        Row {
+            x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+            width: parent.width-24; spacing: 4
+            Tap {
+                compact: true; width: 144
+                text: center.confirming ? qsTr("Cancelar") : qsTr("Preferencias")
+                onClicked: {
+                    if (center.confirming) center.confirming = false
+                    else center.session.openSettings("notifications")
+                }
+            }
+            Item { width: parent.width-304; height: 1 }
+            Tap {
+                objectName: "clearNotices"; compact: true; width: 152; outlined: true
+                enabled: center.store.count > 0
+                text: center.confirming ? qsTr("Confirmar borrado") : qsTr("Borrar todo")
+                tint: center.confirming ? Ink.alert : Ink.paper
+                onClicked: {
+                    if (center.confirming) center.store.clear()
+                    center.confirming = !center.confirming
+                }
+            }
+        }
+    }
+}
