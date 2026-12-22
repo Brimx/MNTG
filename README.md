@@ -1,11 +1,11 @@
-<p align="center"><img src="assets/brand/logo-mntg.png" width="340" alt="MNTG"></p>
+<p align="center"><img src="assets/brand/logo-mntg.png?v=0.1.0" width="340" alt="MNTG"></p>
 
 <h1 align="center">MNTG</h1>
 
 <p align="center"><strong>Shell de escritorio en papel y tinta para Hyprland</strong><br>
 QML sobre Quickshell + supervisor y auxiliares en Python · versión 0.1.0</p>
 
-![Vista previa de MNTG sobre el fondo de la galería](assets/screenshots/preview.png)
+![Vista previa de MNTG sobre el fondo de la galería](assets/screenshots/preview.png?v=0.1.0)
 
 MNTG es una shell completa y autocontenida para Hyprland. Incluye barra,
 superficies acopladas, paneles, lanzador, centro de control, notificaciones,
@@ -125,6 +125,7 @@ desde el código actual, sobre el fondo de *La novena ola* de Ivan Aivazovsky
 ## Instalación
 
 Requisitos y paquetes: [docs/requisitos.md](docs/requisitos.md).
+Última versión y notas: [GitHub Releases](https://github.com/Brimx/MNTG/releases).
 
 ```sh
 ./install.sh                 # instalación versionada y comando mntg
