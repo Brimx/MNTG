@@ -114,7 +114,7 @@ class Recording:
             raise RuntimeError("La barra de MNTG no está disponible")
         location = self.env.get("MNTG_RECORD_DIR")
         if not location or not Path(location).is_dir():
-            raise RuntimeError("El laboratorio no tiene un directorio de grabación")
+            raise RuntimeError("MNTG no tiene un directorio de grabación configurado")
         self.error = None
         self.output = None
         self.audio = action == "toggle-audio"

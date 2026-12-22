@@ -33,8 +33,8 @@ Ver el inventario de fuentes en `assets/fonts/README.md`.
 
 - `assets/brand/logo-*.svg`: borradores de logotipo propios de MNTG. Aún no se
   integran en la shell ni en Fastfetch; su licencia sigue la del proyecto.
-- `assets/brand/monograma.png`: monograma MNTG aportado por el autor para la
-  portada del repo y la galería.
+- `assets/brand/logo-mntg.png` y `logo-mntg.svg`: logotipo horizontal de MNTG
+  (cassette Sala + palabra MNTG) usado en la portada, la galería y como favicon.
 - `assets/wallpaper/mntg-wallpaper.jpg`: *La novena ola* de Ivan Aivazovsky
   (1850), obra de dominio público; usado como fondo de la galería y la vista
   previa.

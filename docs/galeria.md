@@ -9,7 +9,7 @@ La galería pública contiene **71 vistas simuladas a 1920×1080, escala 1**:
 Las capturas se generan desde el código actual con `qmltestrunner` en modo
 offscreen y datos simulados; no son capturas de la sesión real de nadie. Usan
 como fondo `assets/wallpaper/mntg-wallpaper.jpg` (*La novena ola*, de Ivan
-Aivazovsky, dominio público), muestran el monograma en la cabecera y los
+Aivazovsky, dominio público), muestran el logotipo MNTG en la cabecera y los
 controles de la galería usan la fuente de iconos Phosphor incluida en
 `assets/fonts`. Incluyen la vista `surface.png` de `test_surfaceShowcase`
 (`quickshell/tst_preview.qml`), que comprueba la unión de paneles y OSD dentro

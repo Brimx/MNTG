@@ -173,6 +173,40 @@ def verify(env):
     print("Lua validado por Hyprland.", flush=True)
 
 
+def record_directory(env, explicit=None):
+    if explicit is not None:
+        folder = explicit.expanduser().resolve(strict=True)
+        if not folder.is_dir() or not os.access(folder, os.W_OK):
+            raise RuntimeError("La grabación requiere un directorio existente con escritura")
+        return folder
+    override = env.get("MNTG_RECORD_DIR")
+    if override:
+        folder = Path(override).expanduser()
+    else:
+        home = Path(env.get("HOME") or Path.home())
+        videos = None
+        try:
+            result = subprocess.run(["/usr/bin/xdg-user-dir", "VIDEOS"], env=env,
+                                    capture_output=True, text=True, timeout=2, check=True)
+            candidate = Path(result.stdout.strip())
+            if candidate.is_absolute():
+                videos = candidate
+        except (OSError, subprocess.SubprocessError):
+            pass
+        if videos is None:
+            for name in ("Vídeos", "Videos"):
+                if (home / name).is_dir():
+                    videos = home / name
+                    break
+            videos = videos or home / "Videos"
+        folder = videos / "Recordings"
+    folder = folder.resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    if not folder.is_dir() or not os.access(folder, os.W_OK):
+        raise RuntimeError("No se pudo preparar el directorio de grabación")
+    return folder
+
+
 def features(env, args):
     if not args.no_shell:
         home = Path(env.get("HOME") or Path.home())
@@ -200,10 +234,17 @@ def features(env, args):
         if malorian.is_dir():
             env["MNTG_MALORIAN_DIR"] = str(malorian)
     if args.record_dir:
-        folder = args.record_dir.expanduser().resolve(strict=True)
-        if args.no_shell or not folder.is_dir() or not os.access(folder, os.W_OK):
-            raise RuntimeError("La grabación requiere barra y un directorio existente con escritura")
+        if args.no_shell:
+            raise RuntimeError("La grabación requiere la barra de MNTG")
+        folder = record_directory(env, args.record_dir)
         env.update(MNTG_RECORD_DIR=str(folder), MNTG_RECORDER=str(ROOT.parent / "recording.py"))
+    elif not args.no_shell:
+        try:
+            folder = record_directory(env)
+        except (OSError, RuntimeError) as error:
+            print(f"Grabación no disponible: {error}", file=sys.stderr, flush=True)
+        else:
+            env.update(MNTG_RECORD_DIR=str(folder), MNTG_RECORDER=str(ROOT.parent / "recording.py"))
     if args.energy:
         env["MNTG_ENERGY"] = "1"
         energy.stage(env)

@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/brand/monograma.png" width="150" alt="MNTG"></p>
+<p align="center"><img src="assets/brand/logo-mntg.png" width="340" alt="MNTG"></p>
 
 <h1 align="center">MNTG</h1>
 
@@ -35,8 +35,10 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 - **Bloqueo y energía:** `hypridle`/`hyprlock` con confirmación PAM,
   180 s de bloqueo, 210 s de salida y 300 s de suspensión; vigilia manual de
   30 min/1 h/hasta desactivar e inhibición con audio activo.
-- **Grabación:** captura de salida o región, grabación con o sin audio, aviso
-  REC fuera de No molestar y parada al bloquear o salir.
+- **Grabación:** activa por defecto en `~/Vídeos/Recordings` (o `MNTG_RECORD_DIR`).
+  `Ctrl+Alt+R` graba el monitor sin audio, `Super+Alt+R` incluye audio de salida y
+  `Super+Shift+Alt+R` selecciona una región con `slurp`. Muestra REC en barra,
+  Control y Gamebar, y detiene la captura al bloquear o salir.
 
 ### Paneles y aplicaciones
 
