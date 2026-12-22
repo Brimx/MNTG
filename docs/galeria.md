@@ -7,7 +7,10 @@ La galería pública contiene **71 vistas simuladas a 1920×1080, escala 1**:
 - Capturas PNG individuales en `assets/screenshots/`.
 
 Las capturas se generan desde el código actual con `qmltestrunner` en modo
-offscreen y datos simulados; no son capturas de la sesión real de nadie. Usan
+offscreen y datos simulados fijos y coherentes (sin métricas aleatorias); no son
+capturas de la sesión real de nadie. La vista de música usa la pista real
+«Harder, Better, Faster, Stronger» de Daft Punk con su portada y letra, sin audio.
+Usan
 como fondo `assets/wallpaper/mntg-wallpaper.jpg` (*La novena ola*, de Ivan
 Aivazovsky, dominio público), muestran el logotipo MNTG en la cabecera y los
 controles de la galería usan la fuente de iconos Phosphor incluida en

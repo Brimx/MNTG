@@ -2,12 +2,13 @@
 
 ## Código de MNTG
 
-MNTG es un proyecto propio del autor. Antes de publicar el repositorio como
-software libre hay que añadir un archivo `LICENSE` con la licencia elegida; este
-árbol no declara una licencia de código todavía.
+Copyright (C) 2026 Santiago Montenegro (Brimx).
 
-Los archivos QML y Lua de MNTG son propios. No se distribuye código de terceros;
-los estudios históricos y notas de hardware local están en `local/historial/`
+MNTG se distribuye bajo la **GNU General Public License v3.0 (GPL-3.0)**; el
+texto completo está en [LICENSE](../LICENSE). Se eligió GPL-3.0 porque el
+proyecto toma estructura e inspiración de funciones de otras shells GPL para
+Hyprland/Quickshell; los archivos QML, Lua y Python de MNTG son propios.
+Los estudios históricos y notas de hardware local están en `local/historial/`
 (no versionado).
 
 ## Recursos locales excluidos del repo público
@@ -40,6 +41,9 @@ Ver el inventario de fuentes en `assets/fonts/README.md`.
   previa.
 - `sesion/emoji-categorized.json.gz`: datos derivados de Unicode Emoji, CLDR y
   glifos Nerd Font Generator; ver `sesion/emoji-datos-licencias.txt`.
+- `assets/music/harder-better-faster-stronger.jpg`: portada de demostración de
+  Daft Punk — *Harder, Better, Faster, Stronger* (*Discovery*, 2001), usada
+  únicamente como muestra de la interfaz; no se incluye audio.
 - `assets/screenshots/` y `docs/galeria/`: capturas simuladas generadas desde
   el código actual con datos de demostración; no contienen datos personales.
 

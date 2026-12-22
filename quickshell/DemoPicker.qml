@@ -55,20 +55,21 @@ Item {
             }}
     }
     function demoPerformance(networkName) {
+        const gib = 1024 ** 3
         return {available:true, sample:{
             cpu_percent:24.6,
-            ram:{used_bytes:7.8*1024**3, total_bytes:16*1024**3, percent:48.8},
+            ram:{used_bytes:10256306176, total_bytes:16242278400, percent:63.1},
             interfaces:["wlan0", "eth0"],
             network:{interface:networkName || "wlan0", rx_rate:18432.5, tx_rate:4096.0},
-            temperatures:[{name:"k10temp",label:"Tctl",celsius:52.4},{name:"asus",label:"CPU",celsius:48.0}],
+            temperatures:[{name:"coretemp",label:"Package",celsius:51.0},{name:"nvme",label:"Composite",celsius:36.8}],
             gpu_busy_percent:17.0,
-            battery:{percent:78,status:"Cargando",power_w:null},
-            storage_root:{percent:62.4,used_bytes:318*1024**3,total_bytes:512*1024**3},
-            uptime_seconds:8420
+            battery:{percent:80,status:"Cargando",power_w:null},
+            storage_root:{percent:73.6,used_bytes:151497183232,total_bytes:205822885888},
+            uptime_seconds:10444
         }, processes:[
-            {pid:1585,name:"qs",rss_bytes:182*1024**2},
-            {pid:1611,name:"quickshell",rss_bytes:124*1024**2},
-            {pid:2976,name:"foot",rss_bytes:42*1024**2}
+            {pid:2140,name:"firefox",rss_bytes:356*gib/1024},
+            {pid:1585,name:"quickshell",rss_bytes:182*gib/1024},
+            {pid:2976,name:"foot",rss_bytes:42*gib/1024}
         ]}
     }
     property bool demoUsbPresent: true
