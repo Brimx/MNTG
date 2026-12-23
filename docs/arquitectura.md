@@ -27,7 +27,9 @@ como no disponibles. Se pueden desactivar por nombre con
 - La sesión normal usa el `HOME`, XDG y bus D-Bus reales. Solo escribe en
   `~/.config/mntg`, `~/.cache/mntg`, `~/.local/share/mntg`,
   `~/.local/state/mntg` y sockets propios del runtime (`mntg.sock`,
-  `services.sock`, `mntg-energy.sock`).
+  `services.sock`, `mntg-energy.sock`, `mntg-pickers.sock`). `bin/mntg-daemon`
+  (Rust, fuente en `daemon/`) atiende por eventos las vigilancias de monitor,
+  audio y sesión sin sondeo periódico.
 - `--profiles` es opcional y copia una sola vez los perfiles de hyprmoncfg a
   `~/.config/mntg/hyprmoncfg`; no edita `~/.config/hyprmoncfg`.
 - Otras sesiones instaladas siguen disponibles en el selector de SDDM. SDDM
@@ -38,7 +40,8 @@ como no disponibles. Se pueden desactivar por nombre con
 | Ruta | Contenido |
 | --- | --- |
 | `~/.config/mntg/hypr/` | Raíz Lua de Hyprland y preferencias generadas |
-| `~/.config/mntg/generated/` | Paleta Lua derivada del fondo |
+| `~/.config/mntg/shell.json` | Preferencias del shell (blur, barra y superficies) |
+| `~/.config/mntg/generated/` | Paleta Lua derivada del fondo y colores ANSI de `foot` |
 | `~/.config/mntg/state/` | Manifiesto de apariencia y estado persistente |
 | `~/.config/mntg/energy/` | `hypridle.conf` y `hyprlock.conf` de MNTG |
 | `~/.config/mntg/apps/` | Overlays privados opcionales de Firefox y Thunar |
