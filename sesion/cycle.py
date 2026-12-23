@@ -159,6 +159,7 @@ def launch(env):
         if shell := active.get("MNTG_SHELL"):
             # ExitStack detiene primero la interfaz, luego restaura las rutas propias.
             stack.callback(audio.cleanup, active)
+            watch([*energy.PYTHON, str(Path(__file__).with_name("pickers.py")), "serve"], active)
             watch(["/usr/bin/qs", "-n", "-p", shell], active)
         for mime in ("text", "image"):
             watch([PASTE, "--type", mime, "--watch", *energy.PYTHON,
