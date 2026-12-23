@@ -1,4 +1,5 @@
 from contextlib import ExitStack
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -58,24 +59,34 @@ class Services(unittest.TestCase):
         self.assertTrue(any(cmd[-1].endswith("gestures.py") for cmd in services.optional(env)))
 
     def test_shared_helpers_skip_duplicate_systemd_units_in_daily_session(self):
+        has_daemon = services.DAEMON.is_file() and os.access(services.DAEMON, os.X_OK)
+
+        def helper(cmds, script, mode):
+            return any(
+                (cmd[0].endswith("mntg-daemon") and mode in cmd) or cmd[-1].endswith(script)
+                for cmd in cmds
+            )
+
         # En laboratorio siempre se ofrecen los auxiliares privados.
-        lab_cmds = [cmd[-1] for cmd in services.optional(self.env)]
-        self.assertTrue(any(p.endswith("monitor_watch.py") for p in lab_cmds))
-        self.assertTrue(any(p.endswith("audio_inhibit.py") for p in lab_cmds))
+        lab_cmds = list(services.optional(self.env))
+        self.assertTrue(helper(lab_cmds, "monitor_watch.py", "monitor-watch"))
+        self.assertTrue(helper(lab_cmds, "audio_inhibit.py", "audio-inhibit"))
+        if has_daemon:
+            self.assertTrue(any(cmd[0].endswith("mntg-daemon") for cmd in lab_cmds))
 
         # En sesión diaria, si ya existen unidades systemd --user activas, no se duplican.
         daily = {key: value for key, value in self.env.items() if key != "MNTG_LAB"}
         with (patch.object(services, "running", return_value=set()),
               patch.object(services, "active_user_units", side_effect=lambda units: set(units))):
-            daily_cmds = [cmd[-1] for cmd in services.optional(daily)]
-        self.assertFalse(any(p.endswith("monitor_watch.py") for p in daily_cmds))
-        self.assertFalse(any(p.endswith("audio_inhibit.py") for p in daily_cmds))
+            daily_cmds = list(services.optional(daily))
+        self.assertFalse(helper(daily_cmds, "monitor_watch.py", "monitor-watch"))
+        self.assertFalse(helper(daily_cmds, "audio_inhibit.py", "audio-inhibit"))
 
         with (patch.object(services, "running", return_value=set()),
               patch.object(services, "active_user_units", return_value=set())):
-            daily_cmds = [cmd[-1] for cmd in services.optional(daily)]
-        self.assertTrue(any(p.endswith("monitor_watch.py") for p in daily_cmds))
-        self.assertTrue(any(p.endswith("audio_inhibit.py") for p in daily_cmds))
+            daily_cmds = list(services.optional(daily))
+        self.assertTrue(helper(daily_cmds, "monitor_watch.py", "monitor-watch"))
+        self.assertTrue(helper(daily_cmds, "audio_inhibit.py", "audio-inhibit"))
 
     def test_default_without_profiles(self):
         with patch("subprocess.run") as run:

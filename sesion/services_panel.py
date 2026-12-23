@@ -21,12 +21,16 @@ ENTRIES = {
 
 
 def commands(env):
+    matchers = (
+        ("polkit", (services.POLKIT,)),
+        ("mpris", (services.MPRIS,)),
+        ("gestures", (str(services.GESTOS),)),
+        ("monitor_watch", (str(services.MONITOR_WATCH), "monitor-watch")),
+        ("audio_inhibit", (str(services.AUDIO_INHIBIT), "audio-inhibit")),
+    )
     return {key: command for command in services.optional(env)
-            for key, executable in (("polkit", services.POLKIT), ("mpris", services.MPRIS),
-                                    ("gestures", str(services.GESTOS)),
-                                    ("monitor_watch", str(services.MONITOR_WATCH)),
-                                    ("audio_inhibit", str(services.AUDIO_INHIBIT)))
-            if executable in (command[0], command[-1])}
+            for key, tokens in matchers
+            if command[0] in tokens or command[-1] in tokens}
 
 
 class Controller:

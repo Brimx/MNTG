@@ -7,6 +7,7 @@ import time
 POLKIT = "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 MPRIS = "/usr/bin/mpris-proxy"
 GESTOS = Path(__file__).resolve().with_name("adapters") / "gestures.py"
+DAEMON = Path(__file__).resolve().parent.parent / "bin" / "mntg-daemon"
 MONITOR_WATCH = Path(__file__).resolve().with_name("monitor_watch.py")
 AUDIO_INHIBIT = Path(__file__).resolve().with_name("audio_inhibit.py")
 MONITOR_WATCH_UNITS = ("hypr-monitor-watch.service", "monitor-watch.service")
@@ -101,7 +102,8 @@ def optional(env):
             yield [executable]
     if GESTOS.is_file() and env.get("MNTG_TTY") and "gestures" not in _disabled(env):
         yield ["/usr/bin/python3", "-B", "-E", "-s", str(GESTOS)]
-    if MONITOR_WATCH.is_file() and (lab or not active_user_units(MONITOR_WATCH_UNITS)):
-        yield ["/usr/bin/python3", "-B", "-E", "-s", str(MONITOR_WATCH)]
-    if AUDIO_INHIBIT.is_file() and (lab or not active_user_units(AUDIO_INHIBIT_UNITS)):
-        yield ["/usr/bin/python3", "-B", "-E", "-s", str(AUDIO_INHIBIT)]
+    has_daemon = DAEMON.is_file() and os.access(DAEMON, os.X_OK)
+    if (has_daemon or MONITOR_WATCH.is_file()) and (lab or not active_user_units(MONITOR_WATCH_UNITS)):
+        yield [str(DAEMON), "monitor-watch"] if has_daemon else ["/usr/bin/python3", "-B", "-E", "-s", str(MONITOR_WATCH)]
+    if (has_daemon or AUDIO_INHIBIT.is_file()) and (lab or not active_user_units(AUDIO_INHIBIT_UNITS)):
+        yield [str(DAEMON), "audio-inhibit"] if has_daemon else ["/usr/bin/python3", "-B", "-E", "-s", str(AUDIO_INHIBIT)]
