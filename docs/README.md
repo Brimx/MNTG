@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="../assets/brand/logo-sala.svg" width="56" height="56" valign="middle" alt="Logo MNTG">
+  <img src="../assets/brand/logo-sala.svg" width="56" height="56" alt="Logo MNTG">
   &nbsp;
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/brand/monogram_white.png">
-    <img src="../assets/brand/monogram.png" width="164" valign="middle" alt="MNTG">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/brand/monogram_white.svg">
+    <img src="../assets/brand/monogram.svg" height="56" alt="MNTG">
   </picture>
 </p>
 
