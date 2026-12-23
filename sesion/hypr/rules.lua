@@ -90,10 +90,8 @@ hl.window_rule({
 ---- Tagged rules ----
 ----------------------
 
--- Opaque apps
+-- Opaque apps (only media viewers/editors and shell surfaces)
 tagged_rule(opaque_tag, {
-    "foot",                          -- Terminal
-    "equibop",                       -- Discord client
     "org.quickshell",                -- Quickshell
     "feh|imv|swappy",                -- Image viewers
     "krita|gimp|inkscape|darktable", -- Image editors
@@ -264,4 +262,11 @@ hl.window_rule({
     match   = { title = "Picture(-| )in(-| )[Pp]icture" },
     opaque  = true,
     no_blur = true,
+})
+
+-- Blur en capas del shell (barra y paneles translúcidos de Quickshell)
+hl.layer_rule({
+    match = { namespace = "quickshell" },
+    blur = true,
+    ignore_alpha = 0.4,
 })

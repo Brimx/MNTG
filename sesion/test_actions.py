@@ -39,17 +39,31 @@ class Actions(unittest.TestCase):
 
     @patch("subprocess.run")
     def test_no_write_on_empty_or_cancel(self, run):
-        with patch.object(a, "output", side_effect=[b"0,0 10x10", b"png", b" \n"]):
+        with patch.object(a, "window_boxes", return_value=b""), \
+                patch.object(a, "output", side_effect=[b"0,0 10x10", b"png", b" \n"]):
             a.perform("ocr")
-        with patch.object(a, "output", return_value=b""):
+        with patch.object(a, "window_boxes", return_value=b""), \
+                patch.object(a, "output", return_value=b""):
             a.perform("region")
         run.assert_not_called()
 
     @patch("subprocess.run")
     def test_screenshot(self, run):
-        with patch.object(a, "output", side_effect=[b'[{"name":"DP-4","focused":true}]', b"png"]) as read:
+        with patch.object(a, "output", side_effect=[b'[{"name":"DP-4","focused":true}]', b"png"]) as read, \
+                patch("shutil.which", return_value="/usr/bin/notify-send"):
             a.perform("screenshot")
             self.assertEqual(read.call_args.args, ("grim", "-o", "DP-4", "-"))
+        self.assertEqual(run.call_args_list[0].kwargs["input"], b"png")
+        self.assertEqual(run.call_args_list[1].args[0][:3], ["notify-send", "-a", "MNTG"])
+
+    @patch("subprocess.run")
+    def test_region_passes_window_boxes_to_slurp(self, run):
+        boxes = b"10,20 300x200\n"
+        with patch.object(a, "window_boxes", return_value=boxes), \
+                patch.object(a, "output", side_effect=[b"10,20 300x200", b"png"]) as read, \
+                patch("shutil.which", return_value=None):
+            a.perform("region")
+            self.assertEqual(read.call_args_list[0].kwargs["data"], boxes)
         self.assertEqual(run.call_args.kwargs["input"], b"png")
 
     def test_cancel_stops_overlay(self):

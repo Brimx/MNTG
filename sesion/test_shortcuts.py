@@ -121,9 +121,18 @@ for _, key in ipairs({ "super + w", "super + c", "super + e", "ctrl + alt + v" }
     assert((binds[key] == nil) == lab, key)
 end
 local shell = os.getenv("MNTG_SHELL")
+local shell_target = '"$MNTG_SHELL"'
+if shell and shell ~= "" and not lab then
+    local data_home = os.getenv("XDG_DATA_HOME") or ((os.getenv("HOME") or "") .. "/.local/share")
+    local probe = io.open(data_home .. "/mntg/current/quickshell/shell.qml", "r")
+    if probe then
+        probe:close()
+        shell_target = string.format("%q", data_home .. "/mntg/current/quickshell")
+    end
+end
 if shell and shell ~= "" then
-    local drawer = [[/usr/bin/qs ipc -p "$MNTG_SHELL" call drawers toggle ]]
-    assert(press("SUPER + I").args == [[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop settings]])
+    local drawer = [[/usr/bin/qs ipc -p ]] .. shell_target .. [[ call drawers toggle ]]
+    assert(press("SUPER + I").args == [[/usr/bin/qs ipc -p ]] .. shell_target .. [[ call desktop settings]])
     local launch, flags = press("SUPER + SUPER_L")
     assert(press("SUPER + P").args:find("call desktop project", 1, true))
     assert(launch.args == drawer .. "launcher" and flags.release and not flags.locked)
@@ -157,9 +166,19 @@ class AtajosTest(unittest.TestCase):
         self.run_lua(MNTG_LAB="0", MNTG_SHELL="/tmp/mntg/quickshell", MNTG_FREEZE="1",
                      MNTG_GAME="enabled")
 
+    def test_daily_resolves_installed_current_shell(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            current = Path(tmp) / "mntg/current/quickshell"
+            current.mkdir(parents=True)
+            (current / "shell.qml").write_text("")
+            self.run_lua(MNTG_LAB="0", MNTG_SHELL="/tmp/mntg/quickshell", XDG_DATA_HOME=tmp)
+
     def run_lua(self, **variables):
-        env = {**os.environ, "MNTG_FREEZE": "", "MNTG_GAME": ""}
-        env.pop("MNTG_SHELL", None)
+        env = {**os.environ, "MNTG_FREEZE": "", "MNTG_GAME": "",
+               "XDG_DATA_HOME": "/nonexistent-mntg-test"}
+        for key in ("MNTG_SHELL", "MNTG_POWER", "MNTG_ENERGY"):
+            env.pop(key, None)
         env.update(variables)
         result = subprocess.run(
             ["/usr/bin/lua", "-"], input=LUA, text=True, capture_output=True,
