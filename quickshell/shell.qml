@@ -1,3 +1,6 @@
+//@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
+//@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
+//@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -7,10 +10,89 @@ import "."
 
 ShellRoot {
     id: root
+    Binding {
+        target: Ink
+        property: "fontRoot"
+        value: "file://" + Quickshell.shellPath("../assets/fonts") + "/"
+    }
+    settings.watchFiles: false
     readonly property bool testMode: Quickshell.env("MNTG_TEST") === "1"
     readonly property string recorder: Quickshell.env("MNTG_RECORDER") || ""
     readonly property string powerScript: Quickshell.env("MNTG_POWER") || ""
     readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR")
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
+    readonly property string shellConfigPath: configHome + "/mntg/shell.json"
+    property bool shellConfigHydrating: false
+    property bool shellConfigLoaded: false
+    function applyShellConfig(cfg) {
+        if (!cfg || typeof cfg !== "object") return
+        shellConfigHydrating = true
+        if (typeof cfg.bar === "boolean") screenState.bar = cfg.bar
+        if (typeof cfg.barAutoHide === "boolean") screenState.barAutoHide = cfg.barAutoHide
+        if (typeof cfg.barThreshold === "number") screenState.barThreshold = Math.max(2, Math.min(24, Math.round(cfg.barThreshold)))
+        if (typeof cfg.barUnified === "boolean") screenState.barUnified = cfg.barUnified
+        if (typeof cfg.toastDuration === "number") toastDuration = Math.max(1, Math.min(30, Math.round(cfg.toastDuration)))
+        if (typeof cfg.reduceMotion === "boolean") Ink.reduceMotion = cfg.reduceMotion
+        if (typeof cfg.glassOpacity === "number") Ink.glassOpacity = Math.max(0.4, Math.min(1, cfg.glassOpacity))
+        if (typeof cfg.textureIntensity === "string" && ["subtle", "normal", "vivid"].includes(cfg.textureIntensity))
+            Ink.textureIntensity = cfg.textureIntensity
+        shellConfigHydrating = false
+    }
+    function scheduleShellSave() {
+        if (root.testMode || shellConfigHydrating || !shellConfigLoaded) return
+        shellConfigSaveDelay.restart()
+    }
+    FileView {
+        id: shellConfigFile
+        path: root.testMode ? "" : root.shellConfigPath
+        printErrors: false
+        watchChanges: true
+        onLoaded: {
+            try {
+                const raw = text().trim()
+                if (raw) root.applyShellConfig(JSON.parse(raw))
+            } catch (e) {}
+            root.shellConfigLoaded = true
+        }
+        onLoadFailed: root.shellConfigLoaded = true
+        onFileChanged: reload()
+    }
+    Timer {
+        id: shellConfigSaveDelay
+        interval: 220
+        onTriggered: {
+            if (root.testMode || !root.shellConfigPath) return
+            const payload = JSON.stringify({
+                bar: screenState.bar,
+                barAutoHide: screenState.barAutoHide,
+                barThreshold: screenState.barThreshold,
+                barUnified: screenState.barUnified,
+                toastDuration: root.toastDuration,
+                reduceMotion: Ink.reduceMotion,
+                glassOpacity: Number(Ink.glassOpacity.toFixed(2)),
+                textureIntensity: Ink.textureIntensity
+            }, null, 2) + "\n"
+            Quickshell.execDetached([
+                "/usr/bin/python3", "-c",
+                "import pathlib, sys, tempfile, os; p = pathlib.Path(sys.argv[1]); p.parent.mkdir(mode=0o700, parents=True, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=p.parent, prefix='.shell.json.'); os.write(fd, sys.argv[2].encode()); os.close(fd); os.replace(tmp, p)",
+                root.shellConfigPath, payload
+            ])
+        }
+    }
+    Connections {
+        target: screenState
+        function onBarChanged() { root.scheduleShellSave() }
+        function onBarAutoHideChanged() { root.scheduleShellSave() }
+        function onBarThresholdChanged() { root.scheduleShellSave() }
+        function onBarUnifiedChanged() { root.scheduleShellSave() }
+    }
+    Connections {
+        target: Ink
+        function onReduceMotionChanged() { root.scheduleShellSave() }
+        function onGlassOpacityChanged() { root.scheduleShellSave() }
+        function onTextureIntensityChanged() { root.scheduleShellSave() }
+    }
+    onToastDurationChanged: scheduleShellSave()
     property alias page: screenState.page
     readonly property alias drawers: screenState
     property bool dnd: false
@@ -67,7 +149,25 @@ ShellRoot {
             Quickshell.execDetached(["systemctl", action === "Apagar" ? "poweroff" : "reboot"])
     }
     readonly property string displayInfo: Quickshell.screens.map(s => s.name + "  ·  " + s.width + " × " + s.height).join("    ")
+    readonly property string controlDetail: {
+        const controls = root.testMode ? visual.item?.controls : desktopLoader.item?.activeSurface?.controls
+        return root.page === "control" ? (controls?.detail ?? "") : ""
+    }
     function toggle(name: string): void { screenState.toggle(name) }
+    function openControl(detail = ""): void {
+        if (screenState.blocked) return
+        const controls = root.testMode ? visual.item?.controls : desktopLoader.item?.activeSurface?.controls
+        if (root.page === "control" && (controls?.detail ?? "") === detail) {
+            screenState.closePage("control")
+            return
+        }
+        if (root.page !== "control") screenState.toggle("control")
+        Qt.callLater(() => {
+            if (root.page !== "control" || screenState.blocked) return
+            const target = root.testMode ? visual.item?.controls : desktopLoader.item?.activeSurface?.controls
+            if (target) target.detail = detail
+        })
+    }
     function invoke(script, action) {
         if (script && !testMode) Quickshell.execDetached(["/usr/bin/python3","-B","-E","-s",script,action])
     }

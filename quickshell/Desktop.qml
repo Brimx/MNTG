@@ -91,6 +91,19 @@ Item {
 
     Variants {
         model: Quickshell.screens
+        OsdSensor {
+            required property var modelData
+            screen: modelData
+            session: desktop.session
+            onEntered: {
+                const win = desktop.surfaceWindows[modelData.name]
+                if (win) win.showHoverOsd()
+            }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
         PanelWindow {
             id: background
             required property var modelData

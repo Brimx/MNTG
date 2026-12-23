@@ -552,8 +552,17 @@ FocusScope {
             text: box.currentText ? box.caption + "  ·  " + box.currentText : box.caption
         }
         background: Rectangle {
-            color: Ink.tile; border.color: box.activeFocus ? Ink.focusColor : Ink.line
+            color: Ink.tile; border.color: box.activeFocus ? Ink.focusColor : Ink.lineControl
+            radius: Ink.radiusSharp
             opacity: box.enabled ? 1 : 0.5
+        }
+        delegate: ItemDelegate {
+            id: choiceOpt
+            required property var modelData
+            required property int index
+            width: box.width; height: 34
+            background: Rectangle { color: choiceOpt.hovered || choiceOpt.index === box.highlightedIndex ? Ink.tile : Ink.ink }
+            contentItem: LabelText { leftPadding: 10; text: box.textRole ? (choiceOpt.modelData?.[box.textRole] ?? String(choiceOpt.modelData)) : String(choiceOpt.modelData); font.family: Ink.regular.name; font.pixelSize: 13 }
         }
     }
 }

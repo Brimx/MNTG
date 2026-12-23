@@ -35,7 +35,7 @@ FocusScope {
     readonly property bool styling: page === "appearance"
     readonly property bool centered: page === "gamebar" || styling || picking || page === "clock" || page === "overview"
     implicitWidth: compactSession ? 204 : page === "launcher" ? Math.min(availableWidth, 622)
-        : page === "gamebar" ? Math.min(availableWidth, 552) : styling ? Math.min(availableWidth, 840) : picking ? Math.min(availableWidth, 744) : page === "overview" ? Math.min(availableWidth, Math.round(availableWidth * 0.8) + 64) : page === "clock" ? 490 : 404
+        : page === "gamebar" ? Math.min(availableWidth, 552) : styling ? Math.min(availableWidth, 840) : picking ? Math.min(availableWidth, 744) : page === "overview" ? Math.min(availableWidth, Math.round(availableWidth * 0.8) + 64) : page === "clock" ? Math.min(availableWidth, activity.implicitWidth) : 404
     implicitHeight: page === "launcher" ? Math.min(availableHeight, launcher?.implicitHeight ?? 420)
         : page === "gamebar" ? Math.min(availableHeight, 308) : styling ? Math.min(availableHeight, 526) : picking ? Math.min(availableHeight, 474) : page === "overview" ? Math.min(availableHeight, overviewLoader.item?.implicitHeight ?? 260) : page === "control" ? controls.implicitHeight
         : page === "clock" ? activity.implicitHeight : Math.min(availableHeight, notices.item?.implicitHeight ?? 130)
@@ -52,13 +52,25 @@ FocusScope {
     }
     onPageChanged: {
         if (!page || page === "toast") return
+        if (Ink.motion > 0 && visible) pageFade.restart()
         if (focusOwner) forceActiveFocus(Qt.ShortcutFocusReason)
+    }
+    NumberAnimation {
+        id: pageFade
+        target: panels
+        property: "opacity"
+        from: 0.45; to: 1
+        duration: 130
+        easing.type: Easing.OutCubic
     }
     onFocusOwnerChanged: {
         if (focusOwner && page && page !== "toast")
             forceActiveFocus(Qt.ShortcutFocusReason)
     }
-    InkSurface { anchors.fill: parent; baseColor: Ink.panel }
+    InkSurface {
+        anchors.fill: parent; joinedPanel: true
+        visible: panels.page === "gamebar" || panels.page === "alerts" || panels.page === "toast"
+    }
     Control {
         id: controls; width: parent.width
         visible: panels.page === "control"
@@ -73,6 +85,7 @@ FocusScope {
     }
     Activity {
         id: activity
+        liveStats: panels.dataSource.liveStats !== false
         desktop: panels.dataSource
         weatherService: panels.dataSource.weatherService ?? panels.dataSource.pickerService
         onOpenMixer: {

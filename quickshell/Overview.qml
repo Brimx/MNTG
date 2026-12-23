@@ -58,7 +58,7 @@ FocusScope {
         event.accepted = true
     }
     Component.onCompleted: forceActiveFocus(Qt.ShortcutFocusReason)
-    InkSurface { anchors.fill: parent; baseColor: Ink.panel; border.color: Ink.line }
+    InkSurface { anchors.fill: parent; joinedPanel: true }
     Grid {
         id: grid
         y: 20; anchors.horizontalCenter: parent.horizontalCenter
@@ -169,19 +169,6 @@ FocusScope {
             }
         }
         onWheel: wheel => { if (wheel.angleDelta.y) view.step(wheel.angleDelta.y > 0 ? -1 : 1) }
-    }
-    LabelText {
-        readonly property string movementHint: qsTr("1–0  Espacio    ↑ ↓ ← →  Navegar    Mayús + número  Mover")
-        x: grid.x; y: grid.y + grid.height; height: view.height - y; width: Math.max(0, exitHint.x - x - 16)
-        text: view.dragging ? qsTr("Mover · ") + (view.pressedWindow?.app ?? "") :
-            view.hoverApp ? view.hoverApp + qsTr("    ·    Arrastra para mover    ·    Clic central para cerrar") :
-            view.backend.nextMonitor ? qsTr("Tab  Cambiar de monitor") + "    ·    " + movementHint : movementHint
-        font.pixelSize: 12; color: Ink.muted
-    }
-    LabelText {
-        id: exitHint
-        anchors.right: grid.right; anchors.bottom: parent.bottom; height: view.height - grid.y - grid.height
-        text: qsTr("Esc  Salir"); font.family: Ink.mono.name; font.pixelSize: 12; color: Ink.muted
     }
     Rectangle {
         visible: view.dragging

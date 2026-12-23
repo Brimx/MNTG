@@ -64,7 +64,7 @@ FocusScope {
     readonly property int pinRows: (!pins.length || !prefs.show_pins || availableHeight < 290 || folder || query)
         ? 0 : Math.min(prefs.pin_rows,availableHeight < 370 ? 1 : 2,Math.ceil(pins.length/Math.max(1,Math.floor((width-90)/48))))
     readonly property int rowHeight: prefs.show_descriptions && availableHeight >= 350 ? 52 : 40
-    readonly property int fixed: 118 + pinRows*48 + (error ? 30 : 0)
+    readonly property int fixed: 136 + pinRows*48 + (error ? 30 : 0)
     implicitHeight: Math.min(availableHeight,overlay ? 410 : styling ? 262 : command ? 300
         : fixed + rowHeight*Math.max(prefs.min_rows,Math.min(prefs.max_rows,items.length)))
     focus: true
@@ -155,7 +155,7 @@ FocusScope {
         }
     }
     InkSurface {
-        anchors.fill: parent; joinedPanel: true; pattern: "seigaiha"; textureIntensity: 0.22; canto: false
+        anchors.fill: parent; joinedPanel: true; fadeTop: false; pattern: "seigaiha"; textureIntensity: 0.28; canto: false
     }
     component AppIcon: Item {
         required property var app
@@ -182,8 +182,10 @@ FocusScope {
                 readonly property var app: root.byId[modelData.id]
                 width: 44; height: 44; hoverEnabled: true
                 Accessible.name: group ? modelData.name : app?.name ?? ""
-                ToolTip.visible: hovered; ToolTip.text: Accessible.name
-                background: Rectangle { color: pin.hovered || pin.visualFocus ? Ink.line : "transparent" }
+                background: Rectangle {
+                    color: pin.hovered || pin.visualFocus ? Ink.line : "transparent"
+                    Behavior on color { enabled: Ink.motion > 0; ColorAnimation { duration: Ink.motionHover } }
+                }
                 contentItem: Item {
                     AppIcon { visible: !pin.group; app: pin.app; anchors.centerIn: parent; width: 30; height: 30 }
                     Grid {
@@ -240,7 +242,7 @@ FocusScope {
             font.family: Ink.mono.name; font.pixelSize: 12; color: Ink.muted
             text: root.commandView?.counter ?? ""
         }
-        Rectangle { width: parent.width; height: 1; y: tabs.y+tabs.height; color: Ink.line }
+        FadeHairline { width: parent.width; y: tabs.y+tabs.height }
         // Each list owns its selection and scroll offset, including while it is hidden.
         Results { id: recentView; model: root.history }
         Results { id: alphaView; model: root.entries }
@@ -253,7 +255,7 @@ FocusScope {
             width: parent.width; clip: true; visible: root.list === view && !root.command
             boundsBehavior: Flickable.StopAtBounds
             onModelChanged: currentIndex = 0
-            highlightMoveDuration: 0
+            highlightMoveDuration: Ink.motion ? 110 : 0
             ScrollBar.vertical: ScrollBar {}
             LabelText {
                 anchors.centerIn: parent; visible: !view.count; color: Ink.muted
@@ -269,7 +271,16 @@ FocusScope {
                 Accessible.name: modelData.name
                 background: Rectangle {
                     color: row.hovered || row.marked ? Ink.tile : "transparent"
-                    Rectangle { width: Ink.selectionBarWidth; height: parent.height-6; y: 3; color: Ink.accent; visible: row.marked }
+                    Behavior on color { enabled: Ink.motion > 0; ColorAnimation { duration: Ink.motionHover } }
+                    Rectangle {
+                        width: Ink.selectionBarWidth; height: parent.height-6; y: 3; color: Ink.accent
+                        opacity: row.marked ? 1 : 0
+                        Behavior on opacity { enabled: Ink.motion > 0; NumberAnimation { duration: Ink.motionPress } }
+                    }
+                    Rectangle {
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                        height: Ink.rowDividerWidth; color: Ink.rowDivider
+                    }
                 }
                 contentItem: Item {
                     LabelText {
@@ -290,6 +301,11 @@ FocusScope {
                 onClicked: root.open(modelData)
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.select(row.index); root.menu(row.modelData) } }
             }
+        }
+        FadeHairline {
+            width: parent.width
+            anchors.bottom: search.top
+            anchors.bottomMargin: 4
         }
         Paper {
             id: search; width: parent.width; height: 40; anchors.bottom: parent.bottom

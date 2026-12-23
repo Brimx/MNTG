@@ -57,6 +57,7 @@ FocusScope {
             Tap { width: 38; text: "‹"; hint: qsTr("Volver"); onClicked: menu.back() }
             LabelText { width: parent.width-50; height: 38; text: menu.app?.name ?? ""; font.family: Ink.bold.name; font.pixelSize: 19 }
         }
+        FadeHairline { width: parent.width }
         ListView {
             id: options
             width: parent.width; height: parent.height-44; clip: true; focus: true

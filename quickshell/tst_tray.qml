@@ -35,6 +35,7 @@ TestCase {
         mouseClick(toggle)
         tryVerify(() => first.visible)
         tryVerify(() => first.mapToItem(preview.view, 0, 0).x > toggle.mapToItem(preview.view, 0, 0).x)
+        wait(220)
         mouseClick(first)
         compare(backend.lastAction, first.hint)
         mouseWheel(first, first.width / 2, first.height / 2, 0, 120)
@@ -64,6 +65,6 @@ TestCase {
         verify(!toggle.visible)
         preview.sampleData.drawers.locked = false
         verify(toggle.visible)
-        verify(!first.visible)
+        tryVerify(() => !first.visible)
     }
 }

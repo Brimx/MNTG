@@ -8,7 +8,10 @@ QtObject {
     property int barThreshold: 6
     property bool barUnified: false
     property bool barHovered: false
-    readonly property bool barEffective: bar && (!barAutoHide || barHovered || hasPanel)
+    property bool osdHovered: false
+    readonly property var barPanels: ["control", "clock", "alerts"]
+    readonly property bool hasBarPanel: activePages.some(name => barPanels.includes(name))
+    readonly property bool barEffective: bar && (!barAutoHide || barHovered || hasBarPanel)
     property bool osd: false
     property bool locked: false
     property bool fullscreen: false

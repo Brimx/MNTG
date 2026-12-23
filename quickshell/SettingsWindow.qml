@@ -18,7 +18,7 @@ Window {
     color: Ink.ink
     minimumWidth: 350
     minimumHeight: 360
-    width: 960; height: 660
+    width: 1480; height: 912
     visible: false
     function present(name = "") {
         if (locked || !desktop) return
@@ -39,6 +39,7 @@ Window {
             geometryWorker.send({kind:"settings",action:"geometry",width,height})
         opening = false
         hide()
+        Qt.callLater(gc)
     }
     onLockedChanged: if (locked) finish()
     onClosing: event => {
@@ -60,8 +61,10 @@ Window {
             }
             if (req.width !== undefined || !win.opening || win.locked) return
             win.opening = false
-            win.width = Math.min(data?.width ?? 960, win.screen?.width ?? 960)
-            win.height = Math.min(data?.height ?? 660, (win.screen?.height ?? 700)-40)
+            const maxW = Math.max(350, (win.screen?.width ?? 1600) - 40)
+            const maxH = Math.max(360, (win.screen?.height ?? 1000) - 48)
+            win.width = Math.min(Math.max(data?.width ?? 1480, 1400), maxW)
+            win.height = Math.min(Math.max(data?.height ?? 912, 860), maxH)
             win.show()
             win.requestActivate()
         }

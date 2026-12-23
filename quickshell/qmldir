@@ -2,6 +2,7 @@ singleton Ink 1.0 Ink.qml
 Atmosphere 1.0 Atmosphere.qml
 InkSurface 1.0 InkSurface.qml
 FadeHairline 1.0 FadeHairline.qml
+DashedDivider 1.0 DashedDivider.qml
 Bar 1.0 Bar.qml
 TrayStrip 1.0 TrayStrip.qml
 DemoTray 1.0 DemoTray.qml
@@ -17,6 +18,7 @@ QuickTile 1.0 QuickTile.qml
 ConnectionsPane 1.0 ConnectionsPane.qml
 BatteryPane 1.0 BatteryPane.qml
 Activity 1.0 Activity.qml
+DashStats 1.0 DashStats.qml
 CalendarPane 1.0 CalendarPane.qml
 NoticeCenter 1.0 NoticeCenter.qml
 NoticeStore 1.0 NoticeStore.qml
@@ -40,6 +42,7 @@ SurfaceFrame 1.0 SurfaceFrame.qml
 SurfaceContacts 1.0 SurfaceContacts.qml
 SurfaceReserve 1.0 SurfaceReserve.qml
 SurfaceSensor 1.0 SurfaceSensor.qml
+OsdSensor 1.0 OsdSensor.qml
 SurfaceSlot 1.0 SurfaceSlot.qml
 Osd 1.0 Osd.qml
 SurfaceWindow 1.0 SurfaceWindow.qml

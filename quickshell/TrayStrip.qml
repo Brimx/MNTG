@@ -20,6 +20,7 @@ Row {
         id: toggle
         objectName: "trayToggle"
         compact: true
+        showTooltip: false
         text: tray.expanded ? "‹" : "›"
         hint: tray.expanded ? qsTr("Ocultar bandeja del sistema") : qsTr("Mostrar bandeja del sistema")
         selected: tray.expanded
@@ -28,14 +29,26 @@ Row {
 
     Flickable {
         id: viewport
-        visible: tray.expanded
-        width: Math.max(0, Math.min(iconRow.width, tray.availableWidth - tray.cellSize))
+        readonly property real targetWidth: tray.expanded
+            ? Math.max(0, Math.min(iconRow.width, tray.availableWidth - tray.cellSize))
+            : 0
+        visible: width > 0
+        width: targetWidth
+        opacity: tray.expanded ? 1 : 0
         height: toggle.height
         contentWidth: iconRow.width
         contentHeight: height
         flickableDirection: Flickable.HorizontalFlick
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+        Behavior on width {
+            enabled: Ink.motion > 0
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+        }
+        Behavior on opacity {
+            enabled: Ink.motion > 0
+            NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+        }
 
         Row {
             id: iconRow
@@ -51,6 +64,7 @@ Row {
                     property var nativeMenu: null
                     readonly property Menu demoMenu: previewMenu.item as Menu
                     compact: true
+                    showTooltip: false
                     width: tray.cellSize
                     hint: modelData.tooltipTitle || modelData.title || modelData.id
                     symbol: appIcon.status === Image.Ready ? "" : modelData.fallbackSymbol ?? "\ue3d4"
@@ -128,6 +142,8 @@ Row {
                                 MenuItem {
                                     required property string modelData
                                     text: modelData
+                                    font.family: Ink.regular.name
+                                    font.pixelSize: 13
                                     onTriggered: button.modelData.choose(text)
                                 }
                             }

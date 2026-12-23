@@ -338,9 +338,20 @@ FocusScope {
                 ComboBox {
                     id: method
                     width: parent?.width ?? 0
+                    font.family: Ink.regular.name; font.pixelSize: 14
                     Accessible.name: qsTr("Método IPv4")
                     model: [qsTr("Automático"), qsTr("Manual"), qsTr("Desactivado"), qsTr("Solo enlace local"), qsTr("Compartido")]
                     currentIndex: editor.methods.indexOf(pane.details?.ipv4_method)
+                    contentItem: LabelText { leftPadding: 10; rightPadding: 24; text: method.displayText }
+                    background: Rectangle { color: Ink.tile; radius: Ink.radiusSharp; border.color: method.activeFocus ? Ink.focusColor : Ink.lineControl }
+                    delegate: ItemDelegate {
+                        id: mOpt
+                        required property var modelData
+                        required property int index
+                        width: method.width; height: 34
+                        background: Rectangle { color: mOpt.hovered || mOpt.index === method.highlightedIndex ? Ink.tile : Ink.ink }
+                        contentItem: LabelText { leftPadding: 10; text: String(mOpt.modelData); font.family: Ink.regular.name; font.pixelSize: 13 }
+                    }
                 }
                 Detail { text: qsTr("Direcciones IPv4 con prefijo, separadas por comas") }
                 Field {

@@ -29,7 +29,26 @@ FocusScope {
     property int role: 0
     property int serial: 0
     property var draft: null
+    property var publishedPreview: null
     property int draftSerial: -1
+    function clearLivePreview() {
+        if (publishedPreview && Ink.wallpaperPreview === publishedPreview)
+            Ink.wallpaperPreview = null
+        publishedPreview = null
+    }
+    onDraftChanged: {
+        if (!draft || !draft.theme || !draft.tokens) { clearLivePreview(); return }
+        const previewObj = Object.assign({}, draft, {
+            path: chosen?.path ?? controller.applied.path ?? "",
+            url: chosen?.url ?? controller.applied.url ?? "",
+            mode,
+            overrides: colors()
+        })
+        publishedPreview = previewObj
+        Ink.wallpaperPreview = previewObj
+    }
+    onVisibleChanged: if (!visible) clearLivePreview()
+    Component.onDestruction: clearLivePreview()
     property string error: ""
     property bool loading: true
     property bool enlarged: false
@@ -119,16 +138,26 @@ FocusScope {
     }
     Connections {
         target: editor.controller
+        function onAppliedChanged() {
+            if (!editor.dirty && editor.controller.applied?.mode)
+                editor.mode = editor.controller.applied.mode
+        }
         function onCompleted(action, success) {
             if (action === "status") { if (editor.chosen) editor.schedule(); return }
-            if (success) { editor.originalSelection = editor.selection; editor.dismiss() }
+            if (success) { editor.clearLivePreview(); editor.originalSelection = editor.selection; editor.dismiss() }
             else editor.error = qsTr("El cambio falló. Vuelve a seleccionar el fondo.")
         }
     }
     Keys.onEscapePressed: back()
     Keys.onReturnPressed: use()
     Keys.onEnterPressed: use()
-    InkSurface { anchors.fill: parent; baseColor: Ink.panel; border.color: Ink.line }
+    InkSurface {
+        anchors.fill: parent
+        joinedPanel: !editor.embedded
+        baseColor: Ink.panel
+        border.width: editor.embedded ? 1 : 0
+        border.color: Ink.line
+    }
     Paper {
         width: parent.width; height: 52
         LabelText { x: 16; height: parent.height; text: editor.embedded ? qsTr("Fondos y color") : qsTr("Apariencia y fondos"); font.family: Ink.notch.name; font.pixelSize: 23; color: Ink.ink }
@@ -197,7 +226,7 @@ FocusScope {
                     objectName: "roleColor"
                     width: 108; height: 36; color: Ink.paper; font.family: Ink.mono.name; font.pixelSize: 14
                     maximumLength: 7; validator: RegularExpressionValidator { regularExpression: /#?[0-9a-fA-F]{6}/ }
-                    background: Rectangle { color: Ink.ink; border.color: colorInput.activeFocus ? Ink.accent : Ink.line }
+                    background: Rectangle { color: Ink.ink; border.color: colorInput.activeFocus ? Ink.accent : Ink.lineControl }
                     onTextEdited: {
                         if (acceptableInput) editor.setColor(text.replace("#",""))
                         else { ++editor.serial; delay.stop(); editor.draft = null; editor.error = qsTr("Usa seis dígitos hexadecimales.") }
@@ -267,7 +296,7 @@ FocusScope {
                 width: parent.width - 252; height: 42; leftPadding: 12
                 focus: true; color: Ink.paper; placeholderTextColor: Ink.muted; font.family: Ink.regular.name; font.pixelSize: 15
                 placeholderText: qsTr("Buscar fondo…"); Accessible.name: placeholderText
-                background: Rectangle { color: Ink.ink; border.color: query.activeFocus ? Ink.accent : Ink.line }
+                background: Rectangle { color: Ink.ink; border.color: query.activeFocus ? Ink.accent : Ink.lineControl }
                 onTextChanged: if (editor.filtered.length) editor.selectIndex(0)
                 onAccepted: editor.use()
                 Keys.onPressed: event => {
@@ -281,8 +310,8 @@ FocusScope {
                     event.accepted = true
                 }
             }
-            Tap { width: 106; height: 42; text: qsTr("Cancelar"); outlined: true; onClicked: editor.dismiss() }
-            Tap { objectName: "applyAppearance"; width: 130; height: 42; text: qsTr("Usar fondo"); selected: true; enabled: editor.ready; onClicked: editor.use() }
+            Tap { width: 106; height: 42; text: qsTr("Cancelar"); outlined: true; onClicked: { editor.clearLivePreview(); editor.dismiss() } }
+            Tap { objectName: "applyAppearance"; width: 130; height: 42; text: editor.chosen?.path === editor.controller.applied.path ? qsTr("Aplicar") : qsTr("Usar fondo"); selected: true; enabled: editor.ready; onClicked: editor.use() }
         }
     }
     LabelText {

@@ -15,11 +15,20 @@ Column {
         function onLimitChanged() { pane.reset() }
     }
     Paper {
-        width: parent.width; height: 88
+        width: parent.width; height: 96
         LabelText { x: 15; y: 8; font.pixelSize: 34; font.family: Ink.bold.name; color: Ink.ink; text: pane.backend.battery < 0 ? "—" : pane.backend.battery+"%" }
-        LabelText { x: 16; y: 53; color: Ink.ink; text: pane.backend.charging ? qsTr("Cargando") : qsTr("Batería") }
+        LabelText {
+            x: 16; y: 52; color: Ink.ink
+            text: (pane.backend.charging ? qsTr("Cargando") : qsTr("Batería"))
+                + (pane.backend.batteryRemaining ? "  ·  " + pane.backend.batteryRemaining : "")
+        }
+        LabelText {
+            visible: !!pane.backend.batteryRemaining
+            x: 16; y: 72; color: "#4d483d"; font.family: Ink.mono.name; font.pixelSize: 11
+            text: pane.backend.charging ? qsTr("Tiempo estimado para carga completa") : qsTr("Tiempo restante estimado")
+        }
         LabelText { anchors.right: parent.right; anchors.rightMargin: 16; y: 18; color: Ink.ink; text: pane.backend.profile }
-        LabelText { anchors.right: parent.right; anchors.rightMargin: 16; y: 53; color: Ink.ink; text: pane.charge.limit > 0 ? qsTr("Límite actual  ") + pane.charge.limit+"%" : qsTr("Sin límite detectable") }
+        LabelText { anchors.right: parent.right; anchors.rightMargin: 16; y: 52; color: Ink.ink; text: pane.charge.limit > 0 ? qsTr("Límite actual  ") + pane.charge.limit+"%" : qsTr("Sin límite detectable") }
     }
     LabelText { text: qsTr("Límite de carga"); font.pixelSize: 17; font.bold: true }
     Row {

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Controls.impl
 import "."
 
 FocusScope {
@@ -23,9 +24,31 @@ FocusScope {
         id: popup
         x: 16; y: 12; width: parent.width - 32
         visible: center.toast && !!center.latest && !center.session.drawers?.locked
-        LabelText {
-            width: parent.width; text: center.latest?.notice?.appName || qsTr("Sistema")
-            color: Ink.accent; font.family: Ink.mono.name; font.pixelSize: 13
+        Row {
+            width: parent.width; spacing: 8
+            Rectangle {
+                width: 20; height: 20; radius: Ink.radiusSharp
+                anchors.verticalCenter: parent.verticalCenter
+                color: Ink.tile; border.color: Ink.line
+                IconImage {
+                    id: toastIcon
+                    anchors.centerIn: parent; width: 14; height: 14
+                    name: center.latest?.notice?.appIcon ?? ""
+                    source: center.latest?.notice?.image ?? ""
+                    fillMode: Image.PreserveAspectFit
+                }
+                LabelText {
+                    anchors.centerIn: parent
+                    visible: toastIcon.status !== Image.Ready
+                    text: (center.latest?.notice?.appName || "S").slice(0, 1).toUpperCase()
+                    font.family: Ink.bold.name; font.pixelSize: 10; color: Ink.accent
+                }
+            }
+            LabelText {
+                width: parent.width - 28; height: 22
+                text: center.latest?.notice?.appName || qsTr("Sistema")
+                color: Ink.accent; font.family: Ink.mono.name; font.pixelSize: 13
+            }
         }
         NoticeCard { width: parent.width; entry: center.latest; toast: true }
     }
@@ -69,17 +92,51 @@ FocusScope {
             delegate: Column {
                 id: group
                 required property var modelData
-                width: list.width-6; spacing: 5
-                Row {
+                required property int index
+                width: list.width-6; spacing: 6
+                DashedDivider {
+                    visible: group.index > 0
                     width: parent.width
+                    tint: Ink.accent
+                    dashLength: 7; gapLength: 5
+                }
+                Row {
+                    width: parent.width; spacing: 8
                     AbstractButton {
                         id: toggle
-                        width: parent.width-78; height: 32
+                        width: parent.width-86; height: 32
                         objectName: "group-" + group.modelData.app
                         text: group.modelData.app
-                        contentItem: LabelText {
-                            text: (center.folded.includes(toggle.text) ? "›   " : "⌄   ") + toggle.text + "  ·  " + group.modelData.entries.length
-                            font.family: Ink.bold.name; color: toggle.visualFocus ? Ink.paper : Ink.accent
+                        contentItem: Row {
+                            spacing: 8
+                            LabelText {
+                                height: toggle.height
+                                text: center.folded.includes(toggle.text) ? "›" : "⌄"
+                                font.family: Ink.bold.name; color: toggle.visualFocus ? Ink.paper : Ink.accent
+                            }
+                            Rectangle {
+                                width: 22; height: 22; radius: Ink.radiusSharp
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: Ink.tile; border.color: Ink.line
+                                IconImage {
+                                    id: appIcon
+                                    anchors.centerIn: parent; width: 15; height: 15
+                                    name: group.modelData.icon ?? ""
+                                    fillMode: Image.PreserveAspectFit
+                                }
+                                LabelText {
+                                    anchors.centerIn: parent
+                                    visible: appIcon.status !== Image.Ready
+                                    text: (group.modelData.app || "S").slice(0, 1).toUpperCase()
+                                    font.family: Ink.bold.name; font.pixelSize: 11; color: Ink.accent
+                                }
+                            }
+                            LabelText {
+                                height: toggle.height
+                                width: Math.max(0, toggle.width - 48)
+                                text: toggle.text + "  ·  " + group.modelData.entries.length
+                                font.family: Ink.bold.name; color: toggle.visualFocus ? Ink.paper : Ink.accent
+                            }
                         }
                         background: Rectangle { color: toggle.hovered || toggle.visualFocus ? Ink.hover : "transparent" }
                         onClicked: center.fold(text)
@@ -90,12 +147,23 @@ FocusScope {
                         onClicked: center.store.clear(group.modelData.app)
                     }
                 }
-                FadeHairline { width: parent.width }
+                DashedDivider { width: parent.width; tint: Ink.line }
                 Repeater {
                     model: center.folded.includes(group.modelData.app) ? [] : group.modelData.entries
-                    NoticeCard {
+                    Column {
+                        id: entryBox
                         required property var modelData
-                        entry: modelData; x: 10; width: group.width-10
+                        required property int index
+                        x: 10; width: group.width - 10; spacing: 6
+                        DashedDivider {
+                            visible: entryBox.index > 0
+                            width: parent.width
+                            tint: Ink.line
+                            dashLength: 4; gapLength: 4
+                        }
+                        NoticeCard {
+                            entry: entryBox.modelData; width: parent.width
+                        }
                     }
                 }
             }

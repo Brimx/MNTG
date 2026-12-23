@@ -172,6 +172,8 @@ Item {
     readonly property bool micMuted: inputAudio?.muted ?? false
 
     readonly property int brightness: brightnessInfo.level
+    readonly property string batteryRemaining: batteryEta.eta
+    readonly property string batteryWatts: batteryEta.watts
     readonly property var wifiRows: menuState.wifiEntries.map(entry => entry.row)
     readonly property var btRows: menuState.btEntries.map(entry => entry.row)
     readonly property string linkMessage: menuState.message
@@ -449,7 +451,9 @@ Item {
     function setBrightness(value: real): void {
         if (brightness < 0 || !Number.isFinite(value))
             return;
-        brightnessWrite.pending = percent(value);
+        const target = Math.max(1, percent(value));
+        brightnessInfo.level = target;
+        brightnessWrite.pending = target;
         brightnessWrite.applyPending();
     }
 
@@ -487,12 +491,13 @@ Item {
 
         property int level: -1
 
-        command: ["brightnessctl", "-m", "-c", "backlight", "info"]
+        command: ["sh", "-c", "for d in /sys/class/backlight/*; do [ -r \"$d/brightness\" ] && [ -r \"$d/max_brightness\" ] || continue; b=$(cat \"$d/brightness\"); m=$(cat \"$d/max_brightness\"); [ \"$m\" -gt 0 ] && echo $(( (b * 100 + m / 2) / m )) && exit 0; done; exit 1"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                const match = /^[^,]+,backlight,\d+,(\d+)%,\d+/.exec(text.trim());
-                brightnessInfo.level = match ? live.percent(Number(match[1])) : -1;
+                const n = Number(text.trim());
+                if (Number.isFinite(n) && text.trim().length > 0)
+                    brightnessInfo.level = live.percent(n);
             }
         }
     }
@@ -528,4 +533,51 @@ Item {
             }
         }
     }
+
+    Process {
+        id: batteryEta
+        property string eta: ""
+        property string watts: ""
+        command: [
+            "sh", "-c",
+            "for d in /sys/class/power_supply/BAT*; do " +
+            "[ -r \"$d/status\" ] || continue; " +
+            "st=$(cat \"$d/status\"); " +
+            "now=$(cat \"$d/energy_now\" 2>/dev/null || cat \"$d/charge_now\" 2>/dev/null || echo 0); " +
+            "full=$(cat \"$d/energy_full\" 2>/dev/null || cat \"$d/charge_full\" 2>/dev/null || echo 0); " +
+            "pnow=$(cat \"$d/power_now\" 2>/dev/null || echo 0); " +
+            "cnow=$(cat \"$d/current_now\" 2>/dev/null || echo 0); " +
+            "vnow=$(cat \"$d/voltage_now\" 2>/dev/null || echo 0); " +
+            "rate=$pnow; [ \"$rate\" -le 0 ] && rate=$cnow; " +
+            "watts=''; " +
+            "if [ \"$pnow\" -gt 10000 ]; then watts=$(awk -v p=\"$pnow\" 'BEGIN{printf \"%.1f W\", p/1e6}'); " +
+            "elif [ \"$cnow\" -gt 1000 ] && [ \"$vnow\" -gt 1000 ]; then watts=$(awk -v c=\"$cnow\" -v v=\"$vnow\" 'BEGIN{printf \"%.1f W\", (c*v)/1e12}'); fi; " +
+            "eta=''; " +
+            "if [ \"$rate\" -gt 1000 ]; then " +
+            "  if [ \"$st\" = Discharging ]; then mins=$(( now * 60 / rate )); pre='~'; " +
+            "  elif [ \"$st\" = Charging ] && [ \"$full\" -gt \"$now\" ]; then mins=$(( (full - now) * 60 / rate )); pre='Carga ~'; " +
+            "  else mins=0; pre=''; fi; " +
+            "  if [ \"$mins\" -gt 0 ]; then h=$(( mins / 60 )); m=$(( mins % 60 )); " +
+            "    if [ \"$h\" -gt 0 ]; then eta=\"${pre}${h}h ${m}m\"; else eta=\"${pre}${m}m\"; fi; " +
+            "  fi; " +
+            "fi; " +
+            "printf '%s|%s' \"$eta\" \"$watts\"; exit 0; done"
+        ]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.trim().split("|")
+                batteryEta.eta = parts[0] ?? ""
+                batteryEta.watts = parts[1] ?? ""
+            }
+        }
+    }
+    Timer {
+        interval: 60000
+        repeat: true
+        running: live.battery >= 0
+        onTriggered: if (!batteryEta.running) batteryEta.running = true
+    }
+    onChargingChanged: if (!batteryEta.running) batteryEta.running = true
+    onBatteryChanged: if (!batteryEta.running) batteryEta.running = true
 }

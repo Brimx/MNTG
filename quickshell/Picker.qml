@@ -136,7 +136,7 @@ FocusScope {
     }
     Keys.onEscapePressed: root.back()
 
-    InkSurface { anchors.fill: parent; joinedPanel: true; pattern: "seigaiha"; textureIntensity: 0.22; canto: false }
+    InkSurface { anchors.fill: parent; joinedPanel: true; fadeTop: false; pattern: "seigaiha"; textureIntensity: 0.28; canto: false }
     Paper {
         width: parent.width; height: 52
         LabelText {
@@ -242,7 +242,13 @@ FocusScope {
         Rectangle {
             id: side
             anchors { top: grid.top; bottom: grid.bottom; right: parent.right }
-            visible: root.showPreview; width: visible ? Math.min(254, parent.width * .39) : 0; color: Ink.ink; border.color: Ink.line
+            visible: width > 0
+            width: root.showPreview ? Math.min(254, parent.width * .39) : 0
+            opacity: root.showPreview ? 1 : 0
+            clip: true
+            color: Ink.ink; border.color: Ink.line
+            Behavior on width { enabled: Ink.motion > 0; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            Behavior on opacity { enabled: Ink.motion > 0; NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
             LabelText {
                 x: 14; y: 12; width: parent.width - 28; font.family: Ink.mono.name; font.pixelSize: 12
                 color: Ink.muted; text: root.selected?.detail ?? qsTr("Vista previa")
@@ -305,7 +311,7 @@ FocusScope {
                 placeholderText: root.emoji ? qsTr("Buscar emojis o símbolos…") : qsTr("Buscar en el historial…")
                 Accessible.name: placeholderText
                 focus: true
-                background: Rectangle { color: Ink.ink; border.color: filter.activeFocus ? Ink.accent : Ink.line }
+                background: Rectangle { color: Ink.ink; border.color: filter.activeFocus ? Ink.accent : Ink.lineControl }
                 onTextEdited: {
                     ++root.serial
                     root.pending = true
@@ -346,6 +352,16 @@ FocusScope {
         Rectangle {
             anchors.centerIn: parent; color: Ink.panel; border.color: Ink.stock
             width: Math.min(430, parent.width - 24); height: form.height + 40
+            Rectangle {
+                z: -2; x: Ink.paperLift * 2; y: Ink.paperLift * 2
+                width: parent.width; height: parent.height
+                color: Ink.shadowInk2
+            }
+            Rectangle {
+                z: -1; x: Ink.paperLift; y: Ink.paperLift
+                width: parent.width; height: parent.height
+                color: Ink.shadowInk
+            }
             Column {
                 id: form; x: 20; y: 20; spacing: 14; width: parent.width - 40
                 LabelText {
