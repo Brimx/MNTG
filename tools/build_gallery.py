@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Regenera las 71 capturas 1920×1080 y la galería HTML/PDF de MNTG.
+"""Regenera las 72 capturas 1920×1080 y la galería HTML/PDF de MNTG.
 
 Uso:
   python3 tools/build_gallery.py            # capturas + HTML
@@ -29,6 +29,7 @@ SHOTS = [
     ('desktop-menu', 'Menú contextual', 'Escritorio'),
     ('desktop-windows', 'Ventanas abiertas', 'Escritorio'),
     ('overview', 'Vista general', 'Escritorio'),
+    ('dashboard', 'Dashboard general', 'Escritorio'),
     ('activity-performance', 'Dashboard · Rendimiento', 'Escritorio'),
     ('tray', 'Bandeja del sistema', 'Escritorio'),
     ('osd-volume', 'Indicador de volumen', 'Escritorio'),
@@ -189,7 +190,7 @@ def render_html():
         '<title>MNTG · Galería</title>'
         '<link rel="icon" type="image/svg+xml" href="../../assets/brand/logo-sala.svg">'
         f'<style>{STYLE}</style>'
-        '<header><div class="brand"><span class="mark"><img class="icon" src="../../assets/brand/logo-sala.svg" alt=""><img class="wordmark" src="../../assets/brand/monogram.png" alt="MNTG"></span>'
+        '<header><div class="brand"><span class="mark"><img class="icon" src="../../assets/brand/logo-sala.svg" alt=""><img class="wordmark" src="../../assets/brand/monogram.svg" alt="MNTG"></span>'
         '<div><h1>MNTG · Galería</h1>'
         f'<p>{len(SHOTS)} vistas simuladas · 1920 × 1080 · 100 % · Selecciona una para ampliarla. Usa ← y → para recorrerlas.</p></div></div>'
         '<input type="search" placeholder="Buscar vista o número" aria-label="Buscar vista"></header>'

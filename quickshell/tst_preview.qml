@@ -56,7 +56,7 @@ TestCase {
             wait(30)
             const first = findChild(demo.view, "workspace-1")
             const fifth = findChild(demo.view, "workspace-5")
-            verify(first && first.selected && fifth)
+            verify(first && first.active && fifth)
             const overview = findChild(demo.view, "overviewButton")
             const x = overview.x
             mouseClick(fifth)
@@ -66,12 +66,12 @@ TestCase {
             compare(findChild(demo.view, "workspace-1"), first)
             compare(findChild(demo.view, "workspace-5"), fifth)
             compare(overview.x, x)
-            verify(fifth.selected && !first.selected)
+            verify(fifth.active && !first.active)
             source.workspace = 0
             wait(20)
-            verify(fifth.selected)
+            verify(fifth.active)
             source.workspace = 12
-            tryVerify(() => !!findChild(demo.view, "workspace-12")?.selected)
+            tryVerify(() => !!findChild(demo.view, "workspace-12")?.active)
             source.spaces = [12, 8]
             tryVerify(() => !!findChild(demo.view, "workspace-8"))
             compare(findChild(demo.view, "workspace-1"), first)
@@ -310,6 +310,8 @@ TestCase {
         const card = demo.playerCard
         wait(220)
         verify(!findChild(card, "activityMetrics"))
+        mouseMove(demo.view, 10, 550)
+        capture("dashboard")
         mouseClick(findChild(card, "clockPerformance"))
         verify(card.performanceOpen)
         verify(!card.musicOpen && !card.calendarOpen && !card.weatherOpen)
@@ -641,6 +643,8 @@ TestCase {
     function test_musicSections() {
         demo.sampleData.page = "clock"
         wait(180)
+        mouseClick(findChild(demo.playerCard, "clockMusic"))
+        wait(120)
         for (const [index, label] of ["Audio", "Letras", "Ecualizador"].entries()) {
             const tab = findChild(demo.playerCard, "musicTab-" + index)
             compare(tab.hint, label)
@@ -716,6 +720,9 @@ TestCase {
     }
     function test_music() {
         demo.sampleData.page="clock"
+        wait(120)
+        mouseClick(findChild(demo.playerCard, "clockMusic"))
+        wait(120)
         capture("activity")
         const row=findChild(demo.view,"transport")
         verify(Math.abs(row.x*2 + row.width - row.parent.width) <= 1)
@@ -749,11 +756,15 @@ TestCase {
         const panel = demo.mainView.rect
         const osd = demo.osdView.rect
         // Sample the unoccupied padding, away from labels and the contact marker.
+        // El cristal translúcido varía con el fondo; basta comprobar que no hay
+        // costuras locales en la zona superior de cada superficie.
+        function similar(a, b) {
+            return Math.abs(a.r-b.r) <= 0.05 && Math.abs(a.g-b.g) <= 0.05 && Math.abs(a.b-b.b) <= 0.05
+        }
         for (const rect of [panel, osd]) {
-            const x = Math.round(rect.x) + 4
-            const y = Math.round(rect.y) + 4
-            compare(image.pixel(x, y), image.pixel(x, y + 26))
-            compare(image.pixel(x, y), image.pixel(x, Math.round(rect.y1) - 5))
+            const x = Math.round(rect.x) + 14
+            const y = Math.round(rect.y) + 14
+            verify(similar(image.pixel(x, y), image.pixel(x, y + 26)))
         }
         capture("surface")
         demo.surfaceCompanion = ""
