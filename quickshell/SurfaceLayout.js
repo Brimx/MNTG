@@ -61,7 +61,7 @@ function record(spec) {
         minWidth: minWidth,
         minHeight: spec.minHeight !== undefined ? spec.minHeight : 0,
         priority: spec.priority !== undefined ? spec.priority : 0,
-        input: !osd && spec.input !== false,
+        input: osd ? spec.input === true : spec.input !== false,
         focus: !osd && spec.focus !== undefined ? spec.focus : null,
         model: spec.model !== undefined ? spec.model : null,
         reserve: spec.reserve || 0
@@ -339,6 +339,28 @@ function resolve(input) {
 
         if (item.kind === "osd") {
             rect.x += offset
+            const r = Math.min(SM.FILLET_MAX, Math.floor(rect.height / 4))
+            if (r > 0 && p > 0.05) {
+                const edgeX = Math.max(0, rect.x)
+                if (rect.y >= r) {
+                    viewShoulders.push({
+                        corner: {x: edgeX, y: rect.y},
+                        center: {x: edgeX + r, y: rect.y - r},
+                        box: {x: edgeX, y: rect.y - r, width: r, height: r},
+                        radius: r,
+                        quadrant: "left-top"
+                    })
+                }
+                if (rect.y + rect.height <= screen.height - r) {
+                    viewShoulders.push({
+                        corner: {x: edgeX, y: rect.y + rect.height},
+                        center: {x: edgeX + r, y: rect.y + rect.height + r},
+                        box: {x: edgeX, y: rect.y + rect.height, width: r, height: r},
+                        radius: r,
+                        quadrant: "left-bottom"
+                    })
+                }
+            }
         } else if (item.anchor === "top" && bar.visible) {
             const panelEdge = rect.y + offset
             const contact = SM.measureContact(barIslands, rect, seamY, panelEdge)
@@ -387,8 +409,32 @@ function resolve(input) {
             }
         } else {
             rect.y = rect.y + offset
-            if (item.anchor === "top")
+            if (item.anchor === "top") {
                 rect.y = Math.min(rect.y, Math.max(topReserve, screen.height - rect.height))
+            } else if (item.anchor === "bottom") {
+                const r = Math.min(SM.FILLET_MAX, Math.floor(rect.width / 4))
+                if (r > 0 && p > 0.05) {
+                    const edgeY = screen.height
+                    if (rect.x >= r) {
+                        viewShoulders.push({
+                            corner: {x: rect.x, y: edgeY},
+                            center: {x: rect.x - r, y: edgeY - r},
+                            box: {x: rect.x - r, y: edgeY - r, width: r, height: r},
+                            radius: r,
+                            quadrant: "bottom-left"
+                        })
+                    }
+                    if (rect.x + rect.width <= screen.width - r) {
+                        viewShoulders.push({
+                            corner: {x: rect.x + rect.width, y: edgeY},
+                            center: {x: rect.x + rect.width + r, y: edgeY - r},
+                            box: {x: rect.x + rect.width, y: edgeY - r, width: r, height: r},
+                            radius: r,
+                            quadrant: "bottom-right"
+                        })
+                    }
+                }
+            }
         }
 
         for (const sh of viewShoulders) {

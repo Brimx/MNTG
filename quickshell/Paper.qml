@@ -5,32 +5,40 @@ Rectangle {
     id: sheet
     color: Ink.stock
     radius: Ink.radiusSharp
-    Canvas {
+    clip: true
+
+    Rectangle {
         anchors.fill: parent
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        onPaint: {
-            const g = getContext("2d")
-            g.clearRect(0, 0, width, height)
-            if (width <= 0 || height <= 0) return
-            const wash = g.createLinearGradient(0, 0, width, height)
-            wash.addColorStop(0, "rgba(255,252,241,0.16)")
-            wash.addColorStop(0.55, "rgba(255,250,235,0.03)")
-            wash.addColorStop(1, "rgba(0,0,0,0.05)")
-            g.fillStyle = wash
-            g.fillRect(0, 0, width, height)
-            let seed = 317
-            function rand() { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-            const count = Math.min(9000, Math.floor(width * height / 9))
-            for (let i = 0; i < count; i++) {
-                g.fillStyle = i % 3 ? "rgba(78,54,31,.055)" : "rgba(255,255,241,.45)"
-                g.fillRect(Math.floor(rand() * width), Math.floor(rand() * height), i % 13 === 0 ? 3 : 1, 1)
-            }
-            const canto = Math.min(Ink.paperCantoWidth, height)
-            g.fillStyle = "rgba(255,253,246,0.35)"
-            g.fillRect(0, height - canto, width, 1)
-            g.fillStyle = "rgba(74,54,31,0.24)"
-            g.fillRect(0, height - 1, width, 1)
+        radius: sheet.radius
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(1, 0.988, 0.945, 0.16) }
+            GradientStop { position: 0.55; color: Qt.rgba(1, 0.980, 0.922, 0.03) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.06) }
         }
+    }
+
+    Image {
+        anchors.fill: parent
+        source: Qt.resolvedUrl("textures/paper-grain.png")
+        fillMode: Image.Tile
+        cache: true
+        mipmap: false
+        asynchronous: false
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        y: Math.max(0, parent.height - Ink.paperCantoWidth)
+        height: 1
+        color: Qt.rgba(1, 0.992, 0.965, 0.35)
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 1
+        color: Qt.rgba(0.29, 0.21, 0.12, 0.26)
     }
 }

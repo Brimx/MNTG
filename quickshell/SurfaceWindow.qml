@@ -20,6 +20,7 @@ PanelWindow {
 
     property string osdMetric: "volume"
     property bool osdAuto: false
+    property bool osdHoverMode: false
     property bool osdOpen: false
     property bool osdClosing: false
     property real osdProgress: 1
@@ -31,11 +32,19 @@ PanelWindow {
     readonly property bool reducedMotion: Ink.motion === 0
     readonly property bool barShown: !session.testMode && !session.drawers.locked
         && ((session.drawers.barEffective ?? session.drawers.bar) || session.recording)
+    property real barProgress: barShown ? 1 : 0
+    Behavior on barProgress {
+        enabled: !win.reducedMotion
+        NumberAnimation {
+            duration: win.barShown ? Ink.motionEnter : Ink.motionExit
+            easing.type: win.barShown ? Easing.OutCubic : Easing.InCubic
+        }
+    }
     readonly property bool pagesAllowed: activeScreen && !session.drawers.blocked && !session.testMode
     readonly property string mainRequested: pagesAllowed ? (session.drawers.mainPage ?? "") : ""
     readonly property string bottomRequested: pagesAllowed ? (session.drawers.bottomPage ?? "") : ""
     readonly property bool osdRequested: activeScreen && !session.testMode && !session.drawers.locked
-        && (session.drawers.osd || osdAuto)
+        && (session.drawers.osd || osdAuto || osdHoverMode)
     readonly property bool panelInteractive: activeScreen && !session.testMode
         && session.drawers.interactive && (
             (!!mainSlot.currentPage && !mainSlot.closing && mainSlot.currentPage !== "toast")
@@ -56,7 +65,7 @@ PanelWindow {
         return res.views.find(item => item.id === "osd") ?? null
     }
 
-    visible: !session.testMode && (frameShown || barShown || !!mainSlot.currentPage
+    visible: !session.testMode && (frameShown || barShown || barProgress > 0 || !!mainSlot.currentPage
         || !!bottomSlot.currentPage || osdOpen)
     anchors { top: true; bottom: true; left: true; right: true }
     // SurfaceReserve owns the bar reservation. The frame must reach physical edges.
@@ -64,6 +73,7 @@ PanelWindow {
     color: "transparent"
     mask: SurfaceRegion { bands: engine.result && engine.result.regionBands ? engine.result.regionBands : [] }
     WlrLayershell.layer: mainSlot.currentPage === "gamebar" && !mainSlot.closing
+        && (win.outputFullscreen || win.session.drawers.fullscreen)
         ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: win.panelInteractive ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
@@ -111,14 +121,19 @@ PanelWindow {
             const view = buildView("bottom", bottomSlot)
             if (view) out.push(view)
         }
-        if (osdOpen) out.push({id: "osd", kind: "osd"})
+        if (osdOpen) out.push({
+            id: "osd",
+            kind: "osd",
+            input: osdHoverMode,
+            desiredHeight: osdMetric === "both" ? 452 : 216
+        })
         return out
     }
 
     function progressSnapshot() {
         const out = {}
-        if (mainSlot.currentPage) out.main = mainSlot.progress
-        if (bottomSlot.currentPage) out.bottom = bottomSlot.progress
+        if (mainSlot.currentPage) out.main = 1
+        if (bottomSlot.currentPage) out.bottom = 1
         if (osdOpen) out.osd = osdProgress
         return out
     }
@@ -161,10 +176,26 @@ PanelWindow {
 
     function showOsd(metric) {
         if (!activeScreen || session.testMode) return
+        win.osdHoverMode = false
+        win.session.drawers.osdHovered = false
+        osdHoverDelay.stop()
         win.osdMetric = metric
         win.osdAuto = true
         osdHide.restart()
         win.syncOsd()
+    }
+
+    function showHoverOsd() {
+        if (session.testMode || session.drawers.locked || session.drawers.blocked) return
+        if (win.osdOpen && !win.osdHoverMode) return
+        osdHide.stop()
+        osdHoverDelay.stop()
+        win.osdAuto = false
+        win.osdMetric = "both"
+        win.osdHoverMode = true
+        win.session.drawers.osdHovered = true
+        win.syncOsd()
+        if (!osdHoverHandler.hovered) osdHoverDelay.restart()
     }
 
     function noteVolume(value) {
@@ -184,8 +215,11 @@ PanelWindow {
     function finishOsd() {
         osdOpenAnim.stop()
         osdCloseAnim.stop()
+        osdHoverDelay.stop()
         osdOpen = false
         osdClosing = false
+        osdHoverMode = false
+        win.session.drawers.osdHovered = false
         osdProgress = 0
         queueSync()
     }
@@ -309,19 +343,33 @@ PanelWindow {
         barVisible: win.barShown
         barHeight: 32
         barIslands: strip.islands
+        sensors: win.barShown && win.session.drawers.barAutoHide
+            ? [{x: 0, y: 0, width: strip.width, height: 2}]
+            : []
         reducedMotion: win.reducedMotion
     }
 
-    SurfaceContacts { contacts: engine.result?.contacts ?? [] }
+    readonly property real panelSyncOpacity: Math.max(
+        mainSlot.visible ? mainSlot.opacity : 0,
+        bottomSlot.visible ? bottomSlot.opacity : 0,
+        osdOpen ? osdProgress : 0
+    )
+    SurfaceContacts {
+        contacts: engine.result?.contacts ?? []
+        syncOpacity: Math.min(win.barProgress, mainSlot.visible ? mainSlot.opacity : 0)
+    }
     SurfaceFrame {
-        anchors.fill: parent; z: 0.5
-        visible: win.frameShown
+        x: 0; y: strip.y; width: parent.width; height: parent.height; z: 0.5
+        visible: win.frameShown && (win.barShown || win.barProgress > 0)
+        opacity: win.barProgress
         frame: engine.result?.frame
     }
     SurfaceSilhouette {
         id: silhouette
         anchors.fill: parent
         z: 0
+        visible: win.panelSyncOpacity > 0
+        opacity: win.panelSyncOpacity
         geometry: engine.result
     }
 
@@ -330,12 +378,15 @@ PanelWindow {
         z: 1
         width: parent.width
         height: 32
-        visible: win.barShown
+        y: Math.round((win.barProgress - 1) * height)
+        opacity: win.barProgress
+        visible: win.barShown || win.barProgress > 0
         session: win.session
         dataSource: win.dataSource
         HoverHandler {
             id: barHover
             enabled: !!win.session.drawers.barAutoHide
+            margin: 12
             onHoveredChanged: {
                 if (hovered) {
                     barHideDelay.stop()
@@ -345,9 +396,16 @@ PanelWindow {
                 }
             }
         }
+        Connections {
+            target: win.session.drawers
+            function onBarHoveredChanged() {
+                if (win.session.drawers.barHovered && win.session.drawers.barAutoHide && !barHover.hovered)
+                    barHideDelay.restart()
+            }
+        }
         Timer {
             id: barHideDelay
-            interval: 350
+            interval: 380
             onTriggered: if (!barHover.hovered) win.session.drawers.barHovered = false
         }
     }
@@ -393,10 +451,36 @@ PanelWindow {
         y: win.osdView ? win.osdView.rect.y : 0
         width: win.osdView ? win.osdView.rect.width : 0
         height: win.osdView ? win.osdView.rect.height : 0
+        Behavior on y { enabled: !win.reducedMotion && win.osdOpen; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: !win.reducedMotion && win.osdOpen; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         visible: win.osdOpen && !!win.osdView
         metric: win.osdMetric
+        interactive: win.osdHoverMode
         volume: win.dataSource.volume !== undefined ? win.dataSource.volume : -1
         brightness: win.dataSource.brightness !== undefined ? win.dataSource.brightness : -1
         muted: !!win.dataSource.muted
+        onVolumePicked: pct => win.dataSource.setVolume(pct)
+        onBrightnessPicked: pct => win.dataSource.setBrightness(pct)
+        onMuteToggled: win.dataSource.mute()
+        HoverHandler {
+            id: osdHoverHandler
+            enabled: win.osdHoverMode
+            margin: 14
+            onHoveredChanged: {
+                if (hovered) osdHoverDelay.stop()
+                else osdHoverDelay.restart()
+            }
+        }
+        Timer {
+            id: osdHoverDelay
+            interval: 380
+            onTriggered: {
+                if (!osdHoverHandler.hovered) {
+                    win.osdHoverMode = false
+                    win.session.drawers.osdHovered = false
+                    win.syncOsd()
+                }
+            }
+        }
     }
 }

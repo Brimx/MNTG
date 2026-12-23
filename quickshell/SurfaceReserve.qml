@@ -6,9 +6,11 @@ import Quickshell.Wayland
 PanelWindow {
     id: reserve
     property bool reserved: true
+    visible: reserved
     anchors { top: true; left: true; right: true }
     implicitHeight: 1
     color: "transparent"
+    exclusionMode: reserved ? ExclusionMode.Normal : ExclusionMode.Ignore
     exclusiveZone: reserved ? 32 : 0
     mask: Region {}
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
