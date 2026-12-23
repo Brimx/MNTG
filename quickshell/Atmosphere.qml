@@ -1,101 +1,120 @@
 import QtQuick
 import "."
 
-// Static atmosphere for dark paper/ink surfaces: ambient wash, wide glows and
-// a low-opacity Seigaiha engraving. One paint per resize; no per-frame timers.
-Canvas {
-    id: canvas
+// GPU-friendly atmosphere for dark paper/ink surfaces: ambient wash and
+// shared tiled Seigaiha / paper grain textures (zero per-panel Canvas RAM).
+Item {
+    id: atmosphere
     property color accentColor: Ink.accent
     property color paperColor: Ink.paper
     property real intensity: Ink.textureOpacity
     property string pattern: "seigaiha"
     property bool glow: true
     property bool canto: true
-    renderStrategy: Canvas.Cooperative
-    antialiasing: true
+    property bool fadeTop: false
+    readonly property real k: Math.max(0.15, Math.min(1.6, intensity / 0.34))
+    readonly property real patternAlpha: pattern === "grain"
+        ? Math.min(0.45, 0.14 * k)
+        : Math.min(0.65, intensity)
+    readonly property url patternSource: pattern === "grain"
+        ? Qt.resolvedUrl("textures/paper-grain.png")
+        : Qt.resolvedUrl("textures/seigaiha.png")
+    readonly property bool hasPattern: pattern === "seigaiha" || pattern === "grain"
+    clip: true
 
-    onAccentColorChanged: requestPaint()
-    onPaperColorChanged: requestPaint()
-    onIntensityChanged: requestPaint()
-    onPatternChanged: requestPaint()
-    onGlowChanged: requestPaint()
-    onCantoChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
+    Rectangle {
+        anchors.fill: parent
+        visible: atmosphere.glow
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(atmosphere.paperColor.r, atmosphere.paperColor.g, atmosphere.paperColor.b, 0.06 * atmosphere.k) }
+            GradientStop { position: 0.52; color: Qt.rgba(atmosphere.accentColor.r, atmosphere.accentColor.g, atmosphere.accentColor.b, 0.03 * atmosphere.k) }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
 
-    function paintSeigaiha(ctx, w, h, alpha) {
-        const radius = 22
-        const stepX = radius * 2
-        const stepY = radius
-        ctx.lineWidth = 0.9
-        ctx.strokeStyle = Qt.rgba(paperColor.r, paperColor.g, paperColor.b, alpha)
-        for (let y = radius; y < h + radius; y += stepY) {
-            const offset = (Math.round(y / stepY) & 1) ? stepX / 2 : 0
-            for (let x = -radius + offset; x < w + radius; x += stepX) {
-                for (let ring = 0; ring < 3; ring++) {
-                    const r = radius - ring * 6.5
-                    if (r <= 2) continue
-                    ctx.beginPath()
-                    ctx.arc(x, y, r, Math.PI, Math.PI * 2, false)
-                    ctx.stroke()
+    Rectangle {
+        anchors.fill: parent
+        visible: atmosphere.glow
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Qt.rgba(atmosphere.accentColor.r, atmosphere.accentColor.g, atmosphere.accentColor.b, 0.04 * atmosphere.k) }
+            GradientStop { position: 0.5; color: "transparent" }
+            GradientStop { position: 1.0; color: Qt.rgba(atmosphere.accentColor.r, atmosphere.accentColor.g, atmosphere.accentColor.b, 0.075 * atmosphere.k) }
+        }
+    }
+
+    Image {
+        anchors.fill: parent
+        visible: atmosphere.hasPattern && !atmosphere.fadeTop
+        source: atmosphere.patternSource
+        fillMode: Image.Tile
+        cache: true
+        mipmap: false
+        asynchronous: false
+        opacity: atmosphere.patternAlpha
+    }
+
+    Item {
+        anchors.fill: parent
+        visible: atmosphere.hasPattern && atmosphere.fadeTop
+        Repeater {
+            model: [
+                { y: 0, h: 9, f: 0.10 },
+                { y: 9, h: 9, f: 0.30 },
+                { y: 18, h: 9, f: 0.58 },
+                { y: 27, h: 9, f: 0.84 }
+            ]
+            delegate: Item {
+                required property var modelData
+                x: 0; y: modelData.y
+                width: parent.width
+                height: Math.min(modelData.h, Math.max(0, parent.height - y))
+                clip: true
+                Image {
+                    x: 0; y: -parent.y
+                    width: parent.width; height: atmosphere.height
+                    source: atmosphere.patternSource
+                    fillMode: Image.Tile
+                    cache: true
+                    mipmap: false
+                    asynchronous: false
+                    opacity: atmosphere.patternAlpha * parent.modelData.f
                 }
+            }
+        }
+        Item {
+            x: 0; y: 36
+            width: parent.width
+            height: Math.max(0, parent.height - 36)
+            clip: true
+            Image {
+                x: 0; y: -36
+                width: parent.width; height: atmosphere.height
+                source: atmosphere.patternSource
+                fillMode: Image.Tile
+                cache: true
+                mipmap: false
+                asynchronous: false
+                opacity: atmosphere.patternAlpha
             }
         }
     }
 
-    function paintGrain(ctx, w, h, alpha) {
-        let seed = 317
-        const count = Math.min(2400, Math.floor(w * h / 18))
-        ctx.fillStyle = Qt.rgba(paperColor.r, paperColor.g, paperColor.b, alpha)
-        for (let i = 0; i < count; i++) {
-            seed = (seed * 16807) % 2147483647
-            const x = Math.floor((seed / 2147483647) * w)
-            seed = (seed * 16807) % 2147483647
-            const y = Math.floor((seed / 2147483647) * h)
-            ctx.fillRect(x, y, i % 7 === 0 ? 2 : 1, 1)
-        }
+    Rectangle {
+        visible: atmosphere.canto
+        anchors.left: parent.left
+        anchors.right: parent.right
+        y: Math.max(0, parent.height - 2)
+        height: 1
+        color: Qt.rgba(atmosphere.paperColor.r, atmosphere.paperColor.g, atmosphere.paperColor.b, 0.075 * atmosphere.k)
     }
 
-    onPaint: {
-        const ctx = getContext("2d")
-        const w = width
-        const h = height
-        ctx.clearRect(0, 0, w, h)
-        if (w <= 0 || h <= 0) return
-        const k = Math.max(0.05, Math.min(1.5, intensity / 0.34))
-        if (glow) {
-            const wash = ctx.createLinearGradient(0, 0, w, h)
-            wash.addColorStop(0, Qt.rgba(paperColor.r, paperColor.g, paperColor.b, 0.055 * k))
-            wash.addColorStop(0.52, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.022 * k))
-            wash.addColorStop(1, Qt.rgba(0, 0, 0, 0))
-            ctx.fillStyle = wash
-            ctx.fillRect(0, 0, w, h)
-
-            const radius = Math.max(w, h) * 1.05
-            const top = ctx.createRadialGradient(w * 0.82, -h * 0.12, 0,
-                w * 0.82, -h * 0.12, radius)
-            top.addColorStop(0, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.085 * k))
-            top.addColorStop(0.35, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.035 * k))
-            top.addColorStop(0.7, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.012 * k))
-            top.addColorStop(1, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0))
-            ctx.fillStyle = top
-            ctx.fillRect(0, 0, w, h)
-
-            const bottom = ctx.createRadialGradient(w * 0.06, h * 0.95, 0,
-                w * 0.06, h * 0.95, radius * 0.9)
-            bottom.addColorStop(0, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.05 * k))
-            bottom.addColorStop(0.5, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.018 * k))
-            bottom.addColorStop(1, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0))
-            ctx.fillStyle = bottom
-            ctx.fillRect(0, 0, w, h)
-        }
-        if (pattern === "seigaiha") paintSeigaiha(ctx, w, h, 0.05 * k)
-        else if (pattern === "grain") paintGrain(ctx, w, h, 0.09 * k)
-        if (canto) {
-            ctx.fillStyle = Qt.rgba(paperColor.r, paperColor.g, paperColor.b, 0.075 * k)
-            ctx.fillRect(0, h - 2, w, 1)
-            ctx.fillStyle = Qt.rgba(0, 0, 0, 0.22)
-            ctx.fillRect(0, h - 1, w, 1)
-        }
+    Rectangle {
+        visible: atmosphere.canto
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 1
+        color: Qt.rgba(0, 0, 0, 0.22)
     }
 }

@@ -33,7 +33,26 @@ Item {
     y: viewData ? viewData.rect.y : 0
     width: viewData ? viewData.rect.width : Math.max(1, panels?.implicitWidth ?? 1)
     height: viewData ? viewData.rect.height : Math.max(1, panels?.implicitHeight ?? 1)
+    clip: true
+    opacity: reducedMotion ? 1 : Math.max(0, Math.min(1, progress * 1.25))
     visible: !!currentPage && !!viewData
+    readonly property bool animateSize: !reducedMotion && wasOpen && !closing && progress >= 0.95
+    Behavior on x {
+        enabled: slot.animateSize
+        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+    }
+    Behavior on y {
+        enabled: slot.animateSize
+        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+    }
+    Behavior on width {
+        enabled: slot.animateSize
+        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+    }
+    Behavior on height {
+        enabled: slot.animateSize
+        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+    }
 
     function syncRequested() {
         if (!initialized || session.testMode) return
@@ -43,7 +62,8 @@ Item {
         }
         const next = requestedPage || ""
         if (next) {
-            // Create the slot on demand and retain it across subsequent opens.
+            idleUnload.stop()
+            // Create the slot on demand and retain it briefly across subsequent opens.
             if (!content.active) content.active = true
             const reopen = closing || progress < 1
             if (closing) closeAnim.stop()
@@ -61,7 +81,7 @@ Item {
             }
         } else if (wasOpen && currentPage) {
             if (closing) return
-            if (session.drawers.blocked || reducedMotion || currentPage === "gamebar") {
+            if (session.drawers.blocked || reducedMotion) {
                 finishClose()
             } else {
                 openAnim.stop()
@@ -78,6 +98,17 @@ Item {
         closing = false
         currentPage = ""
         progress = 0
+        if (!session.testMode && content.active) idleUnload.restart()
+    }
+    Timer {
+        id: idleUnload
+        interval: 45000
+        onTriggered: {
+            if (!slot.wasOpen && !slot.currentPage && content.active) {
+                content.active = false
+                Qt.callLater(gc)
+            }
+        }
     }
 
     function restoreFocus(id) {
@@ -107,8 +138,9 @@ Item {
         target: slot
         property: "progress"
         to: 1
-        duration: slot.reducedMotion ? 0 : 240
-        easing.type: Easing.OutCubic
+        duration: slot.reducedMotion ? 0 : 320
+        easing.type: Easing.OutBack
+        easing.overshoot: 0.8
         onFinished: slot.opened()
     }
     NumberAnimation {
@@ -116,14 +148,20 @@ Item {
         target: slot
         property: "progress"
         to: 0
-        duration: slot.reducedMotion ? 0 : 167
+        duration: slot.reducedMotion ? 0 : 180
         easing.type: Easing.InCubic
         onFinished: slot.finishClose()
     }
 
     Loader {
         id: content
-        anchors.fill: parent
+        x: 0
+        y: slot.reducedMotion || !slot.viewData ? 0
+            : slot.viewData.anchor === "top"
+                ? -(1 - slot.progress) * Math.min(slot.height, 140)
+                : (1 - slot.progress) * Math.min(slot.height, 120)
+        width: slot.width
+        height: slot.height
         active: false
         focus: slot.focusOwner
         onLoaded: slot.metricsChanged()

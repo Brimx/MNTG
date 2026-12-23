@@ -27,10 +27,13 @@ QtObject {
     readonly property color stamp: "#b33625"
     readonly property color panel: tokens.surface ? "#" + tokens.surface : "#121316"
     // Joined panels and inverse arcs share a uniform wash, including at the seam.
-    readonly property color joinedPanel: Qt.tint(panel, Qt.rgba(0.82, 0.88, 1, 0.045))
+    property real glassOpacity: 0.78
+    readonly property color joinedPanel: Qt.tint(panel, Qt.rgba(0.85, 0.90, 1, 0.065))
+    readonly property color glassPanel: Qt.rgba(joinedPanel.r, joinedPanel.g, joinedPanel.b, Math.max(0.4, Math.min(1, glassOpacity)))
     readonly property color paper: "#f2ede4"
     readonly property color muted: tokens.surface ? "#" + applied.theme.onSurfaceVariant : "#aab1c0"
     readonly property color line: "#343840"
+    readonly property color lineControl: "#5a6478"
     readonly property color accent: tokens.focus ? "#" + tokens.focus : "#77a5ff"
     readonly property color blue: "#3268d7"
     readonly property color alert: "#ff766b"
@@ -59,9 +62,11 @@ QtObject {
     readonly property real textureOpacity: textureIntensity === "subtle" ? 0.18
         : textureIntensity === "vivid" ? 0.52 : 0.34
     // Fuentes incluidas en assets/fonts (Stack Sans e IBM Plex con OFL;
-    // Phosphor con MIT). Se cargan solo en el proceso de MNTG.
+    // Phosphor con MIT). shell.qml fija fontRoot con Quickshell.shellPath;
+    // las pruebas offscreen usan la ruta resuelta relativa al repo.
+    property string fontRoot: Qt.resolvedUrl("../assets/fonts/")
     function fontSource(file) {
-        return Qt.resolvedUrl("../assets/fonts/" + file)
+        return fontRoot + file
     }
     readonly property FontLoader _regular: FontLoader { source: Ink.fontSource("StackSansText-Regular.ttf") }
     readonly property FontLoader _bold: FontLoader { source: Ink.fontSource("StackSansHeadline-Bold.ttf") }

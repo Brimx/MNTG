@@ -25,7 +25,7 @@ Item {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: -1
-                fillColor: curve.corner?.material === "panel" ? Ink.joinedPanel : Ink.ink
+                fillColor: Ink.glassPanel
                 startX: 0; startY: 0
                 PathLine { x: curve.r; y: 0 }
                 PathArc {

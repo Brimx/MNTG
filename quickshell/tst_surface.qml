@@ -59,7 +59,7 @@ TestCase {
             verify(res.frame.corners.some(c => c.x === 0 && c.y === 192 && c.bottom && c.material === "panel"))
             verify(res.frame.corners.some(c => Math.abs(c.x - 201) < .5 && c.y === 600 && c.right && c.material === "panel"))
             verify(!coveredByBands(res.regionBands,1,300))
-            verify(!coveredByBands(res.regionBands,198,598))
+            verify(!coveredByBands(res.regionBands,180,598))
             verify(coveredByBands(res.regionBands,512,598))
             engine.progressMap = {osd:0,apps:0}
             res = engine.solve()
@@ -566,7 +566,7 @@ TestCase {
         resetEngine()
         engine.barVisible = false
         engine.barReserve = 0
-        engine.views = [{id: "osd", kind: "osd", input: true, focus: "panel"}]
+        engine.views = [{id: "osd", kind: "osd", focus: "panel"}]
         engine.progressMap = {osd: 1}
         res = engine.solve()
         compare(res.views.length, 1)
