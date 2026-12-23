@@ -20,16 +20,64 @@ Item {
         }
     }
     readonly property string script: Quickshell.env("MNTG_PICKERS") ?? ""
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") ?? ""
+    readonly property bool useSocket: Quickshell.env("MNTG_TEST") !== "1" && runtimeDir.startsWith("/")
+    readonly property string socketPath: useSocket ? (runtimeDir + "/mntg-pickers.sock") : ""
     property var reading: null
     function send(request) {
         if (!script.startsWith("/")) { result(request, null); return }
         if (reading) {
-            reading.running = false
+            if (reading.connected !== undefined) reading.connected = false
+            else reading.running = false
             reading = null
         }
+        if (useSocket) {
+            const job = socketWorker.createObject(service, {request})
+            if (["list", "preview", "catalog", "lyrics"].includes(request.action)) reading = job
+            job.connected = true
+            return
+        }
+        sendProcess(request)
+    }
+    function sendProcess(request) {
         const job = worker.createObject(service, {request})
         if (["list", "preview", "catalog", "lyrics"].includes(request.action)) reading = job
         job.running = true
+    }
+    Component {
+        id: socketWorker
+        Socket {
+            id: sock
+            required property var request
+            property bool sent: false
+            property bool replied: false
+            path: service.socketPath
+            onConnectionStateChanged: {
+                if (connected && !sent) {
+                    sent = true
+                    write(JSON.stringify(request) + "\n")
+                } else if (!connected && !replied) {
+                    replied = true
+                    const cancelled = !sent && service.reading !== sock
+                    if (service.reading === sock) service.reading = null
+                    const req = sock.request
+                    sock.destroy()
+                    if (!cancelled) service.sendProcess(req)
+                }
+            }
+            parser: SplitParser {
+                onRead: line => {
+                    if (sock.replied) return
+                    sock.replied = true
+                    let reply = null
+                    try { reply = JSON.parse(line) } catch (e) {}
+                    if (service.reading === sock) service.reading = null
+                    service.result(sock.request, reply?.ok ? reply.data : null)
+                    sock.connected = false
+                    sock.destroy()
+                }
+            }
+        }
     }
     Component {
         id: worker

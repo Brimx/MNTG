@@ -43,6 +43,12 @@ def generated_path(env=None):
     return Path(override) if override else config_home(env) / "mntg" / "generated" / "appearance.lua"
 
 
+def foot_colors_path(env=None):
+    env = os.environ if env is None else env
+    override = env.get("MNTG_FOOT_COLORS")
+    return Path(override) if override else config_home(env) / "mntg" / "generated" / "foot-colors.ini"
+
+
 def manifest_path(env=None):
     env = os.environ if env is None else env
     override = env.get("MNTG_APPEARANCE_STATE")
@@ -281,9 +287,71 @@ def _publication_lock(env):
         os.close(fd)
 
 
+def _blend_hex(a, b, ratio):
+    va, vb = parse_hex(a), parse_hex(b)
+    r = round(((va >> 16) & 255) * (1 - ratio) + ((vb >> 16) & 255) * ratio)
+    g = round(((va >> 8) & 255) * (1 - ratio) + ((vb >> 8) & 255) * ratio)
+    bl = round((va & 255) * (1 - ratio) + (vb & 255) * ratio)
+    return f"{max(0, min(255, r)):02x}{max(0, min(255, g)):02x}{max(0, min(255, bl)):02x}"
+
+
+def render_foot_colors(theme):
+    clean = validate_theme(theme)
+    bg = _blend_hex("0b0c0e", clean["surfaceContainer"], 0.45)
+    fg = "f2ede4"
+    p = clean["primary"]
+    s = clean["secondary"]
+    inv = clean["inversePrimary"]
+    muted = clean["onSurfaceVariant"]
+    out = clean["outline"]
+    reg0 = _blend_hex(bg, out, 0.12)
+    reg1 = _blend_hex("e86a62", p, 0.18)
+    reg2 = _blend_hex("7bbf8e", s, 0.28)
+    reg3 = _blend_hex("e5b567", p, 0.20)
+    reg4 = p
+    reg5 = _blend_hex(s, "c6a8e8", 0.35)
+    reg6 = _blend_hex(p, "7fd4de", 0.35)
+    reg7 = _blend_hex(fg, muted, 0.25)
+    br0 = out
+    br1 = _blend_hex(reg1, fg, 0.25)
+    br2 = _blend_hex(reg2, fg, 0.25)
+    br3 = _blend_hex(reg3, fg, 0.25)
+    br4 = _blend_hex(reg4, fg, 0.22)
+    br5 = _blend_hex(reg5, fg, 0.22)
+    br6 = _blend_hex(reg6, fg, 0.22)
+    br7 = "fffaf2"
+    lines = [
+        "# Generado por MNTG. No editar a mano.",
+        "[colors-dark]",
+        f"background={bg}",
+        f"foreground={fg}",
+        f"selection-background={inv}",
+        f"selection-foreground={fg}",
+        f"regular0={reg0}",
+        f"regular1={reg1}",
+        f"regular2={reg2}",
+        f"regular3={reg3}",
+        f"regular4={reg4}",
+        f"regular5={reg5}",
+        f"regular6={reg6}",
+        f"regular7={reg7}",
+        f"bright0={br0}",
+        f"bright1={br1}",
+        f"bright2={br2}",
+        f"bright3={br3}",
+        f"bright4={br4}",
+        f"bright5={br5}",
+        f"bright6={br6}",
+        f"bright7={br7}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def _publish(document, env, runner):
     files = {
         generated_path(env): render_scheme_lua(document["theme"]),
+        foot_colors_path(env): render_foot_colors(document["theme"]),
         manifest_path(env): json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
     }
     originals = {}

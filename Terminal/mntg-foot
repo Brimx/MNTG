@@ -3,7 +3,14 @@
 set -eu
 base=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 export MNTG_TERMINAL="$base"
-if [ "$#" -gt 0 ]; then
-    exec foot --config="$base/foot.ini" "$@"
+cfg="$base/foot.ini"
+colors="${MNTG_FOOT_COLORS:-${XDG_CONFIG_HOME:-$HOME/.config}/mntg/generated/foot-colors.ini}"
+if [ -r "$colors" ]; then
+    runtime_cfg="${XDG_RUNTIME_DIR:-/tmp}/mntg-foot-$$.ini"
+    printf 'include=%s\ninclude=%s\n' "$base/foot.ini" "$colors" > "$runtime_cfg"
+    cfg="$runtime_cfg"
 fi
-exec foot --config="$base/foot.ini" fish -C 'source "$MNTG_TERMINAL/inicio.fish"'
+if [ "$#" -gt 0 ]; then
+    exec foot --config="$cfg" "$@"
+fi
+exec foot --config="$cfg" fish -C 'source "$MNTG_TERMINAL/inicio.fish"'
