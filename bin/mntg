@@ -123,7 +123,7 @@ def copy_tree(source, target):
     local = Path(source) / "local"
     if local.is_dir():
         shutil.copytree(local, target / "local", ignore=IGNORE)
-    for relative in ("sesion/supervisor.py", "bin/mntg", "Terminal/mntg-foot", "Terminal/malorian-tint.py"):
+    for relative in ("sesion/supervisor.py", "bin/mntg", "bin/mntg-daemon", "Terminal/mntg-foot", "Terminal/malorian-tint.py"):
         path = target / relative
         if path.exists():
             path.chmod(0o755)
