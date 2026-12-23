@@ -19,8 +19,15 @@ class PolicyTest(unittest.TestCase):
         self.policy = energy.Policy(self.saver, self.lock, self.dpms, self.login,
                                      self.clock, lambda: 1000)
 
-    def test_awake_expires_and_audio_remains(self):
+    def test_awake_default_is_indefinite(self):
         self.policy.action("awake")
+        self.assertTrue(self.policy.status()["awake"])
+        self.assertIsNone(self.policy.status()["awake_until"])
+        self.policy.action("awake")
+        self.assertFalse(self.policy.status()["awake"])
+
+    def test_awake_expires_and_audio_remains(self):
+        self.policy.action("awake", "30m")
         self.assertEqual(self.policy.status()["awake_until"], 2800)
         self.policy.audio = True
         self.clock.return_value = 1810

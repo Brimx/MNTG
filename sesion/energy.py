@@ -220,7 +220,7 @@ class Policy:
         if action == "awake":
             self.error = None
             self.refresh_lock()
-            self.set_awake(option or ("off" if self.awake else "30m"))
+            self.set_awake(option or ("off" if self.awake else "until"))
             return
         if action in IDLE_ACTIONS and (self.awake or self.audio):
             return
@@ -321,16 +321,31 @@ def daemon(env):
             query(["hyprctl", "eval", f'hl.dispatch(hl.dsp.dpms({{ action = "{value}" }}))'])
 
         idle = None
+        audio_sub = None
         try:
             idle = subprocess.Popen([HYPRIDLE, "-c", str(folder / "hypridle.conf")])
             saver = ScreenSaver(address, idle.pid)
             policy = Policy(saver, lock, dpms)
             previous = None
-            probe = 0
+            audio_dirty = True
+            fallback_probe = 0.0
+            if env.get("PULSE_SERVER") and shutil.which("pactl"):
+                try:
+                    audio_sub = subprocess.Popen(
+                        ["pactl", "subscribe"],
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL,
+                    )
+                    os.set_blocking(audio_sub.stdout.fileno(), False)
+                except OSError:
+                    audio_sub = None
             while idle.poll() is None:
                 try:
-                    if boottime() >= probe:
-                        probe = boottime() + 2
+                    now = boottime()
+                    if audio_dirty or (audio_sub is None and now >= fallback_probe):
+                        audio_dirty = False
+                        fallback_probe = now + 5.0
                         if env.get("PULSE_SERVER"):
                             try:
                                 policy.audio = active_audio()
@@ -344,8 +359,24 @@ def daemon(env):
                 if status != previous:
                     save_status(status_path, status)
                     previous = status
-                ready, _, _ = select.select([server], [], [], .2)
+                watch_fds = [server]
+                if audio_sub is not None and audio_sub.poll() is None and audio_sub.stdout is not None:
+                    watch_fds.append(audio_sub.stdout)
+                elif audio_sub is not None:
+                    audio_sub = None
+                ready, _, _ = select.select(watch_fds, [], [], 1.0)
                 if not ready:
+                    continue
+                if audio_sub is not None and audio_sub.stdout in ready:
+                    try:
+                        chunk = audio_sub.stdout.read(4096) or b""
+                    except OSError:
+                        chunk = b""
+                    if not chunk:
+                        audio_sub = None
+                    elif b"sink-input" in chunk or b"source-output" in chunk:
+                        audio_dirty = True
+                if server not in ready:
                     continue
                 connection, _ = server.accept()
                 with connection:
@@ -370,6 +401,12 @@ def daemon(env):
                         pass
             raise RuntimeError(f"hypridle terminó con código {idle.returncode}")
         finally:
+            if audio_sub is not None and audio_sub.poll() is None:
+                audio_sub.terminate()
+                try:
+                    audio_sub.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    audio_sub.kill()
             if idle is not None and idle.poll() is None:
                 idle.terminate()
             # El grupo de procesos de la sesión se encarga del locker al salir.
