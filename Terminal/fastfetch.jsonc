@@ -3,7 +3,7 @@
   "logo": {
     "type": "sixel",
     "position": "left",
-    "width": 12
+    "width": 24
   },
   "display": {
     "separator": "  ",
@@ -29,7 +29,7 @@
 
     {"type": "custom", "format": "  {#blue}Equipo{#}"},
     {"type": "cpu", "key": "  CPU", "format": "{name}"},
-    {"type": "gpu", "key": "  GPU"},
+    {"type": "command", "key": "  GPU", "text": "lspci -d ::03xx -mm 2>/dev/null | head -n 1 | awk -F'\"' '{v=$4; d=$6; gsub(/ Corporation| Inc\\.| Ltd\\.| Technologies.*/, \"\", v); gsub(/Core Ultra [0-9A-Za-z]+ Series Processors /, \"\", d); gsub(/ GPU$/, \"\", d); print v \" \" d}'"},
     {"type": "display", "key": "  Pantalla", "format": "{width}x{height} @ {refresh-rate} Hz [{type}]"},
     {"type": "cpuusage", "key": "  Carga CPU"},
     {"type": "memory", "key": "  RAM", "format": "{used} / {total}  {percentage-bar} {percentage}"},

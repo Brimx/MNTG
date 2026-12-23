@@ -22,7 +22,9 @@ function fish_greeting
     else
         set malorian (path resolve "$MNTG_TERMINAL/../local/malorian")
     end
-    if test -f "$malorian/malorian-mask.png"; and string match -q 'foot*' "$TERM"
+    if test -f "$malorian/malorian-color.png"; and string match -q 'foot*' "$TERM"
+        command fastfetch --config "$MNTG_TERMINAL/fastfetch.jsonc" --logo "$malorian/malorian-color.png"
+    else if test -f "$malorian/malorian-mask.png"; and string match -q 'foot*' "$TERM"
         set -l logo (command python3 -B "$MNTG_TERMINAL/malorian-tint.py" 2>/dev/null)
         if test -n "$logo"
             command fastfetch --config "$MNTG_TERMINAL/fastfetch.jsonc" --logo "$logo"
