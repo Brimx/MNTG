@@ -37,7 +37,7 @@ class DesktopTest(unittest.TestCase):
         local targets = {}
         hl = {workspace_rule = function() end, window_rule = function(rule)
             if rule.workspace then targets[rule.workspace] = true end
-        end}
+        end, layer_rule = function() end}
         require("rules")
         assert(not targets["special:music"] and targets["special:sysmon"])
         """

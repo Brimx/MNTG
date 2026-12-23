@@ -220,7 +220,7 @@ bind("CTRL + SHIFT + Escape", function()
             return
         end
     end
-    hl.dispatch(d.exec_cmd("foot -a btop -T btop /usr/bin/btop", { workspace = "special:sysmon" }))
+    hl.dispatch(d.exec_cmd("foot -a btop -T btop /usr/bin/btop", { workspace = "special:sysmon silent" }))
     hl.dispatch(d.workspace.toggle_special("sysmon"))
 end)
 
@@ -229,11 +229,21 @@ if os.getenv("MNTG_FREEZE") == "1" then
 end
 
 local shell = os.getenv("MNTG_SHELL")
+local shell_target = '"$MNTG_SHELL"'
+if shell and shell ~= "" and os.getenv("MNTG_LAB") ~= "1" then
+    local data_home = os.getenv("XDG_DATA_HOME") or ((os.getenv("HOME") or "") .. "/.local/share")
+    local current_shell = data_home .. "/mntg/current/quickshell"
+    local probe = io.open(current_shell .. "/shell.qml", "r")
+    if probe then
+        probe:close()
+        shell_target = string.format("%q", current_shell)
+    end
+end
 if shell and shell ~= "" then
     bind("SUPER + Tab", action("overview"))
-    bind("SUPER + P", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop project]]))
-    local drawer = [[/usr/bin/qs ipc -p "$MNTG_SHELL" call drawers toggle ]]
-    customizable("SUPER + I", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop settings]]))
+    bind("SUPER + P", d.exec_cmd([[/usr/bin/qs ipc -p ]] .. shell_target .. [[ call desktop project]]))
+    local drawer = [[/usr/bin/qs ipc -p ]] .. shell_target .. [[ call drawers toggle ]]
+    customizable("SUPER + I", d.exec_cmd([[/usr/bin/qs ipc -p ]] .. shell_target .. [[ call desktop settings]]))
     bind("SUPER + SUPER_L", d.exec_cmd(drawer .. "launcher"), { release = true })
     customizable("SUPER + V", d.exec_cmd(drawer .. "clipboard"))
     customizable("SUPER + Period", d.exec_cmd(drawer .. "emoji"))
@@ -275,7 +285,7 @@ if os.getenv("MNTG_POWER") then
     bind("SUPER + SHIFT + L", d.exec_cmd(power .. "lock-suspend"))
 end
 if os.getenv("MNTG_SHELL") then
-    local desktop = [[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop ]]
+    local desktop = [[/usr/bin/qs ipc -p ]] .. shell_target .. [[ call desktop ]]
     customizable("SUPER + A", d.exec_cmd(desktop .. "control"))
     bind("SUPER + N", d.exec_cmd(desktop .. "alerts"))
 end

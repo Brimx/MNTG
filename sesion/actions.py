@@ -1,6 +1,7 @@
 """Acciones comunes para teclas, gestos de Hyprland y bordes físicos."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -34,6 +35,47 @@ def player():
     return names[0] if names else None
 
 
+def window_boxes():
+    try:
+        monitors = json.loads(output("hyprctl", "-j", "monitors", timeout=2))
+        clients = json.loads(output("hyprctl", "-j", "clients", timeout=2))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return b""
+    active = set()
+    for m in monitors:
+        ws = (m.get("activeWorkspace") or {}).get("id")
+        if ws is not None:
+            active.add(ws)
+        sw = (m.get("specialWorkspace") or {}).get("id")
+        if sw:
+            active.add(sw)
+    lines = []
+    for c in clients:
+        if not c.get("mapped") or c.get("hidden"):
+            continue
+        ws = (c.get("workspace") or {}).get("id")
+        if active and ws not in active:
+            continue
+        at = c.get("at") or []
+        size = c.get("size") or []
+        if len(at) == 2 and len(size) == 2 and size[0] > 0 and size[1] > 0:
+            lines.append(f"{at[0]},{at[1]} {size[0]}x{size[1]}")
+    return ("\n".join(lines) + "\n").encode() if lines else b""
+
+
+def notify_capture(action):
+    if not shutil.which("notify-send"):
+        return
+    if action == "ocr":
+        title, body = "Texto copiado", "El texto reconocido se copió al portapapeles."
+    else:
+        title, body = "Captura copiada", "La captura se copió al portapapeles."
+    try:
+        subprocess.run(["notify-send", "-a", "MNTG", title, body], check=False, timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def capture(action):
     if action == "screenshot":
         screens = json.loads(output("hyprctl", "-j", "monitors"))
@@ -42,7 +84,8 @@ def capture(action):
             return
         image = output("grim", "-o", focused, "-", timeout=15)
     else:
-        region = output("slurp", timeout=120).decode().strip()
+        boxes = window_boxes()
+        region = output("slurp", data=boxes or None, timeout=120).decode().strip()
         if not region:
             return
         image = output("grim", "-g", region, "-", timeout=15)
@@ -54,6 +97,7 @@ def capture(action):
         mime = "text/plain;charset=utf-8"
     if data.strip():
         subprocess.run(["wl-copy", "--type", mime], input=data, check=True, timeout=5)
+        notify_capture(action)
 
 
 def frozen():
