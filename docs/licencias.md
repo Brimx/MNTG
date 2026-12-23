@@ -35,7 +35,7 @@ Ver el inventario de fuentes en `assets/fonts/README.md`.
 - `assets/brand/logo-*.svg`: borradores de logotipo propios de MNTG. Aún no se
   integran en la shell ni en Fastfetch; su licencia sigue la del proyecto.
 - `assets/brand/logo-sala.svg`: icono normal (Sala) de MNTG.
-- `assets/brand/monogram.png` y `monogram_white.png`: monograma MNTG; se combinan
+- `assets/brand/monogram.svg` y `monogram_white.svg`: monograma MNTG; se combinan
   por separado en el README y la galería, con variante clara/oscura.
 - `assets/wallpaper/mntg-wallpaper.jpg`: *La novena ola* de Ivan Aivazovsky
   (1850), obra de dominio público; usado como fondo de la galería y la vista

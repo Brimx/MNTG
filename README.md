@@ -1,18 +1,18 @@
 <p align="center">
-  <img src="assets/brand/logo-sala.svg" width="64" height="64" valign="middle" alt="Logo MNTG">
+  <img src="assets/brand/logo-sala.svg" width="64" height="64" alt="Logo MNTG">
   &nbsp;
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/monogram_white.png">
-    <img src="assets/brand/monogram.png" width="186" valign="middle" alt="MNTG">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/monogram_white.svg">
+    <img src="assets/brand/monogram.svg" height="64" alt="MNTG">
   </picture>
 </p>
 
 <h1 align="center">MNTG</h1>
 
 <p align="center"><strong>Shell de escritorio en papel y tinta para Hyprland</strong><br>
-QML sobre Quickshell + supervisor y auxiliares en Python · versión 0.1.0</p>
+QML sobre Quickshell + supervisor y auxiliares en Python · versión 0.2.0</p>
 
-![Vista previa de MNTG sobre el fondo de la galería](assets/screenshots/preview.png?v=0.1.0)
+![Vista previa de MNTG sobre el fondo de la galería](assets/screenshots/preview.png?v=0.2.0)
 
 MNTG es una shell completa y autocontenida para Hyprland. Incluye barra,
 superficies acopladas, paneles, lanzador, centro de control, notificaciones,
@@ -39,6 +39,15 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 - **Escritorio:** menú contextual por monitor, lanzamiento de terminal y
   carpeta, reglas de decoración/blur/esquinas/sombra, cuatro espacios especiales
   y fondo con paleta derivada (Tinta, Grabado, Fijo, Vívido y Monocromo).
+- **Superficies de cristal:** paneles translúcidos con blur en Quickshell y
+  `foot`, textura Seigaiha con degradado, OSD dual de volumen y brillo en el
+  borde izquierdo y persistencia del shell en `~/.config/mntg/shell.json`.
+- **Dashboard general:** reloj y fecha en columna, tiempo activo, vinilo con
+  portada, módulo DIMM de RAM, batería tipo AA con tiempo restante y consumo
+  en watts.
+- **Rendimiento:** texturas PNG compartidas con carga diferida, selector de
+  fondos en socket `asyncio`, paleta ANSI dinámica en `foot` y daemon Rust
+  (`bin/mntg-daemon`) por eventos para monitor, audio y sesión.
 - **Bloqueo y energía:** `hypridle`/`hyprlock` con confirmación PAM,
   180 s de bloqueo, 210 s de salida y 300 s de suspensión; vigilia manual de
   30 min/1 h/hasta desactivar e inhibición con audio activo.
@@ -90,7 +99,7 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 
 | Comando | Qué hace |
 | --- | --- |
-| `mntg version` | Muestra la versión (`0.1.0`). |
+| `mntg version` | Muestra la versión (`0.2.0`). |
 | `mntg doctor` | Comprueba dependencias, rutas y valida Lua con Hyprland. |
 | `mntg session` | Arranca la sesión MNTG desde una TTY. |
 | `mntg install [--sddm] [--install-deps]` | Instala la versión actual en `~/.local/share/mntg`, crea `~/.local/bin/mntg` y opcionalmente la entrada SDDM. |
@@ -109,18 +118,18 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 
 ## Vistas y galería
 
-La galería reúne **71 vistas simuladas a 1920×1080 y escala 1** generadas
+La galería reúne **72 vistas simuladas a 1920×1080 y escala 1** generadas
 desde el código actual, sobre el fondo de *La novena ola* de Ivan Aivazovsky
 (dominio público) y con iconografía Phosphor:
 
 - [Galería HTML interactiva](docs/galeria/index.html) — filtros por grupo,
   búsqueda, ampliación con teclado y controles con iconos Phosphor.
-- [Galería PDF](docs/galeria/MNTG-galeria.pdf) — 71 páginas.
+- [Galería PDF](docs/galeria/MNTG-galeria.pdf) — 72 páginas.
 - Capturas PNG individuales en `assets/screenshots/`.
 
 | Grupo | Vistas |
 | --- | --- |
-| Escritorio | Barra y escritorio, menú contextual, ventanas, vista general, dashboard de rendimiento, bandeja, OSD de volumen/brillo y paneles simultáneos |
+| Escritorio | Barra y escritorio, menú contextual, ventanas, vista general, dashboard general, dashboard de rendimiento, bandeja, OSD de volumen/brillo y paneles simultáneos |
 | Control | Centro de control, Wi-Fi, Bluetooth, batería, pantalla/brillo, proyección, selector de salida, sesión y confirmación |
 | Lanzador | Recientes, A–Z, búsqueda, acciones de app, fijados y carpetas, preferencias y los cinco comandos `>` |
 | Actividad | Actividad y reproducción, letras, ecualizador, mezclador, calendario, clima, avisos y toast |
@@ -150,6 +159,7 @@ compartidas. Actualización y reversión: [docs/instalacion.md](docs/instalacion
 
 ```text
 quickshell/       QML, Preview, superficies, paneles, pruebas de interfaz
+daemon/           Daemon Rust por eventos (fuente; binario en bin/mntg-daemon)
 sesion/           Supervisor Python, Hyprland Lua, backend y estado
 sesion/adapters/  Adaptadores opcionales (ASUS, EPP/LAVD, RGB, gestos)
 Terminal/         Perfil Foot/Fish/Starship/Fastfetch/btop
@@ -178,4 +188,4 @@ Santiago Montenegro (Brimx). Consulta [LICENSE](LICENSE); las fuentes, iconos,
 fondo de la galería y datos de demostración tienen sus notas en
 [docs/licencias.md](docs/licencias.md).
 
-Versión **0.1.0** en desarrollo activo.
+Versión **0.2.0** en desarrollo activo.
