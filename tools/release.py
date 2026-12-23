@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def run(argv, check=True, capture=False):
-    return subprocess.run(argv, cwd=ROOT, check=check, text=True,
-                          capture_output=capture, stdout=subprocess.PIPE if capture else None,
-                          stderr=subprocess.PIPE if capture else None)
+    if capture:
+        return subprocess.run(argv, cwd=ROOT, check=check, text=True, capture_output=True)
+    return subprocess.run(argv, cwd=ROOT, check=check, text=True)
 
 
 def fail(message):
