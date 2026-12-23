@@ -30,6 +30,15 @@ InkSurface {
         d.stopScan()
         if (detail === "Wi-Fi" || detail === "Bluetooth") d.scan(detail === "Wi-Fi" ? "wifi" : "bt")
         if (detail === "Batería") s.charge.refresh()
+        if (Ink.motion > 0 && visible) detailFade.restart()
+    }
+    NumberAnimation {
+        id: detailFade
+        target: content
+        property: "opacity"
+        from: 0.35; to: 1
+        duration: 140
+        easing.type: Easing.OutCubic
     }
     onVisibleChanged: if (!visible) {
         if (detail === "Proyectar") projection.item?.discard()
@@ -37,7 +46,7 @@ InkSurface {
     }
     joinedPanel: true
     implicitWidth: 404; implicitHeight: content.height + 32
-    component Rule: Rectangle { width: content.width; height: 1; color: Ink.line }
+    component Rule: FadeHairline { width: content.width }
     Column {
         id: content
         x: 16; y: 16; width: box.width - 32; spacing: 12
@@ -47,6 +56,7 @@ InkSurface {
             LabelText {
                 x: box.detail ? 46 : 1; height: parent.height
                 text: box.detail === "Audio" ? qsTr("Mezclador") : box.detail || qsTr("Control"); font.family: Ink.notch.name; font.pixelSize: 24
+                Behavior on x { enabled: Ink.motion > 0; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             }
             Tap {
                 anchors.right: parent.right; anchors.rightMargin: 42
@@ -62,6 +72,7 @@ InkSurface {
                     else box.s.openSettings()
                 } }
         }
+        Rule {}
         Grid {
             columns: 2; spacing: 8; visible: !box.detail
             QuickTile {
@@ -76,12 +87,14 @@ InkSurface {
             }
             QuickTile {
                 width: box.unit; toggleable: false; title: qsTr("Batería"); glyph: box.d.charging ? "\ue0ba" : "\ue0c2"
-                subtitle: box.d.battery < 0 ? qsTr("No disponible") : box.d.battery+"%" + (box.s.charge.limit > 0 ? qsTr("  ·  Límite ") + box.s.charge.limit+"%" : "")
+                subtitle: box.d.battery < 0 ? qsTr("No disponible")
+                    : box.d.battery + "%" + (box.d.batteryRemaining ? "  ·  " + box.d.batteryRemaining
+                        : (box.s.charge.limit > 0 ? qsTr("  ·  Límite ") + box.s.charge.limit + "%" : ""))
                 enabled: box.d.battery >= 0; onRun: box.detail = "Batería"
             }
             QuickTile {
                 width: box.unit; title: qsTr("Vigilia"); glyph: "\ue1c2"; active: box.s.awake
-                subtitle: !box.s.canAwake ? qsTr("No disponible") : active ? qsTr("En curso · Cancelar") : qsTr("Activar 30 min")
+                subtitle: !box.s.canAwake ? qsTr("No disponible") : active ? qsTr("En curso · Cancelar") : qsTr("Indefinido")
                 enabled: box.s.canAwake; onRun: box.s.wake()
             }
             QuickTile {

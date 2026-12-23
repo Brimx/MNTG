@@ -148,7 +148,7 @@ FocusScope {
                 Accessible.name: qsTr("ID de juego, vacío para el perfil general")
                 color: Ink.paper; placeholderTextColor: Ink.muted; font.family: Ink.regular.name
                 validator: RegularExpressionValidator { regularExpression: /[a-zA-Z0-9_.:-]{0,128}/ }
-                background: Rectangle { color: Ink.tile; border.color: identifier.activeFocus ? Ink.focusColor : Ink.line }
+                background: Rectangle { color: Ink.tile; border.color: identifier.activeFocus ? Ink.focusColor : Ink.lineControl }
             }
             Tap { compact: true; width: 40; text: "×"; enabled: !!panel.profile; hint: qsTr("Volver al perfil general"); onClicked: identifier.clear() }
         }

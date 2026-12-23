@@ -47,7 +47,7 @@ Item {
     readonly property string artist: root.available ? root.selected.trackArtist : ""
     readonly property string cover: {
         const url = root.available ? root.selected.trackArtUrl : ""
-        return /^file:\/\/\/[^/\\]/i.test(url) ? url : ""
+        return /^(file:\/\/\/[^/\\]|https?:\/\/)/i.test(url) ? url : ""
     }
     readonly property real position: root.available && root.selected.positionSupported
                                     ? Math.max(0, root.selected.position) : 0

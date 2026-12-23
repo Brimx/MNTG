@@ -8,9 +8,16 @@ Item {
     property var telemetry: null
     property bool installed: false
     property bool busy: false
+    property bool telemetryBusy: false
     property string error: ""
     property bool pendingStatus: false
     function send(action, fields = {}) {
+        if (action === "telemetry") {
+            if (busy || telemetryBusy) return
+            telemetryBusy = true
+            worker.item.send(Object.assign({kind:"gamebar", action}, fields))
+            return
+        }
         if (busy) {
             if (action === "status") pendingStatus = true
             return
@@ -34,14 +41,20 @@ Item {
     Connections {
         target: worker.item
         function onResult(req, data) {
-            game.busy = false
+            if (req.action === "telemetry") {
+                game.telemetryBusy = false
+            } else {
+                game.busy = false
+            }
             if (data && data.telemetry !== undefined)
                 game.telemetry = data.telemetry
             if (data?.config) {
                 game.config = data.config
                 game.installed = !!data.mangohud_available
             } else if (req.action !== "telemetry" || !data || data.telemetry === undefined) {
-                game.error = qsTr("Falló la acción. Vuelve a intentarlo.")
+                if (req.action !== "telemetry") {
+                    game.error = qsTr("Falló la acción. Vuelve a intentarlo.")
+                }
                 if (req.action === "status") game.config = null
                 if (req.action === "capture" && !game.session.page && !game.session.drawers?.locked)
                     game.session.page = "gamebar"

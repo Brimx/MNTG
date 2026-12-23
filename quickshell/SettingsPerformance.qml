@@ -221,10 +221,19 @@ FocusScope {
                         leftPadding: 8
                         text: qsTr("Red · %1").arg(networkChoice.currentText)
                     }
+                    font.family: Ink.regular.name; font.pixelSize: 14
                     background: Rectangle {
                         color: Ink.tile
-                        border.color: networkChoice.visualFocus ? Ink.focusColor : Ink.line
+                        border.color: networkChoice.visualFocus ? Ink.focusColor : Ink.lineControl
                         radius: Ink.radiusSharp
+                    }
+                    delegate: ItemDelegate {
+                        id: netOpt
+                        required property var modelData
+                        required property int index
+                        width: networkChoice.width; height: 34
+                        background: Rectangle { color: netOpt.hovered || netOpt.index === networkChoice.highlightedIndex ? Ink.tile : Ink.ink }
+                        contentItem: LabelText { leftPadding: 10; text: String(netOpt.modelData); font.family: Ink.regular.name; font.pixelSize: 13 }
                     }
                     indicator: LabelText { x: parent.width - 20; height: parent.height; text: "⌄" }
                     onActivated: index => {

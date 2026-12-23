@@ -9,10 +9,13 @@ QtObject {
         const byApp = new Map()
         for (const entry of items) {
             const app = entry.notice?.appName?.trim() || qsTr("Sistema")
+            const icon = entry.notice?.appIcon || entry.notice?.image || ""
             if (!byApp.has(app)) {
-                const group = {app, entries:[]}
+                const group = {app, icon, entries:[]}
                 groups.push(group)
                 byApp.set(app, group)
+            } else if (!byApp.get(app).icon && icon) {
+                byApp.get(app).icon = icon
             }
             byApp.get(app).entries.push(entry)
         }

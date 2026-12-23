@@ -65,7 +65,17 @@ FocusScope {
             editor.forceActiveFocus()
         }
     }
-    InkSurface { anchors.fill: parent; border.color: Ink.line }
+    Rectangle {
+        x: Ink.paperLift; y: Ink.paperLift
+        width: parent.width; height: parent.height
+        radius: Ink.radiusSharp; color: Ink.shadowInk
+    }
+    Rectangle {
+        x: Ink.paperLift * 2; y: Ink.paperLift * 2
+        width: parent.width; height: parent.height
+        radius: Ink.radiusSharp; color: Ink.shadowInk2
+    }
+    InkSurface { anchors.fill: parent; pattern: "seigaiha"; border.color: Ink.lineControl }
     Paper {
         width: parent.width; height: 40
         LabelText {

@@ -200,9 +200,18 @@ FocusScope {
                         font.family: Ink.bold.name
                     }
                     indicator: LabelText { x: parent.width - 20; height: parent.height; text: "⌄" }
+                    font.family: Ink.regular.name; font.pixelSize: 14
                     background: Rectangle {
                         color: Ink.tile; radius: Ink.radiusSharp
-                        border.color: diskPicker.visualFocus ? Ink.focusColor : Ink.line
+                        border.color: diskPicker.visualFocus ? Ink.focusColor : Ink.lineControl
+                    }
+                    delegate: ItemDelegate {
+                        id: diskOpt
+                        required property var modelData
+                        required property int index
+                        width: diskPicker.width; height: 34
+                        background: Rectangle { color: diskOpt.hovered || diskOpt.index === diskPicker.highlightedIndex ? Ink.tile : Ink.ink }
+                        contentItem: LabelText { leftPadding: 10; text: String(diskOpt.modelData); font.family: Ink.regular.name; font.pixelSize: 13 }
                     }
                     onActivated: index => {
                         const d = root.disks[index]

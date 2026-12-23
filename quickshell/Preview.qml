@@ -111,6 +111,11 @@ Window {
     QtObject {
         id: sample
         readonly property bool testMode: false
+        readonly property bool liveStats: false
+        readonly property string dashUptime: "2h 54m"
+        readonly property string dashRamText: "9.6 / 15.1 GiB"
+        readonly property int dashRamPct: 63
+        readonly property int dashDiskPct: 42
         readonly property QtObject drawers: QtObject {
             property bool bar: true
             property bool barAutoHide: false
@@ -190,6 +195,11 @@ Window {
         property string error: ""
         property string displayInfo: "1920 × 1200   /   60 Hz"
         function toggle(name) { if (name === "bar") drawers.bar = !drawers.bar; else page = name === page ? "" : name }
+        function openControl(detail = "") {
+            if (page === "control" && (root.controls?.detail ?? "") === detail) { page = ""; return }
+            if (page !== "control") page = "control"
+            Qt.callLater(() => { if (root.controls) root.controls.detail = detail })
+        }
         function go(n) { workspace=n; if (!spaces.includes(n)) spaces=spaces.concat(n) }
         function mute() { muted=!muted }
         function mic() { micMuted=!micMuted }
