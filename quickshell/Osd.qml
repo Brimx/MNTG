@@ -10,6 +10,7 @@ InkSurface {
     property int brightness: -1
     property bool muted: false
     property bool interactive: false
+    property bool pressed: false
     signal volumePicked(int percent)
     signal brightnessPicked(int percent)
     signal muteToggled()
@@ -62,6 +63,7 @@ InkSurface {
                 anchors.fill: parent
                 enabled: osd.interactive && meter.clickableIcon
                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onPressedChanged: osd.pressed = pressed
                 onClicked: meter.iconClicked()
             }
         }
@@ -91,6 +93,7 @@ InkSurface {
                     const pct = Math.max(0, Math.min(100, Math.round((1 - yPos / Math.max(1, height)) * 100)))
                     meter.picked(pct)
                 }
+                onPressedChanged: osd.pressed = pressed
                 onPressed: mouse => apply(mouse.y)
                 onPositionChanged: mouse => { if (pressed) apply(mouse.y) }
                 onWheel: wheel => {
