@@ -121,18 +121,11 @@ for _, key in ipairs({ "super + w", "super + c", "super + e", "ctrl + alt + v" }
     assert((binds[key] == nil) == lab, key)
 end
 local shell = os.getenv("MNTG_SHELL")
-local shell_target = '"$MNTG_SHELL"'
-if shell and shell ~= "" and not lab then
-    local data_home = os.getenv("XDG_DATA_HOME") or ((os.getenv("HOME") or "") .. "/.local/share")
-    local probe = io.open(data_home .. "/mntg/current/quickshell/shell.qml", "r")
-    if probe then
-        probe:close()
-        shell_target = string.format("%q", data_home .. "/mntg/current/quickshell")
-    end
-end
 if shell and shell ~= "" then
-    local drawer = [[/usr/bin/qs ipc -p ]] .. shell_target .. [[ call drawers toggle ]]
-    assert(press("SUPER + I").args == [[/usr/bin/qs ipc -p ]] .. shell_target .. [[ call desktop settings]])
+    local drawer = [[/usr/bin/qs ipc -p "$MNTG_SHELL" call drawers toggle ]]
+    assert(press("SUPER + I").args == [[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop settings]])
+    assert(press("CTRL + SUPER + R").args == [[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop restartShell]])
+    assert(press("CTRL + ALT + Delete").args == [[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop session]])
     local launch, flags = press("SUPER + SUPER_L")
     assert(press("SUPER + P").args:find("call desktop project", 1, true))
     assert(launch.args == drawer .. "launcher" and flags.release and not flags.locked)
@@ -145,6 +138,7 @@ if shell and shell ~= "" then
 else
     assert(not binds["super + super_l"] and not binds["super + i"])
     assert(not binds["super + tab"] and not binds["super + v"] and not binds["super + period"])
+    assert(not binds["ctrl + super + r"] and not binds["ctrl + alt + delete"])
 end
 if os.getenv("MNTG_FREEZE") == "1" then
     assert(press("SUPER + SHIFT + S").args == prefix .. "freeze")
@@ -166,13 +160,13 @@ class AtajosTest(unittest.TestCase):
         self.run_lua(MNTG_LAB="0", MNTG_SHELL="/tmp/mntg/quickshell", MNTG_FREEZE="1",
                      MNTG_GAME="enabled")
 
-    def test_daily_resolves_installed_current_shell(self):
+    def test_daily_keeps_mntg_shell_even_when_current_exists(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             current = Path(tmp) / "mntg/current/quickshell"
             current.mkdir(parents=True)
             (current / "shell.qml").write_text("")
-            self.run_lua(MNTG_LAB="0", MNTG_SHELL="/tmp/mntg/quickshell", XDG_DATA_HOME=tmp)
+            self.run_lua(MNTG_LAB="0", MNTG_SHELL="/tmp/mntg/versions/0.2.0/quickshell", XDG_DATA_HOME=tmp)
 
     def run_lua(self, **variables):
         env = {**os.environ, "MNTG_FREEZE": "", "MNTG_GAME": "",

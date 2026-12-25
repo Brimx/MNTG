@@ -434,6 +434,21 @@ def run_session(args):
     os.execv(command[0], command)
 
 
+def shell_command(args):
+    shell = os.environ.get("MNTG_SHELL") or str(SOURCE / "quickshell")
+    if not (Path(shell) / "shell.qml").is_file():
+        raise RuntimeError("No se encontró la shell MNTG en " + shell)
+    if args.action == "restart":
+        result = subprocess.run(["qs", "ipc", "-p", shell, "call", "desktop", "restartShell"],
+                                check=True, timeout=5, capture_output=True, text=True)
+        if result.stdout.strip() != "true":
+            raise RuntimeError("La shell no aceptó el reinicio: " +
+                               (result.stdout.strip() or "sin respuesta"))
+        print("Shell reiniciada.")
+        return 0
+    raise RuntimeError("Acción de shell no soportada: " + str(args.action))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="mntg", description="CLI de MNTG")
     parser.add_argument("--version", action="store_true", help="Mostrar versión")
@@ -456,6 +471,11 @@ def build_parser():
     sub.add_parser("doctor", help="Comprobar dependencias y configuración")
     session_p = sub.add_parser("session", help="Arrancar la sesión MNTG")
     session_p.add_argument("extra", nargs=argparse.REMAINDER)
+    shell_p = sub.add_parser("shell", help="Controlar la shell MNTG en ejecución")
+    shell_p.add_argument("action", nargs="?", choices=["restart"], default="restart",
+                         help="Acción (por defecto: restart)")
+    shell_p.add_argument("-r", "--restart", dest="action", action="store_const", const="restart",
+                         help="Reiniciar la shell")
     return parser
 
 
@@ -481,6 +501,8 @@ def main(argv=None):
             return doctor(args)
         if args.command == "session":
             return run_session(args.extra)
+        if args.command == "shell":
+            return shell_command(args)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         print("mntg:", error, file=sys.stderr)
         return 1
