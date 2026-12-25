@@ -1,12 +1,12 @@
 import QtQuick
 import Quickshell.Io
 QtObject {
+    id: stats
     property string uptime: "—"
     property string ramText: "—"
     property int ramPct: 0
     property int diskPct: 0
-    Process {
-        id: dashStats
+    property Process dashStats: Process {
         command: [
             "sh", "-c",
             "up=$(awk '{m=int($1/60); h=int(m/60); r=m%60; if(h>0) printf \"%dh %dm\", h, r; else printf \"%dm\", r}' /proc/uptime); " +
@@ -18,18 +18,19 @@ QtObject {
             onStreamFinished: {
                 const parts = text.trim().split("|")
                 if (parts.length >= 4) {
-                    card.uptime = parts[0] || "—"
-                    card.ramText = parts[1] || "—"
-                    card.ramPct = Math.max(0, Math.min(100, Number(parts[2]) || 0))
-                    card.diskPct = Math.max(0, Math.min(100, Number(parts[3]) || 0))
+                    stats.uptime = parts[0] || "—"
+                    stats.ramText = parts[1] || "—"
+                    stats.ramPct = Math.max(0, Math.min(100, Number(parts[2]) || 0))
+                    stats.diskPct = Math.max(0, Math.min(100, Number(parts[3]) || 0))
                 }
             }
         }
     }
     property Timer timer: Timer {
         interval: 3000
+        running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: if (!dashStats.running) dashStats.running = true
+        onTriggered: if (!stats.dashStats.running) stats.dashStats.running = true
     }
 }
