@@ -124,7 +124,7 @@ PanelWindow {
         if (osdOpen) out.push({
             id: "osd",
             kind: "osd",
-            input: osdHoverMode,
+            input: true,
             desiredHeight: osdMetric === "both" ? 452 : 216
         })
         return out
@@ -174,28 +174,55 @@ PanelWindow {
         win.osdArmed = true
     }
 
-    function showOsd(metric) {
-        if (!activeScreen || session.testMode) return
+    function armOsdHide(interval) {
+        if (osdSurface.pressed || interval <= 0) {
+            osdTimeout.stop()
+            return
+        }
+        osdTimeout.interval = interval
+        osdTimeout.restart()
+    }
+
+    function armOsdForHover(hovered) {
+        if (osdSurface.pressed) return
+        if (win.osdHoverMode)
+            armOsdHide(hovered ? 1300 : 450)
+        else if (win.osdAuto)
+            armOsdHide(hovered ? 1800 : 1200)
+        else
+            osdTimeout.stop()
+    }
+
+    function closeHoverOsd() {
+        if (!win.osdHoverMode) return
+        osdTimeout.stop()
         win.osdHoverMode = false
         win.session.drawers.osdHovered = false
-        osdHoverDelay.stop()
+        win.syncOsd()
+    }
+
+    function showOsd(metric) {
+        if (!activeScreen || session.testMode) return
+        // Mientras se arrastra o se está usando el OSD interactivo no se cambia
+        // a modo automático ni se colapsa el dual en una sola métrica.
+        if (win.osdHoverMode || osdSurface.pressed) return
+        win.osdHoverMode = false
+        win.session.drawers.osdHovered = false
         win.osdMetric = metric
         win.osdAuto = true
-        osdHide.restart()
         win.syncOsd()
+        armOsdHide(1500)
     }
 
     function showHoverOsd() {
         if (session.testMode || session.drawers.locked || session.drawers.blocked) return
-        if (win.osdOpen && !win.osdHoverMode) return
-        osdHide.stop()
-        osdHoverDelay.stop()
+        if (session.drawers.hasPanel || win.osdHoverMode) return
         win.osdAuto = false
         win.osdMetric = "both"
         win.osdHoverMode = true
         win.session.drawers.osdHovered = true
         win.syncOsd()
-        if (!osdHoverHandler.hovered) osdHoverDelay.restart()
+        armOsdHide(osdHoverHandler.hovered ? 1300 : 500)
     }
 
     function noteVolume(value) {
@@ -215,7 +242,7 @@ PanelWindow {
     function finishOsd() {
         osdOpenAnim.stop()
         osdCloseAnim.stop()
-        osdHoverDelay.stop()
+        osdTimeout.stop()
         osdOpen = false
         osdClosing = false
         osdHoverMode = false
@@ -270,6 +297,8 @@ PanelWindow {
         function onBarChanged() { win.queueSync() }
         function onOsdChanged() { win.syncOsd() }
         function onFocusPageChanged() { win.restoreFocus() }
+        function onHasPanelChanged() { if (win.session.drawers.hasPanel) win.closeHoverOsd() }
+        function onBlockedChanged() { if (win.session.drawers.blocked) win.closeHoverOsd() }
     }
     Connections {
         target: win.dataSource
@@ -302,9 +331,16 @@ PanelWindow {
         onTriggered: win.armOsd()
     }
     Timer {
-        id: osdHide
-        interval: 1500
-        onTriggered: { win.osdAuto = false; win.syncOsd() }
+        id: osdTimeout
+        onTriggered: {
+            if (osdSurface.pressed) return
+            if (win.osdHoverMode) {
+                win.closeHoverOsd()
+            } else if (win.osdAuto) {
+                win.osdAuto = false
+                win.syncOsd()
+            }
+        }
     }
 
     NumberAnimation {
@@ -455,7 +491,7 @@ PanelWindow {
         Behavior on height { enabled: !win.reducedMotion && win.osdOpen; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         visible: win.osdOpen && !!win.osdView
         metric: win.osdMetric
-        interactive: win.osdHoverMode
+        interactive: win.osdOpen
         volume: win.dataSource.volume !== undefined ? win.dataSource.volume : -1
         brightness: win.dataSource.brightness !== undefined ? win.dataSource.brightness : -1
         muted: !!win.dataSource.muted
@@ -464,22 +500,18 @@ PanelWindow {
         onMuteToggled: win.dataSource.mute()
         HoverHandler {
             id: osdHoverHandler
-            enabled: win.osdHoverMode
+            enabled: win.osdOpen
             margin: 14
-            onHoveredChanged: {
-                if (hovered) osdHoverDelay.stop()
-                else osdHoverDelay.restart()
-            }
+            onHoveredChanged: win.armOsdForHover(hovered)
+            onPointChanged: if (hovered && !osdSurface.pressed) win.armOsdForHover(true)
         }
-        Timer {
-            id: osdHoverDelay
-            interval: 380
-            onTriggered: {
-                if (!osdHoverHandler.hovered) {
-                    win.osdHoverMode = false
-                    win.session.drawers.osdHovered = false
-                    win.syncOsd()
-                }
+        Connections {
+            target: osdSurface
+            function onPressedChanged() {
+                if (osdSurface.pressed)
+                    osdTimeout.stop()
+                else
+                    win.armOsdForHover(osdHoverHandler.hovered)
             }
         }
     }
