@@ -204,7 +204,7 @@ TestCase {
         compare(demo.gameSource.config.game_mode, false)
         demo.currentPage = ""
     }
-    function test_controlSessionConfirmation() {
+    function test_controlSessionActions() {
         win.finish()
         demo.currentPage = "control"
         demo.controls.detail = "Sesión"
@@ -219,13 +219,6 @@ TestCase {
         }
         compare(symbols.size,4)
         wait(190)
-        mouseClick(shutdown)
-        verify(shutdown.selected)
-        compare(demo.currentPage, "control")
-        demo.controls.back()
-        verify(!shutdown.selected)
-        compare(demo.controls.detail, "Sesión")
-        mouseClick(shutdown)
         mouseClick(shutdown)
         compare(demo.currentPage, "")
     }

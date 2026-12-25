@@ -148,6 +148,10 @@ Window {
         property bool btAvailable: true
         property bool wifiOn: true
         property bool btOn: true
+        readonly property bool wifiConnected: wifiOn && !!wifi
+        readonly property int wifiStrength: wifiConnected ? 86 : 0
+        readonly property string wifiSymbol: wifiConnected
+            ? (wifiStrength > 65 ? "\ue4ea" : wifiStrength > 35 ? "\ue4ee" : "\ue4ec") : "\ue4f2"
         property string wifi: wifiOn ? "Casa" : "Apagado"
         property string bluetooth: btOn ? "Auriculares" : "Apagado"
         property int volume: 68
