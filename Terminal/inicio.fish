@@ -22,18 +22,22 @@ function fish_greeting
     else
         set malorian (path resolve "$MNTG_TERMINAL/../local/malorian")
     end
-    if test -f "$malorian/malorian-color.png"; and string match -q 'foot*' "$TERM"
-        command fastfetch --config "$MNTG_TERMINAL/fastfetch.jsonc" --logo "$malorian/malorian-color.png"
-    else if test -f "$malorian/malorian-mask.png"; and string match -q 'foot*' "$TERM"
-        set -l logo (command python3 -B "$MNTG_TERMINAL/malorian-tint.py" 2>/dev/null)
-        if test -n "$logo"
-            command fastfetch --config "$MNTG_TERMINAL/fastfetch.jsonc" --logo "$logo"
-        else
-            command fastfetch --config "$MNTG_TERMINAL/fastfetch.jsonc" --logo-type none
-        end
-    else
-        command fastfetch --config "$MNTG_TERMINAL/fastfetch.jsonc" --logo-type none
+    set -l cols 80
+    if isatty stdout
+        set cols (tput cols 2>/dev/null; or echo 80)
     end
+    set -l logo_args --logo-type none
+    if test "$cols" -ge 68; and string match -q 'foot*' "$TERM"
+        if test -f "$malorian/malorian-color.png"
+            set logo_args --logo "$malorian/malorian-color.png"
+        else if test -f "$malorian/malorian-mask.png"
+            set -l logo (command python3 -B "$MNTG_TERMINAL/malorian-tint.py" 2>/dev/null)
+            if test -n "$logo"
+                set logo_args --logo "$logo"
+            end
+        end
+    end
+    command fastfetch --config "$MNTG_TERMINAL/fastfetch.jsonc" $logo_args
 end
 function mntg_btop
     command btop --config "$MNTG_TERMINAL/btop.conf" --themes-dir "$MNTG_TERMINAL/themes" $argv

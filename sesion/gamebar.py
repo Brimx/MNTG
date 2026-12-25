@@ -328,7 +328,7 @@ def mangohud_config(settings, log_dir=None):
     if not clean["show_fps"]:
         lines.append("no_display")
     if log_dir:
-        lines.extend([f"output_folder={log_dir}", "log_interval=100", "permit_upload=0"])
+        lines.extend([f"output_folder={log_dir}", "log_interval=100", "autostart_log=1", "permit_upload=0"])
     return "\n".join(lines) + "\n"
 
 
