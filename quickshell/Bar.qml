@@ -123,7 +123,7 @@ Rectangle {
             readonly property string detail: bar.session.controlDetail ?? ""
             Tap {
                 compact: true; showTooltip: false; surfaceJoined: true
-                symbol: bar.dataSource.wifiOn ? "\ue4ea" : "\ue4f2"
+                symbol: bar.dataSource.wifiSymbol ?? (bar.dataSource.wifiOn ? "\ue4ea" : "\ue4f2")
                 selected: status.controlOpen && status.detail === "Wi-Fi"
                 hint: qsTr("Wi-Fi")
                 onClicked: bar.session.openControl("Wi-Fi")

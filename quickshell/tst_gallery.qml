@@ -51,7 +51,7 @@ TestCase {
             wait(160)
             if (key === "sound") findChild(demo.view,"outputRoute")?.popup.open()
             shot("control-"+key)
-            if (key === "session") { demo.controls.pending = "Reiniciar"; shot("control-confirm") }
+            if (key === "session") shot("control-confirm")
             if (key === "sound") findChild(demo.view,"outputRoute")?.popup.close()
         }
         demo.currentPage = "launcher"

@@ -11,21 +11,18 @@ InkSurface {
     readonly property string settingsPage: ({"Wi-Fi":"network", "Bluetooth":"bluetooth", "Audio":"audio",
         "Batería":"energy", "Pantalla":"displays", "Proyectar":"displays"})[detail] ?? ""
     readonly property bool radio: detail === "Wi-Fi" || detail === "Bluetooth"
-    property string pending: ""
     readonly property real unit: (width - 40)/2
     function openProject() {
         detail = "Proyectar"
         projection.item?.forceActiveFocus()
     }
     function back() {
-        if (pending) pending = ""
-        else if (detail === "Proyectar" && projection.item?.back()) return
+        if (detail === "Proyectar" && projection.item?.back()) return
         else if (radio && links.selectedKey) links.clearSelection()
         else if (detail) detail = ""
         else s.page = ""
     }
     onDetailChanged: {
-        pending = ""
         links.clearSelection()
         d.stopScan()
         if (detail === "Wi-Fi" || detail === "Bluetooth") d.scan(detail === "Wi-Fi" ? "wifi" : "bt")
@@ -76,7 +73,8 @@ InkSurface {
         Grid {
             columns: 2; spacing: 8; visible: !box.detail
             QuickTile {
-                width: box.unit; title: "Wi-Fi"; subtitle: box.d.wifi; glyph: active ? "\ue4ea" : "\ue4f2"
+                width: box.unit; title: "Wi-Fi"; subtitle: box.d.wifi
+                glyph: box.d.wifiSymbol ?? (active ? "\ue4ea" : "\ue4f2")
                 active: box.d.wifiOn; enabled: box.d.wifiAvailable; split: true
                 onRun: box.d.toggleWifi(); onMore: box.detail = title
             }
@@ -141,17 +139,12 @@ InkSurface {
                 Tap {
                     required property var modelData
                     objectName: "session-" + modelData.name
-                    width: content.width; outlined: true; selected: box.pending === modelData.action
+                    width: content.width; outlined: true
                     symbol: modelData.icon
                     tint: modelData.name === "shutdown" ? Ink.alert : Ink.paper
                     enabled: !box.s.recording
-                    text: selected ? qsTr("Confirmar") : ""
-                    hint: selected ? qsTr("Confirmar · %1. Esc cancela.").arg(modelData.label)
-                        : modelData.hint
-                    onClicked: {
-                        if (selected) box.s.power(modelData.action)
-                        else box.pending = modelData.action
-                    }
+                    hint: modelData.hint
+                    onClicked: box.s.power(modelData.action)
                 }
             }
         }

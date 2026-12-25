@@ -73,6 +73,28 @@ Item {
     }
     readonly property bool wifiAvailable: wifiDevices.length > 0
     readonly property bool wifiOn: wifiAvailable && Networking.wifiHardwareEnabled && Networking.wifiEnabled
+    readonly property var connectedWifi: {
+        if (!wifiOn)
+            return null;
+        for (const device of wifiDevices) {
+            for (const network of device.networks.values) {
+                if (network.connected)
+                    return network;
+            }
+        }
+        return null;
+    }
+    readonly property bool wifiConnected: connectedWifi !== null
+    readonly property int wifiStrength: {
+        if (!wifiConnected || !Number.isFinite(connectedWifi.signalStrength))
+            return 0;
+        return percent(connectedWifi.signalStrength * 100);
+    }
+    readonly property string wifiSymbol: {
+        if (!wifiOn || !wifiConnected)
+            return "\ue4f2";
+        return wifiStrength > 65 ? "\ue4ea" : wifiStrength > 35 ? "\ue4ee" : "\ue4ec";
+    }
     readonly property string wifi: {
         if (!wifiAvailable)
             return "No disponible";
@@ -80,13 +102,7 @@ Item {
             return "Bloqueado";
         if (!wifiOn)
             return "Apagado";
-        for (const device of wifiDevices) {
-            for (const network of device.networks.values) {
-                if (network.connected && network.name)
-                    return network.name;
-            }
-        }
-        return "Sin conexión";
+        return connectedWifi?.name || (wifiConnected ? "Conectado" : "Sin conexión");
     }
 
     readonly property BluetoothAdapter btAdapter: Bluetooth.defaultAdapter
