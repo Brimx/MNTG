@@ -125,7 +125,7 @@ FocusScope {
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) commandView.choose()
             else return
         }
-        else if (event.key === Qt.Key_F10 && event.modifiers & Qt.ShiftModifier) menu(current)
+        else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && event.modifiers & Qt.ShiftModifier)) menu(current)
         else if (event.key === Qt.Key_Up) select(list.currentIndex-1)
         else if (event.key === Qt.Key_Down) select(list.currentIndex+1)
         else if (event.key === Qt.Key_PageUp) select(list.currentIndex-Math.max(1,Math.floor(list.height/rowHeight)))
