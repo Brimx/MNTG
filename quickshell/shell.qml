@@ -222,6 +222,7 @@ ShellRoot {
         function settings(): void { root.openSettings() }
         function settingsPage(): string { return preferences.visible ? preferences.currentPage : "closed" }
         function control(): void { root.toggle("control") }
+        function session(): void { root.openControl("Sesión") }
         function noticeCount(): int { return root.noticeCount }
         function project(): void {
             if (screenState.blocked) return
@@ -235,6 +236,11 @@ ShellRoot {
         function alerts(): void { root.toggle("alerts") }
         function close(): void { screenState.closeAll() }
         function current(): string { return root.page || "closed" }
+        function restartShell(): bool {
+            if (root.testMode) return false
+            Qt.callLater(() => Quickshell.reload(true))
+            return true
+        }
     }
     NotificationServer {
         id: alerts
@@ -253,6 +259,7 @@ ShellRoot {
         }
     }
     Timer { id: dismiss; interval: root.toastDuration * 1000; onTriggered: if (root.page === "toast") root.page = "" }
+    PowerToast { session: root }
     property bool barVisible: false
     Loader { id: mediaProbe; active: root.testMode; source: "Players.qml" }
     Loader {

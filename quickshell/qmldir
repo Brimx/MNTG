@@ -23,6 +23,7 @@ CalendarPane 1.0 CalendarPane.qml
 NoticeCenter 1.0 NoticeCenter.qml
 NoticeStore 1.0 NoticeStore.qml
 NoticeCard 1.0 NoticeCard.qml
+PowerToast 1.0 PowerToast.qml
 DesktopMenu 1.0 DesktopMenu.qml
 WindowPreferences 1.0 WindowPreferences.qml
 WeatherPane 1.0 WeatherPane.qml

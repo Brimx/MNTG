@@ -98,6 +98,7 @@ BIND_ACTIONS = {
     "layout": "Cambiar distribución de teclado", "overview": "Vista general",
     "launcher": "Lanzador", "clipboard": "Historial del portapapeles", "emoji": "Selector de emojis",
     "gamebar": "Gamebar", "control": "Centro de control", "alerts": "Notificaciones",
+    "restartShell": "Reiniciar shell", "session": "Menú de sesión",
     "freeze": "Congelar captura", "screenshot": "Captura de pantalla",
     "region": "Capturar una región", "ocr": "Reconocer texto", "picker": "Selector de color",
     "next": "Siguiente pista", "previous": "Pista anterior", "play-pause": "Reproducir o pausar",
@@ -107,6 +108,7 @@ BIND_ACTIONS = {
 }
 KEY_ACTIONS = {
     "SUPER + P": "Proyectar", "SUPER + I": "Abrir Ajustes", "SUPER + SUPER_L": "Abrir lanzador al soltar",
+    "CTRL + SUPER + R": "Reiniciar shell",
     "SUPER + T": "Abrir terminal", "SUPER + W": "Abrir navegador",
     "SUPER + C": "Abrir editor", "SUPER + E": "Abrir gestor de archivos",
     "CTRL + ALT + V": "Abrir ajustes de audio", "SUPER + L": "Bloquear sesión",
