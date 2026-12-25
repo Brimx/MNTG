@@ -1,50 +1,158 @@
-# MNTG en Qt 6 y Quickshell
+# MNTG in Qt 6 and Quickshell
 
-La revisión actual separa la barra en espacios, reloj y estado. Los botones seleccionados tienen papel marfil, tinta y marca de color. La composición y las decisiones visuales vigentes están en [Patrones y decisiones](REFERENCIAS.md).
+[Español](README.es.md)
 
-![Vista previa con datos simulados](../assets/screenshots/preview.png)
+The current revision separates the bar into workspaces, clock, and status.
+Selected buttons use ivory paper, ink, and an accent mark. Current visual
+composition and decisions are in [Patterns and decisions](REFERENCIAS.md).
 
-## Pruebas sin abrir ventanas en el escritorio
+![Preview with simulated data](../assets/screenshots/preview.png)
 
-Desde esta carpeta, `./preview.sh` ejecuta Qt Quick Test con salida offscreen (`tst_preview.qml`, `tst_surface.qml`, `tst_notices.qml`, `tst_tray.qml`, `tst_connectivity.qml` y `tst_displays.qml`) en un directorio temporal, sin dejar capturas en el árbol. Para regenerar las 71 capturas de la galería se usa `python3 tools/build_gallery.py` desde la raíz. `python3 -B test_shell.py` prueba el IPC de Quickshell, la carga de Live y la vista previa, y el cambio del indicador REC por archivo atómico. Usa un bus y rutas temporales. Los avisos de backends sin conexión son intencionales en esta segunda prueba. No usa las capas Wayland reales. Quickshell local fue compilado con Qt 6.12.0 y avisa de una posible incompatibilidad con el runtime 6.12.1.
+## Tests without opening windows on the desktop
 
-## Sesión
+From this folder, `./preview.sh` runs Qt Quick Test offscreen
+(`tst_preview.qml`, `tst_surface.qml`, `tst_notices.qml`, `tst_tray.qml`,
+`tst_connectivity.qml`, and `tst_displays.qml`) in a temporary directory,
+leaving no captures in the tree. To regenerate the gallery's 71 captures,
+run `python3 tools/build_gallery.py` from the repository root.
+`python3 -B test_shell.py` tests Quickshell IPC, Live loading, and the preview,
+plus REC indicator changes through an atomic file. It uses temporary paths and
+a temporary bus. Warnings from offline backends are intentional in this second
+test. It does not use real Wayland layers. Local Quickshell was built with Qt
+6.12.0 and warns about possible incompatibility with the 6.12.1 runtime.
 
-El [supervisor](../sesion/README.md) suministra las rutas y el entorno de la sesión MNTG. `shell.qml` se lanza desde la sesión supervisada. El servidor de notificaciones y las acciones de conectividad pertenecen a MNTG; los controles actúan sobre el hardware real cuando la sesión está habilitada.
+## Session
 
-- Super+A y el grupo de estado alternan Control. Super+N muestra las notificaciones. Escape vuelve al nivel previo cuando el panel tiene foco. IPC `desktop` ofrece control, alerts, close, current, ready y rec.
-- Barra fija de 32 px con reloj centrado, espacios, indicador REC, estado y candado. Los espacios 1 a 5 permanecen disponibles aunque estén vacíos. Se añaden los demás espacios numerados activos según el ancho disponible. El reloj abre Actividad. Los avisos tienen una lista temporal sin persistencia y modo no molestar.
-- Control permite activar radios, ajustar brillo y audio, silenciar salida y micrófono y consultar batería y perfil. Vigilia, bloqueo y grabación dependen de los servicios opcionales. El engranaje abre [Ajustes](#ajustes-de-mntg). Sesión reúne los cuatro iconos en columna. Cerrar sesión, reiniciar y apagar requieren una segunda pulsación.
-- La primera barra usa la salida predeterminada. Siguen pendientes las barras por monitor, escala mixta, foco de capas, prueba de dispositivos y recuperación de servicios. El fondo de ondas solo está en Preview.qml.
-- Las cinco fuentes de interfaz se incluyen en `assets/fonts` con sus licencias (Stack Sans e IBM Plex OFL; Phosphor MIT) y se cargan solo en el proceso de MNTG.
+The [supervisor](../sesion/README.md) provides paths and the MNTG session
+environment. `shell.qml` is launched from the supervised session. The
+notification server and connectivity actions belong to MNTG; controls act on
+real hardware when the session is enabled.
 
-## Capas y foco
+- Super+A and the status group toggle Control. Super+N shows notifications.
+  Escape goes back one level when the panel has focus. IPC `desktop` offers
+  control, session, alerts, close, current, ready, rec, and restartShell.
+- Fixed 32 px bar with centered clock, workspaces, REC indicator, status, and
+  lock. Workspaces 1 to 5 remain available even when empty. Other active
+  numbered workspaces are added when width permits. The clock opens Activity.
+  Notices use a temporary list with no persistence and a Do Not Disturb mode.
+- Control lets you toggle radios, adjust brightness and audio, mute output and
+  microphone, and check battery and profile. Keep-awake, lock, and recording
+  depend on optional services. The gear opens [Settings](#mntg-settings).
+  Session groups the four icons in a column; `Ctrl+Alt+Del` opens its panel
+  directly, and log out, restart, and shut down act on the first click.
+- The first bar uses the default output. Per-monitor bars, mixed scaling, layer
+  focus, device testing, and service recovery are still pending. The wave
+  background exists only in Preview.qml.
+- The five interface fonts are included in `assets/fonts` with their licenses
+  (Stack Sans and IBM Plex OFL; Phosphor MIT) and are loaded only in the MNTG
+  process.
 
-La barra y los IPC `desktop` y `drawers` comparten ScreenState. Las vistas disponibles son `control`, `clock` (Actividad), `alerts`, `toast` (aviso sin teclado), `overview`, `clipboard`, `emoji`, `appearance`, `gamebar` y `launcher`. La barra admite ocultarse, con prioridad para REC durante grabación. El resto de nombres reservados por drawers conservan estado para pruebas de exclusión, sin superficie ni contenido todavía.
+## Layers and focus
 
-Panels es común al laboratorio y a Preview. Escape cancela una confirmación, deselecciona el dispositivo, vuelve del detalle o cierra. La apertura recorre 8 px en 150 ms salvo movimiento reducido. El cierre libera el teclado inmediatamente. El bloqueo depende del estado publicado por energy.py. La detección de pantalla completa sigue el espacio normal o especial de la salida de la barra.
+The bar and the `desktop` and `drawers` IPC share ScreenState. Available views
+are `control`, `clock` (Activity), `alerts`, `toast` (notice without keyboard),
+`overview`, `clipboard`, `emoji`, `appearance`, `gamebar`, and `launcher`. The
+bar can hide, giving REC priority while recording. Other drawer-reserved names
+keep state for exclusion tests, with no surface or content yet.
 
-En TTY, abrir una aplicación con texto editable y comprobar que los huecos de la barra dejan pasar clics. Abrir Control, recorrerlo con Tab y Mayús+Tab, probar Escape por niveles y clic exterior. Verificar que vuelve la escritura a la aplicación y que un aviso breve no interrumpe el teclado. Repetir con pantalla completa, espacio especial y bloqueo. Confirmar que al regresar no reaparece ningún panel ni contraseña.
+Panels is shared by the lab and Preview. Escape cancels a confirmation,
+deselects the device, goes back from detail, or closes. Opening travels 8 px in
+150 ms unless reduced motion is enabled. Closing releases the keyboard
+immediately. Locking depends on state published by `energy.py`. Fullscreen
+detection follows the normal or special workspace of the bar's output.
+
+In TTY, open an application with editable text and verify that bar gaps pass
+clicks through. Open Control, traverse it with Tab and Shift+Tab, test Escape
+by levels and outside click. Verify that typing returns to the application and
+that a brief notice does not interrupt the keyboard. Repeat with fullscreen,
+special workspace, and lock. Confirm that no panel or password reappears when
+returning.
 
 ## Surface Engine
 
-`SurfaceWindow.qml` agrupa barra, panel principal, selector inferior y OSD en una sola superficie transparente por pantalla (`Variants` sobre `Quickshell.screens`). La ventana cubre la salida sin reservar espacio adicional. La máscara limita la entrada a la barra y los controles. Las esquinas libres del monitor quedan rectas. `SurfaceFrame.qml` mantiene el perímetro en 0 px. Solo dibuja curvas interiores de hasta 12 px con el material de la superficie contigua. El marco se oculta al desactivar la barra, bloquear la sesión o usar pantalla completa en esa salida. Se conserva durante el autoocultado. `SurfaceReserve.qml` es la capa mínima separada de 1 px con `exclusiveZone: 32` para conservar la reserva estable y sin entrada. `SurfaceSensor.qml` es la capa de disparo de 2 px cuando la barra está oculta.
+`SurfaceWindow.qml` groups the bar, main panel, bottom picker, and OSD into a
+single transparent surface per screen (`Variants` over `Quickshell.screens`).
+The window covers the output without reserving extra space. The mask limits
+input to the bar and controls. Free monitor corners remain square.
+`SurfaceFrame.qml` keeps a 0 px perimeter. It only draws inward curves up to
+12 px with the neighboring surface material. The frame hides when the bar is
+disabled, the session is locked, or fullscreen is active on that output. It is
+kept while the bar is auto-hidden. `SurfaceReserve.qml` is a separate 1 px
+minimum layer with `exclusiveZone: 32` to keep the stable reserve without
+input. `SurfaceSensor.qml` is the 2 px trigger layer when the bar is hidden.
 
-- **Registro y distribución** (`SurfaceEngine.qml`, `SurfaceLayout.js`): cada vista declara origen, tamaño deseado, mínimo, prioridad, progreso, entrada, reserva, foco y modelo. El solver calcula en coordenadas lógicas con anchos base 820/622/1120 (55/45)/620 y lateral 360–428. Si el lateral invade la zona central desplaza el grupo al área libre; si no cabe el mínimo suspende la vista anterior conservando su modelo. En solape vertical reduce primero la holgura desplazable hasta el mínimo protegido y solo entonces usa vistas alternas. Nunca deja dos vistas activas superpuestas.
-- **Contacto** (`SurfaceMath.js`): mide `g` vertical y `w` de solape con las islas de la barra; une con `w >= 32` y `g <= 6`, separa solo al superar `g > 14`. Al unir lleva ambos bordes a la misma coordenada física y calcula hombros interiores de radio máximo 12 px acotado a media arista adyacente. Anchos iguales no generan hombros y nunca une salidas distintas.
-- **Contorno y uniones**: franjas horizontales, unión de intervalos, perímetro por componente conexo y eliminación de aristas internas. `SurfaceSilhouette.qml` reutiliza las curvas de `SurfaceFrame.qml` en las uniones barra-panel, sin sombra desplazada; los controles internos no reciben curva. `SurfaceRegion.qml` aproxima la misma geometría con bandas interiores conservadoras desde píxeles físicos (48 bandas), excluyendo sombra, huecos y decoración.
-- **Movimiento y foco**: apertura 240 ms con desplazamiento desde el borde, cierre 167 ms empezando por el progreso actual, movimiento reducido directo a la geometría final y sin temporizadores por fotograma en reposo. El foco se guarda como identificador (`search`) y se restaura sobre la vista vigente, no como referencia a una vista destruida. Durante el cierre se conserva el panel visible con `pageOverride` en `Panels.qml`.
-- **Convivencia multipanel** (`SurfaceViews.js`, `ScreenState.qml`, `SurfaceSlot.qml`): el selector inferior (`clipboard`, `emoji`, `launcher`) y una vista superior acompañante (`control`, `alerts`, `clock`) pueden estar abiertos a la vez. `page` conserva la vista principal y `companion` la inferior; `closePage` cierra solo una capa y promueve la otra. Cada `SurfaceSlot` mantiene su modelo y su consulta aunque el motor suspenda temporalmente la geometría; el foco pertenece a la búsqueda cuando hay selector inferior, y el medidor de audio tiene un único dueño. El resto de vistas siguen siendo excluyentes. `drawers list`, `drawers closePage` y `drawers isOpen` reflejan el estado real.
-- **Contacto visible** (`SurfaceContacts.qml`). Un acento blanco con filete oscuro señala el tramo de unión de la barra y el panel o de dos paneles apilados. Se calcula sobre el solape efectivo sin añadir regiones de entrada. Control y Actividad conservan su altura al compartir espacio con un selector desplazable.
-- **OSD sin entrada** (`Osd.qml`): aparece en el borde izquierdo, centrado verticalmente, al cambiar volumen, brillo o silencio, o con `drawers toggle osd`; apila icono dinámico, barra vertical con llenado desde abajo y porcentaje y usa `—` si el dato falta. Se registra con `input: false`, nunca entra en la `Region` ni recibe teclado o clic, y el motor puede suspenderlo si no hay hueco.
+- **Registration and layout** (`SurfaceEngine.qml`, `SurfaceLayout.js`): each
+  view declares origin, desired size, minimum, priority, progress, input,
+  reserve, focus, and model. The solver computes in logical coordinates with
+  base widths 820/622/1120 (55/45)/620 and side width 360–428. If the side
+  panel invades the center area, it shifts the group to free space; if the
+  minimum does not fit, it suspends the previous view while keeping its model.
+  On vertical overlap it first reduces movable slack down to the protected
+  minimum and only then uses alternate views. It never leaves two active views
+  overlapping.
+- **Contact** (`SurfaceMath.js`): measures vertical gap `g` and overlap `w`
+  with bar islands; joins at `w >= 32` and `g <= 6`, separates only above
+  `g > 14`. When joining, it aligns both edges to the same physical coordinate
+  and computes inward shoulders with radius up to 12 px bounded by half the
+  adjacent edge. Equal widths generate no shoulders and different outputs
+  never join.
+- **Contour and joins**: horizontal bands, interval union, perimeter per
+  connected component, and removal of internal edges. `SurfaceSilhouette.qml`
+  reuses `SurfaceFrame.qml` curves on bar-panel joins, without displaced
+  shadows; internal controls get no curve. `SurfaceRegion.qml` approximates
+  the same geometry with conservative interior bands from physical pixels
+  (48 bands), excluding shadow, gaps, and decoration.
+- **Motion and focus**: 240 ms opening with travel from the edge, 167 ms
+  closing starting from current progress, reduced motion goes directly to
+  final geometry, and no per-frame timers at rest. Focus is stored as an
+  identifier (`search`) and restored on the current view, not as a reference
+  to a destroyed view. During closing, the panel remains visible with
+  `pageOverride` in `Panels.qml`.
+- **Multi-panel coexistence** (`SurfaceViews.js`, `ScreenState.qml`,
+  `SurfaceSlot.qml`): the bottom picker (`clipboard`, `emoji`, `launcher`) and
+  a top companion view (`control`, `alerts`, `clock`) can be open at once.
+  `page` keeps the main view and `companion` the bottom view; `closePage`
+  closes only one layer and promotes the other. Each `SurfaceSlot` keeps its
+  model and query even if the engine temporarily suspends geometry; focus
+  belongs to search when a bottom picker is open, and the audio meter has a
+  single owner. Other views remain exclusive. `drawers list`,
+  `drawers closePage`, and `drawers isOpen` reflect the real state.
+- **Visible contact** (`SurfaceContacts.qml`). A white accent with a dark
+  hairline marks the joined span between bar and panel or between two stacked
+  panels. It is computed over effective overlap without adding input regions.
+  Control and Activity keep their height when sharing space with a scrollable
+  picker.
+- **Interactive OSD** (`Osd.qml`): appears on the left edge, vertically
+  centered, on volume, brightness, or mute changes, when passing over the side
+  sensor, or with `drawers toggle osd`; it stacks a dynamic icon, vertical bar
+  filled from the bottom, and percentage, and uses `—` when data is missing.
+  Hover mode requires staying 220 ms on the sensor, shows volume and
+  brightness, and lets both be dragged without collapsing to one metric; it
+  hides on leave or after 1.3 s without activity. Single-metric automatic mode
+  also supports click and drag, pauses hiding while held, and closes after
+  1.2–1.8 s without interaction. The engine can suspend it when there is no
+  room.
 
-`Preview.qml` usa el mismo `SurfaceEngine` y `SurfaceSilhouette` para posicionar los paneles, de modo que las capturas muestran la unión barra-panel y los hombros del motor. `surface.png` añade una demostración con Control + Portapapeles y OSD en la misma superficie.
+`Preview.qml` uses the same `SurfaceEngine` and `SurfaceSilhouette` to position
+panels, so captures show bar-panel joins and engine shoulders. `surface.png`
+adds a demonstration with Control + Clipboard and the OSD on the same surface.
 
-`./preview.sh` ejecuta ahora `tst_preview.qml` y `tst_surface.qml`. El motor cubre en pruebas `g = 5/6/10/14/15`, `w = 31/32`, anchos invertidos, monitor retirado durante apertura, escalas 1/1.25/1.5/2, huecos con cero clics, sombra excluida, dos paneles con reparto vertical, texto privado limpio, reserva con barra oculta, multipanel con suspensión y foco de búsqueda, OSD sin entrada y sensores declarados de 2 px. **Pendiente en TTY/Wayland:** validar la carga real de `SurfaceWindow`/`SurfaceReserve`/`SurfaceSensor`, el paso de clics por la máscara, el foco exterior, la costura, la convivencia multipanel en pantalla real y el consumo. **Recordatorio:** la UI sigue teniendo una sola instancia visual principal por pantalla; el motor resuelve varias y conserva modelos suspendidos, pero el cableado actual cubre principal + selector inferior + OSD. El backend offscreen no carga `PanelWindow`.
+`./preview.sh` now runs `tst_preview.qml` and `tst_surface.qml`. Tests cover
+`g = 5/6/10/14/15`, `w = 31/32`, inverted widths, a monitor removed during
+opening, scales 1/1.25/1.5/2, gaps with zero clicks, excluded shadows, two
+panels with vertical split, clean private text, reserve with hidden bar,
+multi-panel suspension and search focus, inputless OSD, and declared 2 px
+sensors. **Pending in TTY/Wayland:** validate real loading of
+`SurfaceWindow`/`SurfaceReserve`/`SurfaceSensor`, click pass-through on the
+mask, outside focus, seam, multi-panel coexistence on a real screen, and
+consumption. **Reminder:** the UI still has one main visual instance per
+screen; the engine solves several and preserves suspended models, but current
+wiring covers main + bottom picker + OSD. The offscreen backend does not load
+`PanelWindow`.
 
-### Validación en TTY · Surface Engine
+### TTY validation · Surface Engine
 
-En la sesión aislada, con `MNTG_SHELL` apuntando a la instancia de laboratorio:
+In the isolated session, with `MNTG_SHELL` pointing to the lab instance:
 
 ```bash
 qs ipc -p "$MNTG_SHELL" call drawers toggle clipboard
@@ -53,146 +161,338 @@ qs ipc -p "$MNTG_SHELL" call drawers list
 qs ipc -p "$MNTG_SHELL" call drawers closePage control
 qs ipc -p "$MNTG_SHELL" call drawers closePage clipboard
 qs ipc -p "$MNTG_SHELL" call drawers toggle osd
-qs ipc -p "$MNTG_SHELL" call drawers toggle bar   # ocultar y probar el sensor de 2 px
+qs ipc -p "$MNTG_SHELL" call drawers toggle bar   # hide and test the 2 px sensor
 ```
 
-Comprobar: (1) Control y el selector inferior conviven si caben; en pantalla baja la vista superior puede suspenderse, pero la consulta del selector se conserva. (2) Escribir en el selector, pulsar o interactuar en Control y verificar que la consulta y el foco de búsqueda siguen; Escape cierra una sola capa. (3) La costura barra-panel no muestra doble sombra ni línea y los clics en huecos atraviesan. (4) El OSD se ve sobre el escritorio y sobre pantalla completa, no intercepta clic ni teclado y muestra `—` sin dato. (5) Ocultar la barra deja solo una franja sensible de 2 px arriba; un clic ahí la revela. (6) Repetir con escalas 1/1.25/1.5/2, monitor desconectado durante apertura, fullscreen, bloqueo y `--reduced-motion`; abrir/cerrar 30 veces y comparar memoria/CPU en reposo.
+Check: (1) Control and the bottom picker coexist when they fit; on a short
+screen the top view can be suspended, but the picker query is preserved.
+(2) Type in the picker, click or interact in Control, and verify that the
+query and search focus remain; Escape closes only one layer. (3) The
+bar-panel seam shows no double shadow or line and clicks in gaps pass through.
+(4) The OSD is visible over the desktop and over fullscreen, does not
+intercept clicks or keyboard, and shows `—` without data. (5) Hiding the bar
+leaves only a 2 px sensitive strip at the top; a click there reveals it.
+(6) Repeat with scales 1/1.25/1.5/2, monitor disconnected during opening,
+fullscreen, lock, and `--reduced-motion`; open/close 30 times and compare idle
+memory/CPU.
 
-## Atmósfera y relieve
+## Atmosphere and relief
 
-La revisión visual aplica los principios de relieve, atmósfera y foco a la identidad papel/tinta de MNTG:
+The visual revision applies relief, atmosphere, and focus principles to MNTG's
+paper/ink identity:
 
-- **Tokens** en `Ink.qml`: `paperLift` 3 / `paperLiftSmall` 2, `paperCantoWidth` 2, `focusRingWidth` 2 + `focusRingOffset` 2, `selectionBarWidth` 2, `rowDividerWidth` 1.5, radios 0/3/6/999, sombras duras `shadowInk`/`shadowInk2`, `accentHalo`, `rowDivider`, `hover` y duraciones por propósito 90/120/167/200/300 ms. `textureIntensity` admite `subtle` (0.18), `normal` (0.34) y `vivid` (0.52).
-- **`Atmosphere.qml`**: lavado lineal + glows radiales amplios + canto inferior de 2 px; admite `seigaiha`, `grain` o `none`. Se pinta una vez por tamaño en Canvas, sin temporizadores por fotograma. `InkSurface` usa `none` por defecto: la trama Seigaiha queda como fondo sutil solo en Ajustes, Lanzador, Portapapeles y Emoji; la barra, Control, Actividad, Vista general, tarjetas y el resto de superficies usan fondo liso con relieve/glows. `Paper.qml` conserva su grano propio.
-- **`InkSurface.qml`**: `Rectangle` con atmósfera detrás del contenido; lo usan Panels, Control, Actividad, Portapapeles/Emoji, Vista general, Apariencia, Gamebar/OSD, PinEditor, barra, Ajustes y Lanzador (Seigaiha sutil solo en Ajustes, Lanzador, Portapapeles y Emoji).
-- **`FadeHairline.qml`**: filete horizontal degradado transparente → halo → centro → halo → transparente; se usa bajo la cabecera de Ajustes.
-- **`Paper.qml` y `Tap.qml`**: papel con lavado cálido, grano y canto; botones con sombra dura de 3 px (2 px compactos), segunda capa en botones estándar, anillo de foco exterior 2+2 y marca de selección de 2 px. La barra de navegación y el lanzador usan la marca lateral de 2 px.
-- MNTG conserva sus modos de apariencia Tinta, Grabado, Fijo, Vívido y Monocromo y sus tokens.
+- **Tokens** in `Ink.qml`: `paperLift` 3 / `paperLiftSmall` 2,
+  `paperCantoWidth` 2, `focusRingWidth` 2 + `focusRingOffset` 2,
+  `selectionBarWidth` 2, `rowDividerWidth` 1.5, radii 0/3/6/999, hard shadows
+  `shadowInk`/`shadowInk2`, `accentHalo`, `rowDivider`, `hover`, and
+  purpose-based durations 90/120/167/200/300 ms. `textureIntensity` supports
+  `subtle` (0.18), `normal` (0.34), and `vivid` (0.52).
+- **`Atmosphere.qml`**: linear wash + broad radial glows + 2 px bottom rim;
+  supports `seigaiha`, `grain`, or `none`. Painted once per size on Canvas,
+  with no per-frame timers. `InkSurface` uses `none` by default: Seigaiha
+  texture remains as a subtle background only in Settings, Launcher, Clipboard,
+  and Emoji; the bar, Control, Activity, Overview, cards, and other surfaces
+  use a flat background with relief/glows. `Paper.qml` keeps its own grain.
+- **`InkSurface.qml`**: `Rectangle` with atmosphere behind content; used by
+  Panels, Control, Activity, Clipboard/Emoji, Overview, Appearance,
+  Gamebar/OSD, PinEditor, bar, Settings, and Launcher (subtle Seigaiha only in
+  Settings, Launcher, Clipboard, and Emoji).
+- **`FadeHairline.qml`**: horizontal gradient hairline transparent → halo →
+  center → halo → transparent; used below the Settings header.
+- **`Paper.qml` and `Tap.qml`**: paper with warm wash, grain, and edge; buttons
+  with 3 px hard shadow (2 px compact), second layer on standard buttons, 2+2
+  outer focus ring, and 2 px selection mark. Navigation bar and launcher use
+  the 2 px side mark.
+- MNTG keeps its Ink, Engraving, Fixed, Vivid, and Monochrome appearance modes
+  and their tokens.
 
-`./preview.sh`, `test_launcher_ui.py` y `test_settings_ui.py` ejecutan las pruebas offscreen; la galería se regenera con `tools/build_gallery.py`. **Pendiente en TTY/Wayland:** validar atmósfera, relieve, contraste de texto y rendimiento real.
+`./preview.sh`, `test_launcher_ui.py`, and `test_settings_ui.py` run offscreen
+tests; the gallery is regenerated with `tools/build_gallery.py`. **Pending in
+TTY/Wayland:** validate atmosphere, relief, text contrast, and real performance.
 
-## Vista general
+## Overview
 
-![Simulación de la cuadrícula con dos salidas y cuatro espacios especiales](../assets/screenshots/overview.png)
+![Overview grid simulation with two outputs and four special workspaces](../assets/screenshots/overview.png)
 
-Vista general abre directamente la cuadrícula sin cabecera. Tab cambia al siguiente monitor. La pestaña [Rendimiento](../assets/screenshots/activity-performance.png) se abre desde el reloj, en Actividad. Muestra carga, capacidad, tráfico por interfaz, batería y temperatura máxima. Al salir de la pestaña se descarga el monitor. Ajustes conserva los procesos y sensores detallados.
+Overview opens directly to the grid without a header. Tab switches to the next
+monitor. The [Performance](../assets/screenshots/activity-performance.png) tab
+opens from the clock, in Activity. It shows load, capacity, per-interface
+traffic, battery, and maximum temperature. Leaving the tab unloads the
+monitor. Settings keeps detailed processes and sensors.
 
-Super+Tab, el toque superior del touchpad y el botón + alternan la vista. El IPC es `qs ipc -p "$MNTG_SHELL" call overview toggle`. Se usa el mismo proceso de Quickshell. Funciona sobre el monitor enfocado. Cambiar de monitor activa su espacio actual.
+Super+Tab, the top touchpad tap, and the + button toggle the view. IPC is
+`qs ipc -p "$MNTG_SHELL" call overview toggle`. It uses the same Quickshell
+process. It works on the focused monitor. Switching monitors activates its
+current workspace.
 
-- Los números 1 a 0 eligen el espacio de la decena actual. Flechas, HJKL y rueda navegan. Las filas vacías se ocultan salvo la fila activa. Enter y Escape cierran. La navegación cambia el espacio real.
-- Clic sobre una ventana para enfocarla, central para solicitar cierre. Arrastrar entre espacios normales y especiales existentes. El movimiento comprueba identidad, dirección, monitor, espacio de origen y destino. Mayús + número mueve la ventana activa, además de los atajos Lua del escritorio.
-- Las ventanas se obtienen de Hyprland. Las miniaturas usan ScreencopyView estático con el objeto Wayland de cada ventana. Se priorizan hasta 20 capturas visibles por historial de foco. El límite es de cantidad, no de bytes de GPU. Si el compositor no entrega una imagen se conserva la geometría con icono o inicial. Al cerrar o bloquear se descarga la vista. La simulación dibuja ejemplos locales sin capturar el escritorio.
+- Numbers 1 to 0 select the workspace in the current block of ten. Arrows,
+  HJKL, and wheel navigate. Empty rows are hidden except the active row. Enter
+  and Escape close. Navigation changes the real workspace.
+- Click a window to focus it, middle-click to request close. Drag between
+  existing normal and special workspaces. Movement checks identity, direction,
+  monitor, source workspace, and destination. Shift + number moves the active
+  window, in addition to desktop Lua shortcuts.
+- Windows come from Hyprland. Thumbnails use static ScreencopyView with each
+  window's Wayland object. Up to 20 visible captures are prioritized by focus
+  history. The limit is count, not GPU bytes. If the compositor does not
+  deliver an image, geometry with an icon or initial is kept. Closing or
+  locking unloads the view. The simulation draws local examples without
+  capturing the desktop.
 
-### Validación en TTY
+### TTY validation
 
-En el laboratorio, comprobar el toque superior ASCP1200, el cambio 10 → 11 → 20 y el cierre exterior. Probar una ventana desechable para el clic central. Comprobar la geometría con escalas distintas, una salida inactiva y un especial. Soltar sobre un especial y repetir retirando la ventana o desconectando la salida durante el gesto. Verificar bloqueo, fullscreen y retorno de foco. Medir memoria al abrir y cerrar 30 veces y comprobar que no se siguen capturando imágenes en reposo.
+In the lab, verify the ASCP1200 top tap, 10 → 11 → 20 switching, and outside
+close. Test a disposable window for middle-click. Check geometry at different
+scales, an inactive output, and a special workspace. Drop onto a special
+workspace and repeat while removing the window or disconnecting the output
+during the gesture. Verify lock, fullscreen, and focus return. Measure memory
+after opening and closing 30 times and confirm that images are no longer
+captured at rest.
 
-## Portapapeles y emojis
+## Clipboard and emojis
 
-Ambos selectores aparecen centrados en el borde inferior. Ver vista previa y Ocultar vista previa alternan el detalle lateral sin perder la selección. El portapapeles empieza con el detalle abierto y los emojis con la cuadrícula completa. Cada panel recuerda su elección hasta reiniciar Quickshell.
+Both pickers appear centered on the bottom edge. Show preview and Hide preview
+toggle the side detail without losing selection. Clipboard starts with detail
+open and emojis with the full grid. Each panel remembers its choice until
+Quickshell restarts.
 
-**Super+V** abre el historial y **Super+.** abre emojis y símbolos. Super+Espacio conserva el cambio de teclado. Con el laboratorio iniciado, los destinos IPC son `drawers toggle clipboard` y `drawers toggle emoji`. El selector inferior puede convivir con Control, Actividad o Avisos como panel superior; se descarga al cerrar, bloquear o pasar a pantalla completa.
+**Super+V** opens history and **Super+.** opens emojis and symbols. Super+Space
+keeps keyboard layout switching. With the lab running, IPC targets are
+`drawers toggle clipboard` and `drawers toggle emoji`. The bottom picker can
+coexist with Control, Activity, or Notices as a top panel; it unloads on close,
+lock, or fullscreen.
 
-![Historial simulado](../assets/screenshots/clipboard.png)
+![Simulated history](../assets/screenshots/clipboard.png)
 
-![Emojis simulados](../assets/screenshots/emoji.png)
+![Simulated emojis](../assets/screenshots/emoji.png)
 
-Escribir filtra con coincidencias difusas. Ctrl+Izquierda y Ctrl+Derecha recorren secciones. Las flechas cambian la selección. Enter, doble clic o Copiar colocan la entrada en la selección de Wayland. El pegado queda a cargo de la aplicación. Escape cancela una confirmación, limpia el filtro o cierra la vista. En emojis, Cargar más amplía el límite en lotes de 300. Se conservan hasta 24 recientes.
+Typing filters with fuzzy matches. Ctrl+Left and Ctrl+Right move across
+sections. Arrows change selection. Enter, double click, or Copy places the
+entry in the Wayland selection. Pasting is handled by the application. Escape
+cancels a confirmation, clears the filter, or closes the view. In emojis, Load
+more expands the limit in batches of 300. Up to 24 recents are kept.
 
-En el historial, Abrir requiere una acción explícita sobre un enlace HTTP(S) o una ruta local admitida. La vista de texto llega a 4000 caracteres. Las imágenes de hasta 4 MiB se entregan como datos embebidos sin crear miniaturas en disco. Eliminar y Vaciar historial requieren confirmación separada. Vaciar afecta también a entradas fuera del filtro. Pausar evita guardar nuevas entradas y conserva el historial existente. El máximo de filas limita lo mostrado, no la captura. Ver [almacenamiento y dependencias](../sesion/README.md#historial-y-catálogo-privados).
+In history, Open requires an explicit action on an HTTP(S) link or a supported
+local path. The text view reaches 4000 characters. Images up to 4 MiB are
+delivered as embedded data without creating disk thumbnails. Delete and Clear
+history require separate confirmation. Clear also affects entries outside the
+filter. Pause prevents saving new entries and keeps existing history. The
+maximum row limit applies to what is shown, not capture. See
+[storage and dependencies](../sesion/README.md#history-catalog-and-external-applications).
 
-### Comprobación pendiente en Wayland
+### Pending check in Wayland
 
-En TTY con el laboratorio aislado, verificar ambos atajos y la devolución de foco. Copiar y pegar texto, una imagen y un emoji compuesto entre dos aplicaciones de prueba. Usar una URL de prueba y una ruta temporal para Abrir. Confirmar que la pausa evita guardar nuevas entradas. Probar Escape en ambos diálogos, borrado de una entrada, vaciado de la base temporal y bloqueo con el panel visible. Medir latencia de tecla a dibujo y revisar glifos y escalas reales.
+In TTY with the isolated lab, verify both shortcuts and focus return. Copy and
+paste text, an image, and a composed emoji between two test applications. Use
+a test URL and temporary path for Open. Confirm that pause prevents saving new
+entries. Test Escape in both dialogs, deleting one entry, clearing the
+temporary database, and locking with the panel visible. Measure key-to-draw
+latency and check real glyphs and scales.
 
-## Apariencia y fondos
+## Appearance and wallpapers
 
-![Selector con paisajes simulados](../assets/screenshots/appearance.png)
+![Selector with simulated landscapes](../assets/screenshots/appearance.png)
 
-La paleta del selector se calcula sobre una miniatura de hasta 320 px. La imagen aplicada mantiene su resolución original. El catálogo carga las imágenes visibles a demanda y el lanzador conserva hasta 24 previsualizaciones durante la consulta.
+The selector palette is computed from a thumbnail up to 320 px. The applied
+image keeps its original resolution. The catalog loads visible images on
+demand and the launcher keeps up to 24 previews during the query.
 
-Desde Control → Ajustes → Apariencia o mediante `qs ipc -p "$MNTG_SHELL" call drawers toggle appearance` en el laboratorio. Se usa la carpeta de imágenes del usuario que inicia el supervisor, por defecto `~/Imágenes/Wallpapers`. Puede indicarse otra con `MNTG_WALLPAPERS`. Se admiten imágenes estáticas locales en subcarpetas sin enlaces simbólicos. El catálogo escribe miniaturas en `$XDG_CACHE_HOME/mntg/wallpapers`. Navegar y cambiar la paleta no escribe el fondo ni la configuración.
+From Control → Settings → Appearance or via
+`qs ipc -p "$MNTG_SHELL" call drawers toggle appearance` in the lab. It uses
+the wallpaper folder of the user starting the supervisor, by default
+`~/Imágenes/Wallpapers`. Another folder can be set with `MNTG_WALLPAPERS`.
+Static local images in subfolders without symlinks are supported. The catalog
+writes thumbnails to `$XDG_CACHE_HOME/mntg/wallpapers`. Navigating and changing
+the palette does not write the wallpaper or configuration.
 
-- Filtra por nombre y recorre el carrusel con flechas, Inicio y Fin. Espacio con el campo vacío o clic sobre la muestra amplía la imagen. Escape regresa de la ampliación o descarta el borrador.
-- Elige Tinta, Grabado, Fijo, Vívido o Monocromo. Fijo conserva el esquema al recorrer otras imágenes. Pulsa una muestra de color para editar su valor hexadecimal. La flecha circular restablece ese rol y Restablecer quita los ajustes manuales.
-- Enter o Usar fondo confirma la imagen y la paleta para todas las pantallas, con encuadre de cobertura. El shell solo actualiza el fondo y los colores tras recibir confirmación. Deshacer alterna con la revisión previa. Los originales deben permanecer disponibles y sin modificaciones. El primer Deshacer vuelve al estado inicial sin fondo personalizado.
-- Se comprueba el contraste entre texto y fondo de la paleta (4,5:1) y entre foco y superficie (3:1). Un cambio simultáneo de revisión o contenido cancela la operación. Los archivos privados se restauran si falla la publicación o la recarga. El laboratorio usa rutas XDG efímeras. No se cambia la apariencia de otras aplicaciones.
+- Filter by name and move through the carousel with arrows, Home, and End.
+  Space with an empty field or clicking the sample zooms the image. Escape
+  returns from zoom or discards the draft.
+- Choose Ink, Engraving, Fixed, Vivid, or Monochrome. Fixed preserves the scheme
+  while moving through other images. Click a color sample to edit its hex
+  value. The circular arrow resets that role and Reset removes manual
+  adjustments.
+- Enter or Use wallpaper confirms the image and palette for all screens, with
+  cover framing. The shell only updates wallpaper and colors after
+  confirmation. Undo toggles to the previous revision. Originals must remain
+  available and unmodified. The first Undo returns to the initial state without
+  a custom wallpaper.
+- Contrast between palette text and background (4.5:1) and between focus and
+  surface (3:1) is checked. A simultaneous revision or content change cancels
+  the operation. Private files are restored if publication or reload fails.
+  The lab uses ephemeral XDG paths. Other applications' appearance is not
+  changed.
 
-### Verificación gráfica pendiente
+### Pending graphical verification
 
-En TTY, validar en Hyprland la capa de fondo sin entrada, el encuadre a distintas escalas, los bordes, la barra de grupo, la sombra y la devolución de foco. Comparar la paleta antes y después de Deshacer. Revisar entrada desde abajo y alternancia de detalle en ambos selectores. Medir memoria y CPU antes de plantear vídeo.
+In TTY, validate in Hyprland the inputless background layer, framing at
+different scales, borders, group bar, shadow, and focus return. Compare the
+palette before and after Undo. Check entry from the bottom and detail toggling
+in both pickers. Measure memory and CPU before considering video.
 
 ## Gamebar
 
-[Vista simulada](../assets/screenshots/gamebar.png). Control incluye un acceso a Gamebar. Super+G abre o cierra la Gamebar en el monitor activo. Escape la cierra. El panel admite pantalla completa y se descarta al bloquear. Super+Alt+G conserva el salto al espacio 10.
+[Simulated view](../assets/screenshots/gamebar.png). Control includes a Gamebar
+shortcut. Super+G opens or closes Gamebar on the active monitor. Escape closes
+it. The panel supports fullscreen and is dismissed on lock. Super+Alt+G keeps
+the jump to workspace 10.
 
-- **Modo juego** guarda animaciones, desenfoque y sombras de esa instancia de Hyprland. Una segunda pulsación restaura esos valores. Abrir o cerrar la Gamebar conserva el modo.
-- **Capturar** cierra el panel antes de copiar la pantalla activa al portapapeles. **Grabar** usa el servicio opcional de grabación con REC.
-- El campo vacío edita el límite general. Escribe un ID y elige un límite para guardar una excepción. La cruz junto al campo vuelve al perfil general y conserva la excepción. Libre quita el límite. El valor se aplica al siguiente [inicio instrumentado](../sesion/README.md#juegos-en-el-laboratorio).
-- MangoHud muestra los FPS dentro del juego y escribe logs privados en `$XDG_RUNTIME_DIR/mntg/mangohud` cuando se lanza con `gamebar.py run`. La Gamebar lee telemetría real (CSV de MangoHud o JSON en runtime con expiración de 5 s) para mostrar FPS actuales, frametime, promedio, 1 % bajo y mini gráfica; sin datos recientes vuelve a «—» sin estimar. Validar en Wayland el foco, la captura sin panel, REC y el contador con un título real.
+- **Game mode** saves animations, blur, and shadows of that Hyprland instance.
+  A second press restores those values. Opening or closing Gamebar preserves
+  the mode.
+- **Capture** closes the panel before copying the active screen to the
+  clipboard. **Record** uses the optional recording service with REC.
+- The empty field edits the general limit. Type an ID and choose a limit to
+  save an exception. The cross next to the field returns to the general profile
+  and keeps the exception. Free removes the limit. The value applies on the
+  next [instrumented start](../sesion/README.md).
+- MangoHud shows FPS inside the game and writes private logs in
+  `$XDG_RUNTIME_DIR/mntg/mangohud` when launched with `gamebar.py run`. Gamebar
+  reads real telemetry (MangoHud CSV or runtime JSON with 5 s expiry) to show
+  current FPS, frametime, average, 1% low, and mini chart; without recent data
+  it returns to "—" without estimating. Validate focus, capture without panel,
+  REC, and the counter with a real title in Wayland.
 
-## Escritorio y ventanas
+## Desktop and windows
 
-El clic secundario en una zona libre del fondo abre el [menú del monitor](../assets/screenshots/desktop-menu.png). La ventana se coloca en coordenadas locales de la salida. Admite flechas, Inicio, Fin, Enter, Escape y cierre al perder el foco. Terminal y Thunar usan el escritorio XDG o el directorio personal del laboratorio. El fondo aleatorio se previsualiza antes de aplicar. Los fondos siguen siendo comunes a las salidas. Pantallas abre la página de consulta.
+Right-click on a free background area opens the
+[monitor menu](../assets/screenshots/desktop-menu.png). The window is placed in
+the output's local coordinates. It supports arrows, Home, End, Enter, Escape,
+and closes when focus is lost. Terminal and Thunar use the XDG desktop or the
+lab's home directory. Random wallpaper is previewed before applying.
+Wallpapers remain shared across outputs. Displays opens the query page.
 
-[Ventanas y reglas](../assets/screenshots/desktop-windows.png) permite previsualizar borde y esquinas, activar sombra y desenfoque y elegir qué grupos de ventanas nuevas van a sus espacios especiales. Restaurar prepara los valores iniciales. Aplicar guarda y recarga Hyprland. Si la recarga falla, se recupera la configuración previa.
+[Windows and rules](../assets/screenshots/desktop-windows.png) lets you preview
+border and corners, enable shadow and blur, and choose which groups of new
+windows go to their special workspaces. Restore prepares the initial values.
+Apply saves and reloads Hyprland. If reload fails, the previous configuration
+is recovered.
 
-En TTY, comprobar los cuatro extremos del fondo y un hueco entre mosaicos, con salida secundaria a la izquierda y escala mixta. Verificar clic secundario en aplicaciones, cierre exterior, bloqueo, pantalla completa, cambio de monitor, restauración de ventanas y apertura de Thunar.
+In TTY, check the four background edges and a gap between tiles, with a
+secondary output on the left and mixed scaling. Verify right-click in
+applications, outside close, lock, fullscreen, monitor switching, window
+restoration, and opening Thunar.
 
-## Actividad y audio
+## Activity and audio
 
-La pestaña [Clima](../assets/screenshots/weather.png) consulta la localidad elegida. Buscar envía el nombre y seleccionar un resultado activa la consulta por coordenadas. Desactivar conserva la localidad para volver a activarla. La vista usa las próximas 24 horas desde la hora de la lectura y siete días de máximas y mínimas. El puntero y las flechas recorren la gráfica. Las horas son locales al destino. El panel avisa si usa datos antiguos. No hay un servicio residente.
+The [Weather](../assets/screenshots/weather.png) tab queries the chosen
+location. Search sends the name and selecting a result activates the query by
+coordinates. Disabling keeps the location so it can be re-enabled. The view
+uses the next 24 hours from the reading time and seven days of highs and lows.
+The pointer and arrows traverse the chart. Hours are local to the destination.
+The panel warns when using old data. There is no resident service.
 
-Pronóstico de [Open-Meteo](https://open-meteo.com/) y localidades de [GeoNames](https://www.geonames.org/), con valores redondeados y gráficas derivadas bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Consultar los [términos de la API](https://open-meteo.com/en/terms) antes de distribuir.
+Forecast from [Open-Meteo](https://open-meteo.com/) and places from
+[GeoNames](https://www.geonames.org/), with rounded values and derived charts
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Check the
+[API terms](https://open-meteo.com/en/terms) before distributing.
 
-El reloj abre Música cuando hay reproductor y [Calendario](../assets/screenshots/calendar.png) en caso contrario. El calendario funciona sin red ni agenda. Las flechas avanzan por día o semana, Inicio y Fin van al lunes y domingo, Re Pág y Av Pág cambian el mes y Mayús con esas teclas cambia el año. Hoy vuelve a la fecha local. El cambio de día conserva una selección diferente de hoy.
+The clock opens Music when a player exists and
+[Calendar](../assets/screenshots/calendar.png) otherwise. Calendar works without
+network or an agenda. Arrows move by day or week, Home and End go to Monday
+and Sunday, Page Up and Page Down change month, and Shift with those keys
+changes year. Today returns to the local date. Changing day keeps a selection
+different from today.
 
-El reloj abre [Actividad](../assets/screenshots/activity.png). El transporte sigue visible en [Letras](../assets/screenshots/lyrics.png) y [Ecualizador](../assets/screenshots/equalizer.png). Con MPRIS compatible se puede desplazar la reproducción desde la pista o una línea sincronizada. El medidor indica picos de la salida y puede incluir otras aplicaciones.
+The clock opens [Activity](../assets/screenshots/activity.png). Transport
+remains visible in [Lyrics](../assets/screenshots/lyrics.png) and
+[Equalizer](../assets/screenshots/equalizer.png). With compatible MPRIS,
+playback can be scrubbed from the track or a synchronized line. The meter shows
+output peaks and can include other applications.
 
-El [mezclador](../assets/screenshots/mixer.png) permite cambiar dispositivos, balance, mono, volumen y destino por flujo. Para retirar el filtro, desactiva mono y aplica las bandas planas. Si cambia la salida mientras editas, comprueba el destino antes de volver a aplicar. Queda pendiente validar rutas y sonido con hardware.
+The [mixer](../assets/screenshots/mixer.png) lets you change devices, balance,
+mono, volume, and per-stream destination. To remove the filter, disable mono
+and apply flat bands. If the output changes while editing, verify the
+destination before applying again. Validating routes and sound with hardware is
+still pending.
 
-Los títulos principales y los nombres de los controles rápidos usan Stack Sans Notch. La fuente monoespaciada preferida es JetBrainsMono Nerd Font Mono. Si no está disponible se usa IBM Plex Mono.
+Main titles and quick control names use Stack Sans Notch. Preferred monospace
+font is JetBrainsMono Nerd Font Mono. If unavailable, IBM Plex Mono is used.
 
-## Lanzador 06
+## Launcher 06
 
-[Vista simulada](../assets/screenshots/launcher.png) · [Organización de fijados](../assets/screenshots/pins.png) · [Carrusel](../assets/screenshots/launcher-walls.png)
+[Simulated view](../assets/screenshots/launcher.png) ·
+[Pinned organization](../assets/screenshots/pins.png) ·
+[Carousel](../assets/screenshots/launcher-walls.png)
 
-Al soltar Super izquierdo, Hyprland envía `drawers toggle launcher`. El selector inferior de tipo `apps` usa SurfaceWindow y puede convivir con Control. Escribe para buscar por nombre, alias, palabra clave o categoría. Ctrl+Tab alterna Recientes y A–Z. Flechas y Enter seleccionan y abren. Escape retrocede por niveles.
+Releasing left Super makes Hyprland send `drawers toggle launcher`. The bottom
+`apps` picker uses SurfaceWindow and can coexist with Control. Type to search
+by name, alias, keyword, or category. Ctrl+Tab toggles Recents and A–Z. Arrows
+and Enter select and open. Escape goes back by levels.
 
-- Clic secundario o Mayús+F10 muestra apertura, espacios numerados y especiales, seguimiento, acciones del escritorio, fijados, ubicaciones y recientes. Mostrar ubicación abre la carpeta en Thunar, con xdg-open como alternativa. La ruta también se puede copiar. El ejecutable ambiguo muestra el motivo.
-- El lápiz edita un borrador de fijados con carpetas de un nivel, arrastre, teclado y deshacer. El engranaje cambia pestaña inicial, historial y filas. Las preferencias y hasta 30 ID recientes viven en XDG privado. El laboratorio temporal descarta estos datos al salir.
-- Escribe `>` para ver los comandos en inglés. Las acciones se resuelven en el lanzador. Puedes agregar texto para filtrar y pulsar Esc para volver.
-- [`> wallpaper`](../assets/screenshots/launcher-walls.png) o `> wall` muestra una fila horizontal de fondos. [`> theme`](../assets/screenshots/launcher-theme.png) muestra las cinco variantes del fondo aplicado. Si aún no hay fondo, Enter abre la galería. Usa ← y →, rueda o clic para previsualizar. Solo Enter guarda. Esc o cerrar cancela la vista previa.
-- [`> power`](../assets/screenshots/launcher-power.png) muestra los perfiles de energía en una fila. Usa ← y → y confirma con Enter. El sistema recibe una solicitud mediante Power Profiles Daemon. El lanzador comprueba el resultado en el Vivobook y señala componentes sin confirmar. La política de energía se consulta en `sesion/adapters/power_status.py`. [`> audio`](../assets/screenshots/launcher-audio.png) muestra el volumen y el silencio de cada salida y micrófono. Elige con ↑ y ↓ y pulsa Enter para activar el perfil o cambiar el dispositivo predeterminado.
-- [`> monitors`](../assets/screenshots/launcher-monitors.png) consulta las pantallas activas, resolución, frecuencia, escala y posición. Enter actualiza los datos.
-- El catálogo se lee al abrir. Quedan pendientes la actualización en caliente mientras permanece abierto, la detección fiable de instancias únicas y comprobar la apertura en Wayland con Steam, Flatpak, terminal, escalas y combinaciones de Super. No se mueven ventanas según su título.
+- Right-click, Shift+F10, or the keyboard Menu key shows open, numbered and
+  special workspaces, follow, desktop actions, pins, locations, and recents.
+  Show location opens the folder in Thunar, with xdg-open as fallback. The
+  path can also be copied. Ambiguous executables show the reason.
+- The pencil edits a pin draft with single-level folders, drag, keyboard, and
+  undo. The gear changes initial tab, history, and rows. Preferences and up to
+  30 recent IDs live in private XDG. The temporary lab discards this data on
+  exit.
+- Type `>` to see commands in English. Actions resolve inside the launcher. Add
+  text to filter and press Esc to go back.
+- [`> wallpaper`](../assets/screenshots/launcher-walls.png) or `> wall` shows a
+  horizontal row of wallpapers. [`> theme`](../assets/screenshots/launcher-theme.png)
+  shows the five variants of the applied wallpaper. If there is no wallpaper
+  yet, Enter opens the gallery. Use ← and →, wheel, or click to preview. Only
+  Enter saves. Esc or close cancels the preview.
+- [`> power`](../assets/screenshots/launcher-power.png) shows power profiles in
+  a row. Use ← and → and confirm with Enter. The system receives a request via
+  Power Profiles Daemon. The launcher checks the result on the Vivobook and
+  flags unconfirmed components. Power policy is queried in
+  `sesion/adapters/power_status.py`.
+  [`> audio`](../assets/screenshots/launcher-audio.png) shows volume and mute
+  for each output and microphone. Choose with ↑ and ↓ and press Enter to
+  activate the profile or change the default device.
+- [`> monitors`](../assets/screenshots/launcher-monitors.png) queries active
+  displays, resolution, refresh rate, scale, and position. Enter refreshes
+  data.
+- The catalog is read on open. Hot updates while open, reliable single-instance
+  detection, and checking launch in Wayland with Steam, Flatpak, terminal,
+  scales, and Super combinations are still pending. Windows are not moved by
+  title.
 
-Desde quickshell, `python3 -B test_launcher_ui.py` ejecuta el lanzador y el editor offscreen además de las pruebas generales de `./preview.sh`. `python3 -B test_shell.py` valida la lectura de un catálogo temporal por IPC. El modo de prueba simula aperturas y ubicaciones.
+From quickshell, `python3 -B test_launcher_ui.py` runs the launcher and editor
+offscreen in addition to the general `./preview.sh` tests.
+`python3 -B test_shell.py` validates reading a temporary catalog over IPC. Test
+mode simulates launches and locations.
 
-## Ajustes de MNTG
+## MNTG Settings
 
-Super+I y el engranaje de Control abren la misma ventana. Los detalles de Wi-Fi, Bluetooth, batería, audio y pantalla tienen un acceso directo a su página. El IPC de MNTG ofrece `desktop settings` y `desktop settingsPage`. En el laboratorio se guarda el tamaño en `$XDG_CONFIG_HOME/mntg/settings-window.json`. Al bloquear se cierra la ventana y se descartan los borradores sin aplicar.
+Super+I and the Control gear open the same window. Wi-Fi, Bluetooth, battery,
+audio, and display details have a shortcut to their page. MNTG IPC offers
+`desktop settings` and `desktop settingsPage`. In the lab, size is stored in
+`$XDG_CONFIG_HOME/mntg/settings-window.json`. On lock the window closes and
+drafts are discarded without applying.
 
-Ctrl+F busca por opción o sinónimo. Flechas y Enter abren el resultado. Volver y Alt+← regresan desde los detalles y recorren el historial de secciones en la ventana amplia. Escape vuelve o cierra. Al reducir el ancho por debajo de 860 unidades lógicas se alternan índice y página. La ventana inicia en 960 × 660 si hay espacio. Las preferencias de la interfaz pertenecen al entorno privado de MNTG.
+Ctrl+F searches by option or synonym. Arrows and Enter open the result. Back
+and Alt+← return from details and traverse section history in the wide window.
+Escape goes back or closes. Reducing width below 860 logical units alternates
+index and page. The window starts at 960 × 660 if there is space. Interface
+preferences belong to MNTG's private environment.
 
-| Grupo | Página | Alcance de esta versión |
+| Group | Page | Scope in this version |
 |---|---|---|
-| Personal | [Apariencia](../assets/screenshots/settings-appearance.png) | Galería, modos de color, edición de paleta, aplicar y deshacer. Movimiento reducido de sesión e [intensidad de textura](../assets/screenshots/settings-texture.png) persistente. |
-| | [Paneles](../assets/screenshots/settings-panels.png) | Visibilidad de barra, auto-ocultado con umbral superior (`4/6/10/16 px`), barra unificada o en islas compatible con Surface Engine, densidad, historial, preferencias y editor de fijados del lanzador. |
-| | [Notificaciones](../assets/screenshots/settings-notifications.png) | No molestar temporal o indefinido y duración de avisos durante la sesión. [Centro agrupado](../assets/screenshots/notices.png) con historial en memoria (100/25 por app), acciones y [bandeja plegable](../assets/screenshots/tray.png) en la barra. |
-| | Atajos y gestos | [Gestos](../assets/screenshots/settings-gestures.png) muestra cinco zonas del touchpad ASCP1200 y los gestos configurados en Hyprland. Seleccionar una zona explica su función sin ejecutarla. Teclado mantiene la consulta filtrable. Captura o escritura, [detección de conflictos](../assets/screenshots/settings-shortcut-conflict.png) y restauración para Ajustes, portapapeles, emojis y Control. Las combinaciones originales se reservan para restaurarlas. |
-| | [Aplicaciones](../assets/screenshots/settings-apps-theme.png) | Perfiles privados para Firefox (`userChrome.css`, `userContent.css`, `user.js`) y Thunar (overlay GTK 3/4, ajustes y fuentes privadas). Activar prepara los archivos; Quitar los borra. No toca GTK/Qt global, GSettings, MIME ni perfiles compartidos. |
-| Equipo | [Pantallas](../assets/screenshots/settings-displays.png) | Plano interactivo con arrastre/teclado, modo, escala nítida, giro, duplicado, perfiles y prueba reversible con cuenta atrás de 30 s. [Proyectar](../assets/screenshots/control-project.png) en Control con cuatro modos. |
-| | [Red y VPN](../assets/screenshots/settings-connectivity.png) | Wi-Fi, Ethernet, perfiles guardados y VPN con edición, activación y olvido confirmado sin exponer secretos; acceso a nmtui con Foot. |
-| | Bluetooth | Radio, búsqueda manual, detalle de dispositivo (emparejar, confiar, alias, bloquear y olvidar con confirmación) y acceso a Audio. |
-| | [Audio](../assets/screenshots/settings-audio.png) | Mezclador de sesión. Puertos y perfiles mediante pwvucontrol. |
-| | [Energía](../assets/screenshots/settings-energy.png) | Estado, consulta de perfil, límite con aplicación directa y lectura de verificación, vigilia y bloqueo si están disponibles. |
-| | [Teclado y RGB](../assets/screenshots/settings-keyboard.png) | Color y brillo guardados. Arcoíris solo con proveedor compatible y acceso a la interfaz de control. |
-| Sistema | [Apps e inicio](../assets/screenshots/settings-startup.png) | Fijados, lanzador y arranque de auxiliares privados. Las entradas XDG externas se muestran en consulta. |
-| | [Servicios](../assets/screenshots/settings-services.png) | Iniciar y detener los cinco auxiliares privados disponibles: autorización (Polkit), multimedia Bluetooth (MPRIS), gestos, vigía de monitores (`monitor_watch.py`) e inhibidor por audio (`audio_inhibit.py`), evitando duplicados con unidades `systemd --user` ya activas. `keyd` y portales permanecen en consulta. |
-| | Privacidad | Pausar nuevas copias sin leer el historial, vistas previas y estado de captura y bloqueo. |
-| | Diagnóstico | Lectura puntual de memoria, versiones, batería y portal. Sin estimar FPS. |
-| | [Rendimiento](../assets/screenshots/settings-performance.png) | CPU, RAM, red, temperaturas, GPU, batería, raíz, actividad y procesos por memoria. Lectura directa de `/proc` y `/sys`; consulta automática tras 1 s de espera mientras la vista está visible, pausa común, selector de interfaz y gráficas de las últimas 60 lecturas de CPU, RAM y GPU. Los huecos indican pausas o datos ausentes. |
-| | [Almacenamiento](../assets/screenshots/settings-storage.png) | Selector de disco y partición, uso, espacio libre y disponible. [Montaje, desmontaje y expulsión](../assets/screenshots/settings-storage-usb.png) con confirmación y nueva comprobación de identidad. Eventos de UDisks y consulta de respaldo cada 30 s mientras se ve el panel. |
+| Personal | [Appearance](../assets/screenshots/settings-appearance.png) | Gallery, color modes, palette editing, apply, and undo. Session reduced motion and persistent [texture intensity](../assets/screenshots/settings-texture.png). |
+| | [Panels](../assets/screenshots/settings-panels.png) | Bar visibility, auto-hide with top threshold (`4/6/10/16 px`), unified or island bar compatible with Surface Engine, density, history, preferences, and launcher pin editor. |
+| | [Notifications](../assets/screenshots/settings-notifications.png) | Temporary or indefinite Do Not Disturb and notice duration for the session. [Grouped center](../assets/screenshots/notices.png) with in-memory history (100/25 per app), actions, and [collapsible tray](../assets/screenshots/tray.png) in the bar. |
+| | Shortcuts and gestures | [Gestures](../assets/screenshots/settings-gestures.png) shows five ASCP1200 touchpad zones and gestures configured in Hyprland. Selecting a zone explains its function without running it. Keyboard keeps the filterable query. Capture or typing, [conflict detection](../assets/screenshots/settings-shortcut-conflict.png), and restore for Settings, clipboard, emojis, and Control. Original combinations are reserved for restoring them. |
+| | [Applications](../assets/screenshots/settings-apps-theme.png) | Private profiles for Firefox (`userChrome.css`, `userContent.css`, `user.js`) and Thunar (GTK 3/4 overlay, settings, and private fonts). Enable prepares files; Remove deletes them. Does not touch global GTK/Qt, GSettings, MIME, or shared profiles. |
+| Hardware | [Displays](../assets/screenshots/settings-displays.png) | Interactive map with drag/keyboard, mode, sharp scaling, rotation, mirroring, profiles, and 30 s reversible test countdown. [Project](../assets/screenshots/control-project.png) in Control with four modes. |
+| | [Network and VPN](../assets/screenshots/settings-connectivity.png) | Wi-Fi, Ethernet, saved profiles, and VPN with editing, activation, and confirmed forgetting without exposing secrets; nmtui access with Foot. |
+| | Bluetooth | Radio, manual scan, device detail (pair, trust, alias, block, and confirmed forget), and Audio access. |
+| | [Audio](../assets/screenshots/settings-audio.png) | Session mixer. Ports and profiles through pwvucontrol. |
+| | [Energy](../assets/screenshots/settings-energy.png) | Status, profile query, limit with direct apply and verification read, keep-awake, and lock when available. |
+| | [Keyboard and RGB](../assets/screenshots/settings-keyboard.png) | Saved color and brightness. Rainbow only with a compatible provider and access to the control UI. |
+| System | [Apps and startup](../assets/screenshots/settings-startup.png) | Pins, launcher, and launch of private helpers. External XDG entries are shown read-only. |
+| | [Services](../assets/screenshots/settings-services.png) | Start and stop the five available private helpers: authorization (Polkit), Bluetooth media (MPRIS), gestures, monitor watcher (`monitor_watch.py`), and audio inhibitor (`audio_inhibit.py`), avoiding duplicates with already-active `systemd --user` units. `keyd` and portals remain read-only. |
+| | Privacy | Pause new captures without reading history, previews, and capture/lock state. |
+| | Diagnostics | Point-in-time read of memory, versions, battery, and portal. No FPS estimates. |
+| | [Performance](../assets/screenshots/settings-performance.png) | CPU, RAM, network, temperatures, GPU, battery, root, activity, and processes by memory. Direct `/proc` and `/sys` read; automatic query after 1 s idle while the view is visible, shared pause, interface selector, and charts of the last 60 CPU, RAM, and GPU reads. Gaps indicate pauses or missing data. |
+| | [Storage](../assets/screenshots/settings-storage.png) | Disk and partition selector, usage, free and available space. [Mount, unmount, and eject](../assets/screenshots/settings-storage-usb.png) with confirmation and fresh identity check. UDisks events and backup query every 30 s while the panel is visible. |
 
-Desde quickshell, `python3 -B test_settings_ui.py` recorre las 17 páginas y prueba Control, borradores, teclado, bloqueo, métricas del sistema, perfiles privados de aplicaciones y vistas estrechas en Qt offscreen. Las capturas usan datos simulados. `python3 -B test_shell.py` prueba IPC con rutas temporales. La validación de foco y geometría en Wayland, dispositivos físicos y herramientas externas requiere el laboratorio gráfico.
+From quickshell, `python3 -B test_settings_ui.py` traverses the 17 pages and
+tests Control, drafts, keyboard, lock, system metrics, private app profiles, and
+narrow layouts in Qt offscreen. Captures use simulated data.
+`python3 -B test_shell.py` tests IPC with temporary paths. Focus and geometry
+validation in Wayland, physical devices, and external tools requires the
+graphical lab.

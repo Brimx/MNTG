@@ -1,63 +1,67 @@
-# Arquitectura de MNTG
+# MNTG Architecture
 
-MNTG es una shell para Hyprland escrita con Quickshell/QML y auxiliares Python.
-La sesión usa el usuario y las aplicaciones existentes, pero guarda toda su
-configuración en `$XDG_CONFIG_HOME/mntg` y no modifica archivos ni unidades de
-otras sesiones.
+[Español](arquitectura.es.md)
 
-## Tres niveles
+MNTG is a shell for Hyprland written with Quickshell/QML and Python helpers.
+The session uses the existing user and applications, but keeps all its
+configuration in `$XDG_CONFIG_HOME/mntg` and does not modify files or units
+from other sessions.
 
-| Nivel | Qué incluye | Dónde vive |
+## Three Layers
+
+| Layer | What it includes | Where it lives |
 | --- | --- | --- |
-| MNTG general | Barra, superficies, paneles, lanzador, Ajustes, apariencia, portapapeles, emojis, clima, notificaciones, sesión Hyprland, energía y terminal | `quickshell/`, `sesion/` (núcleo), `Terminal/` |
-| Servicios comunes | APIs estándar del escritorio: UPower/sysfs, PipeWire/WirePlumber, NetworkManager, BlueZ y Power Profiles Daemon | Dependencias del sistema; MNTG las consume sin instalar ni reemplazar unidades |
-| Adaptadores opcionales | Límite de carga ASUS, diagnóstico PPD/ASUS/EPP/turbo/LAVD, iluminación RGB (`vrgb`) y gestos del touchpad físico ASCP1200 | `sesion/adapters/` |
+| General MNTG | Bar, surfaces, panels, launcher, Settings, appearance, clipboard, emojis, weather, notifications, Hyprland session, energy, and terminal | `quickshell/`, `sesion/` (core), `Terminal/` |
+| Shared services | Standard desktop APIs: UPower/sysfs, PipeWire/WirePlumber, NetworkManager, BlueZ, and Power Profiles Daemon | System dependencies; MNTG consumes them without installing or replacing units |
+| Optional adapters | ASUS charge limit, PPD/ASUS/EPP/turbo/LAVD diagnostics, RGB lighting (`vrgb`), and ASCP1200 physical touchpad gestures | `sesion/adapters/` |
 
-Los adaptadores se activan por capacidad detectada (`asusctl` y DMI, `vrgb`,
-touchpad ASCP1200, etc.). En otro equipo simplemente no se ofrecen o quedan
-como no disponibles. Se pueden desactivar por nombre con
+Adapters are enabled by detected capability (`asusctl` and DMI, `vrgb`,
+ASCP1200 touchpad, etc.). On another machine they are simply not offered or
+remain unavailable. They can be disabled by name with
 `MNTG_DISABLE_ADAPTERS=charge,rgb,gestures,power`.
 
-## Sesión y SDDM
+## Session and SDDM
 
-- Entrada instalada: `/usr/share/wayland-sessions/mntg.desktop`, generada desde
-  `packaging/mntg.desktop.in` con el ejecutable absoluto del supervisor.
-- `sesion/supervisor.py session --sddm --energy` valida logind y las unidades
-  gráficas antes de arrancar `start-hyprland`; no detiene unidades compartidas.
-- La sesión normal usa el `HOME`, XDG y bus D-Bus reales. Solo escribe en
-  `~/.config/mntg`, `~/.cache/mntg`, `~/.local/share/mntg`,
-  `~/.local/state/mntg` y sockets propios del runtime (`mntg.sock`,
+- Installed entry: `/usr/share/wayland-sessions/mntg.desktop`, generated from
+  `packaging/mntg.desktop.in` with the absolute path to the supervisor
+  executable.
+- `sesion/supervisor.py session --sddm --energy` validates logind and the
+  graphics units before starting `start-hyprland`; it does not stop shared
+  units.
+- The normal session uses the real `HOME`, XDG directories, and D-Bus bus. It
+  only writes to `~/.config/mntg`, `~/.cache/mntg`, `~/.local/share/mntg`,
+  `~/.local/state/mntg`, and its own runtime sockets (`mntg.sock`,
   `services.sock`, `mntg-energy.sock`, `mntg-pickers.sock`). `bin/mntg-daemon`
-  (Rust, fuente en `daemon/`) atiende por eventos las vigilancias de monitor,
-  audio y sesión sin sondeo periódico.
-- `--profiles` es opcional y copia una sola vez los perfiles de hyprmoncfg a
-  `~/.config/mntg/hyprmoncfg`; no edita `~/.config/hyprmoncfg`.
-- Otras sesiones instaladas siguen disponibles en el selector de SDDM. SDDM
-  recuerda la última sesión elegida.
+  (Rust, source in `daemon/`) handles monitor, audio, and session watches by
+  events without periodic polling.
+- `--profiles` is optional and copies hyprmoncfg profiles once to
+  `~/.config/mntg/hyprmoncfg`; it does not edit `~/.config/hyprmoncfg`.
+- Other installed sessions remain available in the SDDM selector. SDDM
+  remembers the last selected session.
 
-## Datos y estado
+## Data and State
 
-| Ruta | Contenido |
+| Path | Contents |
 | --- | --- |
-| `~/.config/mntg/hypr/` | Raíz Lua de Hyprland y preferencias generadas |
-| `~/.config/mntg/shell.json` | Preferencias del shell (blur, barra y superficies) |
-| `~/.config/mntg/generated/` | Paleta Lua derivada del fondo y colores ANSI de `foot` |
-| `~/.config/mntg/state/` | Manifiesto de apariencia y estado persistente |
-| `~/.config/mntg/energy/` | `hypridle.conf` y `hyprlock.conf` de MNTG |
-| `~/.config/mntg/apps/` | Overlays privados opcionales de Firefox y Thunar |
-| `~/.cache/mntg/` | Miniaturas de fondos, cliphist propio y logo tintado en caché |
-| `~/.local/share/mntg/` | Catálogo de emojis y la instalación versionada de MNTG |
-| `~/Vídeos/Recordings/` | Grabaciones MP4 por defecto (cambiable con `MNTG_RECORD_DIR` o `--record-dir`) |
-| `~/.config/mntg/backups/` | Respaldos previos a una actualización |
+| `~/.config/mntg/hypr/` | Hyprland Lua root and generated preferences |
+| `~/.config/mntg/shell.json` | Shell preferences (blur, bar, and surfaces) |
+| `~/.config/mntg/generated/` | Lua palette derived from the wallpaper and `foot` ANSI colors |
+| `~/.config/mntg/state/` | Appearance manifest and persistent state |
+| `~/.config/mntg/energy/` | MNTG's `hypridle.conf` and `hyprlock.conf` |
+| `~/.config/mntg/apps/` | Optional private Firefox and Thunar overlays |
+| `~/.cache/mntg/` | Wallpaper thumbnails, private cliphist database, and cached tinted logo |
+| `~/.local/share/mntg/` | Emoji catalog and versioned MNTG installation |
+| `~/Vídeos/Recordings/` | Default MP4 recordings (change with `MNTG_RECORD_DIR` or `--record-dir`) |
+| `~/.config/mntg/backups/` | Backups taken before an update |
 
-## Instalación versionada
+## Versioned Installation
 
-`bin/mntg` (y `install.sh`, que lo invoca) copia una versión completa a
-`~/.local/share/mntg/versions/<versión>` y mueve el enlace `current`. La versión
-anterior queda para `mntg rollback`. La instalación y actualización nunca
-sobrescriben la configuración personal existente del usuario; la migración de
-`~/.config/mntg` solo crea rutas propias ausentes y guarda un respaldo antes de
-cambiar de versión.
+`bin/mntg` (and `install.sh`, which invokes it) copies a complete version to
+`~/.local/share/mntg/versions/<version>` and moves the `current` symlink. The
+previous version remains available for `mntg rollback`. Installation and
+updates never overwrite the user's existing personal configuration; the
+`~/.config/mntg` migration only creates missing private paths and saves a
+backup before changing versions.
 
-Ver también [instalación](instalacion.md), [requisitos](requisitos.md),
-[adaptadores](adapters/README.md) y [galería](galeria.md).
+See also [installation](instalacion.md), [requirements](requisitos.md),
+[adapters](adapters/README.md), and [gallery](galeria.md).

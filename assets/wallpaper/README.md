@@ -1,5 +1,7 @@
-# Fondo de la galería
+# Gallery Wallpaper
 
-`mntg-wallpaper.jpg` es una versión 1920×1080 de *La novena ola* (1850) de
-Ivan Aivazovsky, obra de dominio público. Se usa como fondo de la vista previa
-y de la galería HTML; no es el fondo de escritorio obligatorio de MNTG.
+[Español](README.es.md)
+
+`mntg-wallpaper.jpg` is a 1920×1080 version of *The Ninth Wave* (1850) by
+Ivan Aivazovsky, a public-domain work. It is used as the background for the
+preview and the HTML gallery; it is not MNTG's required desktop wallpaper.

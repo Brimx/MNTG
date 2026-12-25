@@ -1,6 +1,8 @@
-# Música de demostración
+# Demo Music
 
-`harder-better-faster-stronger.jpg` es la portada de *Harder, Better, Faster,
-Stronger* de Daft Punk (*Discovery*, 2001), usada solo como muestra visual en
-la galería y en Preview.qml. No se incluye el audio ni letras extensas; los
-derechos de la portada pertenecen a sus titulares.
+[Español](README.es.md)
+
+`harder-better-faster-stronger.jpg` is the cover of *Harder, Better, Faster,
+Stronger* by Daft Punk (*Discovery*, 2001), used only as a visual sample in
+the gallery and Preview.qml. No audio or extensive lyrics are included; the
+cover rights belong to its rights holders.

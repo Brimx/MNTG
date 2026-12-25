@@ -1,69 +1,73 @@
-# Barra y Control
+# Bar and Control
 
-La revisión 05 fija la jerarquía. La 06 conserva este orden. El primer vistazo debe bastar para localizar estado, hora y bloqueo. Control concentra los ajustes frecuentes y devuelve al origen al cerrar.
+[Español](REFERENCIAS.es.md)
 
-- [GNOME Quick Settings](https://help.gnome.org/gnome-help/quick-settings.html.th) · flujo, lectura de la guía · se separan la acción de radio y la consulta de estado de cada conexión · se descarta la geometría de cápsulas. Dos conexiones, estados activo, apagado y ausente. Botón y detalle en Qt Quick, coste A.
-- [W3C APG Slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/) · accesibilidad, lectura de la guía · flechas, Inicio, Fin y valor visible por teclado · se descarta la implementación ARIA de navegador. Dos carriles con porcentaje y estado no disponible. Slider de Qt Quick Controls, coste A.
-- La trama de la vista previa es un fondo de prueba de Canvas que se dibuja una vez por tamaño. No forma parte del escritorio instalado.
+Revision 05 sets the hierarchy. Revision 06 keeps that order. The first glance
+must be enough to locate status, time, and lock. Control concentrates frequent
+settings and returns to the origin when closed.
 
-## Revisión de jerarquía y papel
+- [GNOME Quick Settings](https://help.gnome.org/gnome-help/quick-settings.html.th) · flow, guide read · separate radio action and connection status query · capsule geometry discarded. Two connections, active, off, and absent states. Button and detail in Qt Quick, cost A.
+- [W3C APG Slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/) · accessibility, guide read · arrows, Home, End, and visible keyboard value · browser ARIA implementation discarded. Two tracks with percentage and unavailable state. Qt Quick Controls Slider, cost A.
+- The preview texture is a test Canvas background drawn once per size. It is not part of the installed desktop.
 
-- [GNOME Quick Settings](https://help.gnome.org/gnome-help/quick-settings.html.th) · flujo, guía leída · dos radios, flecha independiente y lista por origen. Se conserva la acción directa y se descartan las cápsulas. Apagado, búsqueda, conectado, sin equipo y error. Botones y ListView virtualizada, coste A.
-- [W3C APG Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) · accesibilidad, guía leída · estado persistente reconocible con teclado y nombre de acción. Se descarta depender del color y del marcado HTML. Una selección o varias activaciones, foco, reposo y pulsación. AbstractButton con inversión papel/tinta y marca, coste A. El grano del papel se dibuja una vez por tamaño en Canvas.
+## Hierarchy and paper review
 
-## Capas · revisión 06
+- [GNOME Quick Settings](https://help.gnome.org/gnome-help/quick-settings.html.th) · flow, guide read · two radios, independent arrow, and list by origin. Direct action is kept and capsules are discarded. Off, scanning, connected, no device, and error. Buttons and virtualized ListView, cost A.
+- [W3C APG Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) · accessibility, guide read · recognizable persistent state with keyboard and action name. Relying on color and HTML markup is discarded. One selection or multiple activations, focus, idle, and pressed. AbstractButton with paper/ink inversion and mark, cost A. Paper grain is drawn once per size on Canvas.
 
-- Teclado · [APG de W3C](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), guía textual. A, comportamiento portable. Entrada por teclado, Tab y Escape desde confirmación, dispositivo, detalle y panel. El compositor recupera el teclado al desmontar la capa. Se descarta oscurecer el escritorio y capturar teclado para avisos breves.
-- Entrada · [Region de Quickshell](https://quickshell.org/docs/v0.2.1/types/Quickshell/Region/), API textual y módulos locales de drawers. C, máscara de los tres grupos de la barra. Los huecos quedan libres. No requiere blobs ni una superficie de pantalla completa.
-- Movimiento · [Caelestia 2.6](https://github.com/caelestia-dots/shell/releases/tag/v2.6.0), registro de cambios. B, conservar hover de Tap y foco de papel con borde azul. Entrada breve desde arriba, salida inmediata para soltar el teclado. Sin controles de bloqueo importados. Ink.motion en cero elimina el recorrido.
-- Escala y prueba · cero o una capa interactiva, una lista virtualizada para 0/1/10/5000 avisos, altura acotada. Probar estados, interrupciones y navegación en Qt, cambiar entre IPC y barra. Verificar máscara y devolución real de foco en TTY.
+## Layers · revision 06
 
-## Vista general · revisión 04
+- Keyboard · [W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), textual guide. A, portable behavior. Keyboard input, Tab, and Escape from confirmation, device, detail, and panel. The compositor recovers keyboard focus when the layer is unmounted. Dimming the desktop and grabbing the keyboard for brief notices is discarded.
+- Input · [Quickshell Region](https://quickshell.org/docs/v0.2.1/types/Quickshell/Region/), textual API and local drawer modules. C, mask for the three bar groups. Gaps remain free. Requires no blobs or a full-screen surface.
+- Motion · [Caelestia 2.6](https://github.com/caelestia-dots/shell/releases/tag/v2.6.0), changelog. B, keep Tap hover and paper focus with blue border. Brief entry from above, immediate exit to release the keyboard. No imported lock controls. `Ink.motion` at zero removes travel.
+- Scale and testing · zero or one interactive layer, one virtualized list for 0/1/10/5000 notices, bounded height. Test states, interruptions, and navigation in Qt, switch between IPC and bar. Verify mask and real focus return in TTY.
 
-- A · [GNOME, mover entre espacios](https://help.gnome.org/gnome-help/shell-workspaces-movewindow.html), guía textual. Arrastre directo de ventana, destino resaltado y alternativa de teclado. Se descarta la tira lateral, la cuadrícula conserva la posición de cada número.
-- A · [W3C APG Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/), patrón de teclado. Un punto de entrada y flechas espaciales. No recorrer cada miniatura con Tab. La dirección 04 pide activar el espacio real al navegar.
-- C · [ScreencopyView](https://quickshell.org/docs/v0.2.1/types/Quickshell.Wayland/ScreencopyView/), API textual. Captura estática al abrir o cambiar ventanas. Se descarta el vídeo permanente. Geometría e icono si falta la captura.
-- Escala · 0 ventanas conserva la fila activa, 1 respeta la geometría, 10 espacios por bloque, colecciones grandes limitan las capturas. Tinta para el lienzo, papel para el encabezado y sello para el espacio activo. Probar decenas, desaparición, arrastre y bloqueo.
+## Overview · revision 04
 
-## Portapapeles y símbolos
+- A · [GNOME, moving between workspaces](https://help.gnome.org/gnome-help/shell-workspaces-movewindow.html), textual guide. Direct window drag, highlighted destination, and keyboard alternative. Side strip discarded; the grid preserves each number's position.
+- A · [W3C APG Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/), keyboard pattern. One entry point and spatial arrows. Do not Tab through every thumbnail. Direction 04 asks to activate the real workspace while navigating.
+- C · [ScreencopyView](https://quickshell.org/docs/v0.2.1/types/Quickshell.Wayland/ScreencopyView/), textual API. Static capture on open or window change. Continuous video discarded. Geometry and icon if capture is unavailable.
+- Scale · 0 windows keeps the active row, 1 respects geometry, 10 workspaces per block, large collections limit captures. Ink for the canvas, paper for the header, and stamp for the active workspace. Test dozens, disappearance, drag, and lock.
 
-- A · [W3C Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), guía textual. Mantener el foco en el filtro al navegar, Enter copia y Escape retrocede. Descartar el autocompletado que sustituye la consulta. En emoji usar navegación espacial.
-- B · [GNOME Dialogs](https://developer.gnome.org/hig/patterns/feedback/dialogs.html), guía textual. Cancelación explícita y confirmación identificada para cada borrado irreversible. Sin aceptar la acción destructiva al pulsar Enter en la búsqueda.
-- C · Composición propia. Cabecera de papel, lista o cuadrícula, detalle lateral y filtro inferior. Azul para selección y sello para riesgo. Vacío, una entrada, diez y miles con vistas virtualizadas. Verificar categorías, caracteres compuestos, errores, limpieza al cerrar y cambios rápidos entre paneles.
+## Clipboard and symbols
 
-## Apariencia y fondos
+- A · [W3C Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), textual guide. Keep focus in the filter while navigating, Enter copies, and Escape goes back. Autocomplete replacing the query is discarded. In emoji, use spatial navigation.
+- B · [GNOME Dialogs](https://developer.gnome.org/hig/patterns/feedback/dialogs.html), textual guide. Explicit cancellation and identified confirmation for each irreversible deletion. Do not accept the destructive action when pressing Enter in search.
+- C · Own composition. Paper header, list or grid, side detail, and bottom filter. Blue for selection and stamp for risk. Empty, one entry, ten, and thousands with virtualized views. Verify categories, composite characters, errors, cleanup on close, and rapid panel changes.
 
-- A · [W3C Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), guía de teclado. Flechas, Inicio y Fin recorren la tira de fondos. Se descarta aplicar al cambiar de selección. Enter confirma el borrador y Escape lo descarta.
-- C · [Qt Quick Image](https://doc.qt.io/qt-6/qml-qtquick-image.html), API textual. Miniaturas asíncronas con tamaño acotado, retención de la imagen aplicada durante la carga. Sin decodificar originales en cada celda ni vídeo en reposo.
-- B · Dirección 04. Papel en cabecera, muestra del escritorio y paleta editable por rol, carrusel y filtro inferior. Comprobar catálogo vacío, una y varias imágenes, listas virtualizadas, cambio rápido, contraste y reversión.
+## Appearance and wallpapers
 
-## Actividad y mezclador
+- A · [W3C Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), keyboard guide. Arrows, Home, and End move through the wallpaper strip. Applying on selection change is discarded. Enter confirms the draft and Escape discards it.
+- C · [Qt Quick Image](https://doc.qt.io/qt-6/qml-qtquick-image.html), textual API. Async thumbnails with bounded size, retaining the applied image during loading. Without decoding originals in every cell or video while idle.
+- B · Direction 04. Paper in the header, desktop sample, palette editable by role, carousel, and bottom filter. Check empty catalog, one and multiple images, virtualized lists, rapid changes, contrast, and rollback.
 
-- A · [W3C, pestañas](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/), guía de teclado. Las flechas cambian el foco y Enter o Espacio abre la sección. Se descarta solicitar datos de cada pestaña al atravesarla. El transporte permanece en su sitio.
-- B · [W3C, deslizadores](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), guía de interacción. Flechas, inicio y fin, marcas, tiempos en Notch y valores de ganancia en dB. Sin escrituras mientras se arrastra el control.
-- C · MNTG Dirección 04 y 06. Tinta, papel, sello, acento y nivel de salida real. Sin micrófono para el medidor. Cero o un reproductor y varios flujos, lista virtualizada. Verificar transporte sin letra, pausa, cierre, cambios de reproductor y rutas.
+## Activity and mixer
+
+- A · [W3C, tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/), keyboard guide. Arrows change focus and Enter or Space opens the section. Requesting each tab's data while traversing is discarded. Transport stays in place.
+- B · [W3C, sliders](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), interaction guide. Arrows, home and end, marks, Notch times, and gain values in dB. No writes while dragging the control.
+- C · MNTG Direction 04 and 06. Ink, paper, stamp, accent, and real output level. No microphone for the meter. Zero or one player plus several streams, virtualized list. Verify transport without lyrics, pause, close, player changes, and routes.
 
 ## Gamebar
 
-- [Xbox Game Bar, guía de teclado](https://support.microsoft.com/en-us/accessibility/windows/use-a-screen-reader-to-record-your-screen-with-xbox-game-bar) · Acceso directo a captura y grabación juntas, con estado de parada explícito. Se descartan las combinaciones de Windows para conservar los atajos del laboratorio. Botones Tap con foco de teclado, coste A.
-- Decisión de superficies · Una banda compacta de acciones y otra de límites. Se descarta la cuadrícula de widgets. El papel señala el estado activo y la cifra medida se separa del límite configurado.
+- [Xbox Game Bar, keyboard guide](https://support.microsoft.com/en-us/accessibility/windows/use-a-screen-reader-to-record-your-screen-with-xbox-game-bar) · Direct access to capture and recording together, with explicit stop state. Windows combinations discarded to preserve lab shortcuts. Tap buttons with keyboard focus, cost A.
+- Surface decision · One compact action band and one limits band. Widget grid discarded. Paper marks the active state, and the measured value is separated from the configured limit.
 
-## Lanzador 06
+## Launcher 06
 
-- [GNOME, abrir aplicaciones](https://help.gnome.org/gnome-help/shell-apps-open.html) · Flujo · escribir desde el primer instante y abrir el resultado con Enter. Se descarta usar una vista general como paso previo. Búsqueda local sobre el catálogo de apertura, coste A.
-- [W3C APG, combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) · Teclado · mantener el foco de edición y cambiar la selección con flechas. Se descarta el desplegable flotante. Las listas de Recientes y A–Z conservan su posición mientras se busca. TextField y ListView, coste A.
-- Dirección 06 · Composición · franja de iconos reales, mosaicos de carpeta, títulos e información secundaria alineada a la derecha. La búsqueda ocupa el pie de papel. Se evita repetir nombres bajo cada fijado.
+- [GNOME, opening applications](https://help.gnome.org/gnome-help/shell-apps-open.html) · Flow · type immediately and open the result with Enter. Using the overview as a previous step is discarded. Local search over the launch catalog, cost A.
+- [W3C APG, combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) · Keyboard · keep edit focus and change selection with arrows. Floating dropdown discarded. Recents and A–Z lists keep their position while searching. TextField and ListView, cost A.
+- Direction 06 · Composition · strip of real icons, folder tiles, titles, and secondary information aligned to the right. Search occupies the paper footer. Avoid repeating names below each pinned item.
 
-## Ajustes
+## Settings
 
-- [GNOME HIG, barras laterales](https://developer.gnome.org/hig/patterns/nav/sidebars.html) · Navegación · controles de índice encima de la lista y selección reconocible. Se descarta la reordenación por uso porque las 14 rutas del ASCII conservan su posición por grupo. ListView con categorías, coste A.
-- [GNOME HIG, búsqueda](https://developer.gnome.org/hig/patterns/nav/search.html) · Búsqueda · filtrado al escribir y acceso con teclado. Se descarta capturar texto globalmente para respetar los campos de contraseña, filtro y color. TextField, Ctrl+F y términos locales, coste A.
-- Dirección 04 y revisión 06 · Composición · cabecera de papel, índice Personal, Equipo y Sistema, subpáginas de Paneles, mismos editores y servicios que los selectores y Control.
+- [GNOME HIG, sidebars](https://developer.gnome.org/hig/patterns/nav/sidebars.html) · Navigation · index controls above the list and recognizable selection. Reordering by usage is discarded because the 14 ASCII routes keep their group position. ListView with categories, cost A.
+- [GNOME HIG, search](https://developer.gnome.org/hig/patterns/nav/search.html) · Search · filter while typing and keyboard access. Globally capturing text is discarded to respect password, filter, and color fields. TextField, Ctrl+F, and local terms, cost A.
+- Direction 04 and revision 06 · Composition · paper header, Personal, Hardware, and System index, Panels subpages, same editors and services as pickers and Control.
 
-## Reloj, almacenamiento, escritorio y ajustes interactivos
+## Clock, storage, desktop, and interactive settings
 
-- **Clima.** [Open-Meteo](https://open-meteo.com/en/docs) separa la observación, las horas y los días. Se alinean temperatura y precipitación por hora local. De [Tiempo de Apple](https://support.apple.com/es-es/105038) se conserva el horizonte de varios días, limitado a los siete que entrega el adaptador. Se omiten mapas y localización automática. La curva se repinta cuando cambia la serie.
-- **Discos.** [GNOME Disks](https://apps.gnome.org/DiskUtility/) orienta la jerarquía de unidad y volúmenes. Un selector ocupa el lugar de una segunda barra lateral. La [guía de diálogos de GNOME](https://developer.gnome.org/hig/patterns/feedback/dialogs.html) orienta las confirmaciones con un verbo explícito y foco en Cancelar.
-- **Escritorio.** [GNOME HIG](https://developer.gnome.org/hig/patterns/controls/menus.html) orienta la agrupación de acciones y [W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/) la navegación y el cierre. La edición de reglas ocupa el mismo panel para evitar submenús flotantes cerca del borde.
-- **Entrada y textura.** La [guía de teclado de GNOME](https://developer.gnome.org/hig/guidelines/keyboard.html) orienta la captura y [Carbon](https://www.carbondesignsystem.com/building-blocks/core/components/slider/guidelines) el valor visible de brillo. Se permite introducir la combinación si el compositor la intercepta. La textura usa tres intensidades en vez de dar precisión artificial al nivel.
-- **Servicios.** Se reservan [interruptores](https://developer.gnome.org/hig/patterns/controls/switches.html) para la preferencia de inicio. Los cambios de estado inmediato tienen botones y [respuesta visible junto a la acción](https://www.nngroup.com/articles/visibility-system-status/).
+- **Weather.** [Open-Meteo](https://open-meteo.com/en/docs) separates observation, hours, and days. Temperature and precipitation are aligned by local hour. From [Apple Weather](https://support.apple.com/es-es/105038), the multi-day horizon is kept, limited to the seven days returned by the adapter. Maps and automatic location are omitted. The curve is redrawn when the series changes.
+- **Disks.** [GNOME Disks](https://apps.gnome.org/DiskUtility/) guides the drive and volume hierarchy. One selector replaces a second sidebar. The [GNOME dialog guide](https://developer.gnome.org/hig/patterns/feedback/dialogs.html) guides confirmations with an explicit verb and focus on Cancel.
+- **Desktop.** [GNOME HIG](https://developer.gnome.org/hig/patterns/controls/menus.html) guides action grouping and [W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/) guides navigation and closing. Rule editing occupies the same panel to avoid floating submenus near the edge.
+- **Input and texture.** The [GNOME keyboard guide](https://developer.gnome.org/hig/guidelines/keyboard.html) guides capture and [Carbon](https://www.carbondesignsystem.com/building-blocks/core/components/slider/guidelines) guides the visible brightness value. Entering the combination is allowed if the compositor intercepts it. Texture uses three intensities instead of giving the level artificial precision.
+- **Services.** [Switches](https://developer.gnome.org/hig/patterns/controls/switches.html) are reserved for the startup preference. Immediate state changes use buttons and [visible feedback next to the action](https://www.nngroup.com/articles/visibility-system-status/).

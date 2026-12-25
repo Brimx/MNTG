@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/brand/logo-sala.svg" width="56" height="56" alt="Logo MNTG">
+  <img src="../assets/brand/logo-sala.svg" width="56" height="56" alt="MNTG logo">
   &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/brand/monogram_white.svg">
@@ -7,17 +7,20 @@
   </picture>
 </p>
 
-# Documentación de MNTG
+# MNTG Documentation
 
-- [Instalación y actualización](instalacion.md)
-- [Requisitos y dependencias](requisitos.md)
-- [Arquitectura y separación en tres niveles](arquitectura.md)
-- [Adaptadores opcionales](adapters/README.md)
-- [Galería de vistas y regeneración](galeria.md)
-- [Licencias y créditos](licencias.md)
-- [Releases y publicación de versiones](releases/README.md)
+[Español](README.es.md)
 
-Documentación de componentes: [sesión](../sesion/README.md),
+- [Installation and update](instalacion.md)
+- [Requirements and dependencies](requisitos.md)
+- [Architecture and three-layer separation](arquitectura.md)
+- [Optional adapters](adapters/README.md)
+- [View gallery and regeneration](galeria.md)
+- [Licenses and credits](licencias.md)
+- [Releases and publishing versions](releases/README.md)
+
+Component documentation: [session](../sesion/README.md),
 [Quickshell](../quickshell/README.md), [terminal](../Terminal/README.md).
 
-El diseño previo y las notas de hardware local están en `local/historial/` (no versionado).
+Earlier design material and local hardware notes are in `local/historial/`
+(not versioned).

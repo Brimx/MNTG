@@ -1,17 +1,20 @@
-# Adaptadores opcionales
+# Optional Adapters
 
-MNTG general no depende de hardware ASUS. Cada adaptador detecta su capacidad y
-devuelve «no disponible» cuando falta el equipo, el controlador o el permiso.
-Se pueden desactivar por nombre con `MNTG_DISABLE_ADAPTERS=charge,rgb,gestures,power`.
+[Español](README.es.md)
 
-| Adaptador | Archivo | Capacidad | Dependencia externa |
+General MNTG does not depend on ASUS hardware. Each adapter detects its
+capability and returns "unavailable" when the device, driver, or permission is
+missing. They can be disabled by name with
+`MNTG_DISABLE_ADAPTERS=charge,rgb,gestures,power`.
+
+| Adapter | File | Capability | External dependency |
 | --- | --- | --- | --- |
-| Carga ASUS | `sesion/adapters/charge.py` | Límite de carga de batería (20–100 %) | ASUS Vivobook S5406SA + `asusctl` |
-| Política de energía | `sesion/adapters/power_status.py` | Lectura sin escrituras de PPD, perfil ASUS, EPP, turbo y LAVD | Power Profiles Daemon; `asusctl`/`scxctl` opcionales |
-| RGB | `sesion/adapters/rgb.py` | Color, brillo, arcoíris y restauración | `vrgb` (o ruta en `MNTG_RGB`) |
-| Gestos | `sesion/adapters/gestures.py` | Bordes, toques y cuatro dedos sobre touchpad físico | Touchpad ASCP1200 + `python-libevdev` |
+| ASUS charge | `sesion/adapters/charge.py` | Battery charge limit (20–100 %) | ASUS Vivobook S5406SA + `asusctl` |
+| Power policy | `sesion/adapters/power_status.py` | Read-only PPD, ASUS profile, EPP, turbo, and LAVD readings | Power Profiles Daemon; `asusctl`/`scxctl` optional |
+| RGB | `sesion/adapters/rgb.py` | Color, brightness, rainbow, and restoration | `vrgb` (or path in `MNTG_RGB`) |
+| Gestures | `sesion/adapters/gestures.py` | Physical touchpad edges, taps, and four-finger gestures | ASCP1200 touchpad + `python-libevdev` |
 
-Los adaptadores no crean unidades systemd ni cambian configuración global. La
-carga de batería y el RGB son estado del equipo y se comparten entre sesiones,
-por eso sus paneles muestran confirmación y degradan a solo lectura si faltan
-permisos. Las notas locales de validación del Vivobook están en `local/historial/Vivobook-S14.md`.
+Adapters do not create systemd units or change global configuration. Battery
+charge and RGB are device state shared between sessions, so their panels show
+confirmation and degrade to read-only when permissions are missing. Local
+Vivobook validation notes are in `local/historial/Vivobook-S14.md`.

@@ -1,23 +1,26 @@
-# Releases de MNTG
+# MNTG Releases
 
-Cada versión usa `VERSION`, un tag `vX.Y.Z` y un archivo de notas en
+[Español](README.es.md)
+
+Each version uses `VERSION`, a `vX.Y.Z` tag, and a notes file at
 `docs/releases/X.Y.Z.md`.
 
-## Publicar una versión
+## Publish a release
 
-1. Actualiza `VERSION` (por ejemplo `0.1.1`).
-2. Crea `docs/releases/0.1.1.md` con las notas de la versión.
-3. Haz commit en `main`.
-4. Ejecuta:
+1. Update `VERSION` (for example `0.1.1`).
+2. Create `docs/releases/0.1.1.md` with the release notes.
+3. Commit on `main`.
+4. Run:
 
 ```sh
 python3 tools/release.py
 ```
 
-El script comprueba que el árbol esté limpio, crea el tag `vX.Y.Z` si no
-existe, sube `main` y el tag, crea o actualiza la GitHub Release y adjunta
-`docs/galeria/MNTG-galeria.pdf`.
+The script checks that the tree is clean, creates the `vX.Y.Z` tag if it does
+not exist, pushes `main` and the tag, creates or updates the GitHub Release,
+and attaches `docs/galeria/MNTG-galeria.pdf`.
 
-Como alternativa, el workflow `.github/workflows/release.yml` publica o
-actualiza automáticamente la release cuando se empuja un tag `v*`, usando
-`docs/releases/<VERSION>.md` si existe o las notas automáticas de GitHub.
+Alternatively, the `.github/workflows/release.yml` workflow automatically
+publishes or updates the release when a `v*` tag is pushed, using
+`docs/releases/<VERSION>.md` if it exists or GitHub's automatic notes
+otherwise.
