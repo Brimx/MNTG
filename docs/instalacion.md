@@ -1,70 +1,72 @@
-# Instalación, actualización y reversión
+# Installation, update, and rollback
 
-MNTG se instala en tu espacio de usuario y no modifica otras sesiones:
+[Español](instalacion.es.md)
 
-- Código versionado: `~/.local/share/mntg/versions/<versión>` y enlace `current`.
-- Comando: `~/.local/bin/mntg`.
-- Configuración y estado propios: `~/.config/mntg`, `~/.cache/mntg`,
-  `~/.local/share/mntg` (datos de emojis), `~/.local/state/mntg`.
-- Entrada SDDM opcional: `/usr/share/wayland-sessions/mntg.desktop`.
+MNTG installs into your user space and does not modify other sessions:
 
-## Instalar
+- Versioned code: `~/.local/share/mntg/versions/<version>` and the `current` symlink.
+- Command: `~/.local/bin/mntg`.
+- Private configuration and state: `~/.config/mntg`, `~/.cache/mntg`,
+  `~/.local/share/mntg` (emoji data), `~/.local/state/mntg`.
+- Optional SDDM entry: `/usr/share/wayland-sessions/mntg.desktop`.
 
-Desde la raíz del repo:
+## Install
+
+From the repository root:
 
 ```sh
-./install.sh                 # copia versionada + comprueba dependencias
-./install.sh --sddm          # además instala la entrada SDDM de MNTG
-./install.sh --install-deps  # instala dependencias base ausentes con pacman
+./install.sh                 # versioned copy + dependency check
+./install.sh --sddm          # also installs the MNTG SDDM entry
+./install.sh --install-deps  # installs missing base dependencies with pacman
 ```
 
-Si no quieres instalar dependencias automáticamente, revisa primero la salida de
-`./install.sh` o `./bin/mntg doctor` (muestra paquetes base y opcionales
-ausentes). La instalación nunca sobrescribe archivos existentes de
-`~/.config/hypr`, `hyprland.desktop` ni unidades del usuario.
+If you do not want to install dependencies automatically, check the output of
+`./install.sh` or `./bin/mntg doctor` first (it shows missing base and optional
+packages). Installation never overwrites existing files in `~/.config/hypr`,
+`hyprland.desktop`, or user units.
 
-Para usar MNTG como sesión: cierra la sesión actual, elige **MNTG** en el
-selector de SDDM e inicia sesión. Las demás sesiones instaladas siguen
-disponibles en el selector. SDDM recuerda la última sesión elegida
+To use MNTG as your session: log out of the current session, choose **MNTG** in
+the SDDM selector, and log in. Other installed sessions remain available in
+the selector. SDDM remembers the last selected session
 (`RememberLastSession=true`).
 
-## Actualizar y revertir
+## Update and roll back
 
-Con una copia nueva del repo en `/ruta/MNTG`:
+With a new copy of the repository at `/path/MNTG`:
 
 ```sh
-mntg update --source /ruta/MNTG
+mntg update --source /path/MNTG
 mntg rollback
-mntg rollback --restore-config   # además restaura el último respaldo de ~/.config/mntg
+mntg rollback --restore-config   # also restores the last ~/.config/mntg backup
 ```
 
-`update` guarda un respaldo de `~/.config/mntg` en `backups/`, aplica una
-migración aditiva que solo crea rutas ausentes y deja la versión anterior
-instalada para revertir. La entrada SDDM apunta a `current`, así que sigue
-funcionando tras actualizar o revertir; si estaba instalada se refresca.
+`update` saves a backup of `~/.config/mntg` under `backups/`, applies an
+additive migration that only creates missing paths, and keeps the previous
+version installed for rollback. The SDDM entry points to `current`, so it keeps
+working after updating or rolling back; if it was installed, it is refreshed.
 
-## Desinstalar
+## Uninstall
 
 ```sh
-mntg uninstall           # quita código, comando y entrada SDDM; conserva tu configuración
-mntg uninstall --purge   # además elimina ~/.config/mntg
+mntg uninstall           # removes code, command, and SDDM entry; keeps your configuration
+mntg uninstall --purge   # also removes ~/.config/mntg
 ```
 
-El instalador solo borra la entrada SDDM si lleva la marca del instalador de
-MNTG. No toca las entradas de otras sesiones de Wayland.
+The installer only removes the SDDM entry if it carries the MNTG installer
+mark. It does not touch other Wayland session entries.
 
-## Instalación manual de la entrada SDDM
+## Manual SDDM entry installation
 
-Si prefieres no usar `mntg install`, el instalador puede generar la entrada en
-`/usr/share/wayland-sessions/mntg.desktop` con `Exec=` absoluto al supervisor
-instalado. La plantilla está en `packaging/mntg.desktop.in`. No añadas
-`TryExec`: el greeter corre como usuario `sddm` y no puede atravesar un home
-`0700`.
+If you prefer not to use `mntg install`, the installer can generate the entry at
+`/usr/share/wayland-sessions/mntg.desktop` with an absolute `Exec=` pointing to
+the installed supervisor. The template is in `packaging/mntg.desktop.in`. Do not
+add `TryExec`: the greeter runs as the `sddm` user and cannot traverse a `0700`
+home directory.
 
-## Recursos locales opcionales
+## Optional local resources
 
-`local/malorian/` está en `.gitignore` y no se distribuye. Las fuentes
-incluidas están en `assets/fonts` con sus licencias; si falta Malorian, el
-saludo de Fastfetch sale sin logo. El fondo de la galería está en
-`assets/wallpaper/` y es una obra de dominio público. Consulta
-[licencias](licencias.md).
+`local/malorian/` is in `.gitignore` and is not distributed. The included fonts
+are in `assets/fonts` with their licenses; without Malorian, the Fastfetch
+greeting appears without a logo. The gallery wallpaper is in
+`assets/wallpaper/` and is a public-domain work. See
+[licenses](licencias.md).

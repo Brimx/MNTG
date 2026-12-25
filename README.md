@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/logo-sala.svg" width="64" height="64" alt="Logo MNTG">
+  <img src="assets/brand/logo-sala.svg" width="64" height="64" alt="MNTG Logo">
   &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/monogram_white.svg">
@@ -9,183 +9,191 @@
 
 <h1 align="center">MNTG</h1>
 
-<p align="center"><strong>Shell de escritorio en papel y tinta para Hyprland</strong><br>
-QML sobre Quickshell + supervisor y auxiliares en Python · versión 0.2.0</p>
+<p align="center"><strong>Paper-and-ink desktop shell for Hyprland</strong><br>
+QML over Quickshell + Python supervisor and helpers · version 0.2.0</p>
 
-![Vista previa de MNTG sobre el fondo de la galería](assets/screenshots/preview.png?v=0.2.0)
+<p align="center"><a href="README.es.md">Español</a></p>
 
-MNTG es una shell completa y autocontenida para Hyprland. Incluye barra,
-superficies acopladas, paneles, lanzador, centro de control, notificaciones,
-apariencia dinámica desde el fondo, portapapeles, emojis, clima, calendario,
-audio, pantallas, energía, bloqueo y una terminal con perfil propio. Instala su
-configuración en `~/.config/mntg` y su entrada SDDM sin modificar otras sesiones
-del usuario, `~/.config/hypr` ni `hyprland.desktop`.
+![MNTG preview over the gallery wallpaper](assets/screenshots/preview.png?v=0.2.0)
 
-## Funciones
+MNTG is a complete, self-contained shell for Hyprland. It includes a bar,
+docked surfaces, panels, launcher, control center, notifications, dynamic
+appearance derived from the wallpaper, clipboard, emojis, weather, calendar,
+audio, displays, energy, screen locking, and a terminal with its own profile. It
+installs its configuration in `~/.config/mntg` and its SDDM entry without
+modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
 
-### Escritorio y superficies
+## Features
 
-- **Surface Engine:** barra, panel fijo lateral, selector inferior y OSD se
-  resuelven como una sola silueta por monitor. Contacto y hombros de hasta 12 px,
-  sombra dura de 3 px, reserva de 32 px, sensor superior de 2 px con barra
-  oculta y máscara de entrada conservadora por bandas.
-- **Barra:** espacios 1–5 siempre disponibles más espacios activos, reloj
-  central que abre Actividad, estado de red, Bluetooth, volumen, batería,
-  bloqueo, No molestar y grabación REC. Modo unificado o en islas y
-  auto-ocultado configurable (`4/6/10/16 px`).
-- **Vista general:** cuadrícula por monitor con navegación por teclado y
-  arrastre entre espacios, miniaturas diferidas y pestaña de Rendimiento
-  (CPU, RAM, GPU, red, batería y temperatura).
-- **Escritorio:** menú contextual por monitor, lanzamiento de terminal y
-  carpeta, reglas de decoración/blur/esquinas/sombra, cuatro espacios especiales
-  y fondo con paleta derivada (Tinta, Grabado, Fijo, Vívido y Monocromo).
-- **Superficies de cristal:** paneles translúcidos con blur en Quickshell y
-  `foot`, textura Seigaiha con degradado, OSD dual de volumen y brillo en el
-  borde izquierdo y persistencia del shell en `~/.config/mntg/shell.json`.
-- **Dashboard general:** reloj y fecha en columna, tiempo activo, vinilo con
-  portada, módulo DIMM de RAM, batería tipo AA con tiempo restante y consumo
-  en watts.
-- **Rendimiento:** texturas PNG compartidas con carga diferida, selector de
-  fondos en socket `asyncio`, paleta ANSI dinámica en `foot` y daemon Rust
-  (`bin/mntg-daemon`) por eventos para monitor, audio y sesión.
-- **Bloqueo y energía:** `hypridle`/`hyprlock` con confirmación PAM,
-  180 s de bloqueo, 210 s de salida y 300 s de suspensión; vigilia manual de
-  30 min/1 h/hasta desactivar e inhibición con audio activo.
-- **Grabación:** activa por defecto en `~/Vídeos/Recordings` (o `MNTG_RECORD_DIR`).
-  `Ctrl+Alt+R` graba el monitor sin audio, `Super+Alt+R` incluye audio de salida y
-  `Super+Shift+Alt+R` selecciona una región con `slurp`. Muestra REC en barra,
-  Control y Gamebar, y detiene la captura al bloquear o salir.
+### Desktop and surfaces
 
-### Paneles y aplicaciones
+- **Surface Engine:** bar, fixed side panel, bottom picker, and OSD are
+  resolved as a single silhouette per monitor. Contact and shoulders up to
+  12 px, 3 px hard shadow, 32 px reserve, 2 px top sensor when the bar is
+  hidden, and a conservative band-based input mask.
+- **Bar:** workspaces 1–5 always available plus active workspaces, centered
+  clock that opens Activity, network status, Bluetooth, volume, battery, lock,
+  Do Not Disturb, and REC indicator. Unified or island mode and configurable
+  auto-hide (`4/6/10/16 px`).
+- **Overview:** per-monitor grid with keyboard navigation and drag between
+  workspaces, deferred thumbnails, and a Performance tab (CPU, RAM, GPU,
+  network, battery, and temperature).
+- **Desktop:** per-monitor context menu, terminal and folder launch,
+  decoration/blur/rounding/shadow rules, four special workspaces, and wallpaper
+  with a derived palette (Ink, Engraving, Fixed, Vivid, and Monochrome).
+- **Glass surfaces:** translucent panels with blur in Quickshell and `foot`,
+  Seigaiha texture with gradient, dual volume and brightness OSD on the left
+  edge, and shell persistence in `~/.config/mntg/shell.json`.
+- **General dashboard:** vertical clock and date column, uptime, vinyl with
+  cover art, RAM DIMM module, AA-style battery with remaining time and power
+  draw in watts.
+- **Performance:** shared PNG textures with lazy loading, wallpaper selector
+  over an `asyncio` socket, dynamic ANSI palette in `foot`, and event-driven
+  Rust daemon (`bin/mntg-daemon`) for monitor, audio, and session.
+- **Lock and energy:** `hypridle`/`hyprlock` with PAM confirmation, 180 s lock,
+  210 s display off, and 300 s suspend; manual keep-awake for 30 min/1 h/until
+  disabled and inhibition while audio is active.
+- **Recording:** enabled by default in `~/Vídeos/Recordings` (or
+  `MNTG_RECORD_DIR`). `Ctrl+Alt+R` records the monitor without audio,
+  `Super+Alt+R` includes output audio, and `Super+Shift+Alt+R` selects a region
+  with `slurp`. Shows REC in the bar, Control, and Gamebar, and stops recording
+  on lock or exit.
 
-- **Control:** Wi-Fi, Bluetooth, batería y límite de carga, brillo, volumen,
-  micrófono, proyección, Gamebar, No molestar, vigilia, grabación y sesión
-  (bloquear, cerrar sesión, reiniciar, apagar con confirmación).
-- **Lanzador:** búsqueda difusa de aplicaciones, recientes, A–Z, acciones por
-  aplicación, fijados y carpetas, preferencias y cinco comandos internos:
-  `> wallpaper`, `> theme`, `> power`, `> monitors` y `> audio`.
-- **Ajustes (17 páginas):** Apariencia, Paneles, Notificaciones, Atajos y
-  gestos, Aplicaciones (perfiles privados de Firefox/Thunar), Pantallas, Red y
-  VPN, Bluetooth, Audio, Energía, Teclado y RGB, Apps e inicio, Servicios,
-  Privacidad, Diagnóstico, Rendimiento y Almacenamiento.
-- **Actividad y música:** reproductor MPRIS con transporte, letras LRC/TXT,
-  ecualizador de 5 bandas, mezclador por aplicación, medidor de picos, balance,
-  mono y selector de salidas/entradas.
-- **Herramientas:** portapapeles privado con historial y vista previa, selector
-  de emojis y símbolos Nerd, editor de apariencia con previsualización y
-  reversión, Gamebar con perfiles MangoHud y telemetría FPS, favoritos de
-  fondos y WallpaperArt.
-- **Conectividad y dispositivos:** red Wi-Fi/Ethernet/VPN con perfiles
-  guardados y edición, Bluetooth con emparejamiento/confianza/bloqueo/alias,
-  pantallas con arrastre, escala nítida, giro, duplicado, perfiles y prueba
-  reversible de 30 s, almacenamiento y expulsión UDisks.
-- **Clima y calendario:** pronóstico Open-Meteo por localidad manual (24 h y
-  7 días, caché y modo sin conexión), calendario local con navegación completa.
-- **Notificaciones:** servidor de notificaciones, agrupación por aplicación,
-  historial en memoria, acciones, No molestar y bandeja del sistema plegable.
+### Panels and applications
 
-### Terminal y CLI
+- **Control:** Wi-Fi, Bluetooth, battery and charge limit, brightness, volume,
+  microphone, projection, Gamebar, Do Not Disturb, keep-awake, recording, and
+  session (lock, log out, restart, shut down directly; `Ctrl+Alt+Del` opens the
+  session menu).
+- **Launcher:** fuzzy application search, recents, A–Z, per-app actions, pins
+  and folders, preferences, and five internal commands: `> wallpaper`,
+  `> theme`, `> power`, `> monitors`, and `> audio`.
+- **Settings (17 pages):** Appearance, Panels, Notifications, Shortcuts and
+  gestures, Applications (private Firefox/Thunar profiles), Displays, Network
+  and VPN, Bluetooth, Audio, Energy, Keyboard and RGB, Apps and startup,
+  Services, Privacy, Diagnostics, Performance, and Storage.
+- **Activity and music:** MPRIS player with transport, LRC/TXT lyrics, 5-band
+  equalizer, per-application mixer, peak meter, balance, mono, and sink/source
+  selector.
+- **Tools:** private clipboard with history and preview, emoji and Nerd symbol
+  picker, appearance editor with preview and rollback, Gamebar with MangoHud
+  profiles and FPS telemetry, wallpaper favorites, and WallpaperArt.
+- **Connectivity and devices:** Wi-Fi/Ethernet/VPN with saved profiles and
+  editing, Bluetooth pairing/trust/block/alias, displays with drag, sharp
+  scaling, rotation, mirroring, profiles, and 30 s reversible test, storage and
+  UDisks ejection.
+- **Weather and calendar:** Open-Meteo forecast for a manually chosen location
+  (24 h and 7 days, cache and offline mode), local calendar with full
+  navigation.
+- **Notifications:** notification server, grouping by application, in-memory
+  history, actions, Do Not Disturb, and collapsible system tray.
 
-- **`Super+T`** abre `Terminal/mntg-foot`: Foot con `Terminal/foot.ini`
-  (tinta opaca, JetBrains Mono Nerd Font 12, cursor fino, 10 000 líneas), Fish
-  con `Terminal/inicio.fish`, Starship y Fastfetch con `Terminal/fastfetch.jsonc`.
-- **Starship:** se usa `~/.config/starship.toml` si existe; si no,
-  `Terminal/starship.toml` (directorio, rama Git, estado Git y carácter).
-- **Fastfetch:** tres secciones (Sistema, Equipo, Sesión), CPU/GPU, pantalla
-  interna, RAM, disco y batería con barras; logo sixel opcional de Malorian a la
-  izquierda (`position: left`, ancho 12), tintado con el color de foco actual.
-- **`mntg_btop`:** btop con `Terminal/btop.conf` y `Terminal/themes/MNTG.theme`.
-- **CLI `mntg`:**
+### Terminal and CLI
 
-| Comando | Qué hace |
+- **`Super+T`** opens `Terminal/mntg-foot`: Foot with `Terminal/foot.ini`
+  (ink glass `alpha=0.78` with blur, JetBrains Mono Nerd Font 12, thin accent
+  cursor, 10,000 lines), Fish with `Terminal/inicio.fish`, Starship, and
+  Fastfetch with `Terminal/fastfetch.jsonc`.
+- **Starship:** `~/.config/starship.toml` is used if present; otherwise
+  `Terminal/starship.toml` (directory, Git branch, Git status, and character).
+- **Fastfetch:** MNTG header, three sections (System, Hardware, Session),
+  CPU/GPU, internal display, RAM, disk, and battery with bars, plus an ANSI
+  palette strip; optional sixel Malorian logo on the left (`position: left`,
+  width 16; hidden in terminals narrower than 68 columns), in color from the
+  original WebP with transparency or tinted with the current focus color.
+- **`mntg_btop`:** btop with `Terminal/btop.conf` and `Terminal/themes/MNTG.theme`.
+- **`mntg` CLI:**
+
+| Command | What it does |
 | --- | --- |
-| `mntg version` | Muestra la versión (`0.2.0`). |
-| `mntg doctor` | Comprueba dependencias, rutas y valida Lua con Hyprland. |
-| `mntg session` | Arranca la sesión MNTG desde una TTY. |
-| `mntg install [--sddm] [--install-deps]` | Instala la versión actual en `~/.local/share/mntg`, crea `~/.local/bin/mntg` y opcionalmente la entrada SDDM. |
-| `mntg update --source RUTA` | Instala una versión nueva, respalda `~/.config/mntg` y conserva la anterior. |
-| `mntg rollback [--restore-config]` | Vuelve a la versión anterior; opcionalmente restaura el último respaldo de configuración. |
-| `mntg uninstall [--purge]` | Retira código, comando y entrada SDDM; conserva la configuración salvo `--purge`. |
+| `mntg version` | Prints the version (`0.2.0`). |
+| `mntg doctor` | Checks dependencies, paths, and validates Lua with Hyprland. |
+| `mntg shell [restart]` / `mntg shell -r` | Restarts the running shell by reloading all QML (also `Super+Ctrl+R`). |
+| `mntg session` | Starts the MNTG session from a TTY. |
+| `mntg install [--sddm] [--install-deps]` | Installs the current version in `~/.local/share/mntg`, creates `~/.local/bin/mntg`, and optionally the SDDM entry. |
+| `mntg update --source PATH` | Installs a new version, backs up `~/.config/mntg`, and keeps the previous one. |
+| `mntg rollback [--restore-config]` | Reverts to the previous version; optionally restores the latest configuration backup. |
+| `mntg uninstall [--purge]` | Removes code, command, and SDDM entry; keeps configuration unless `--purge`. |
 
-### Adaptadores opcionales
+### Optional adapters
 
-- **Comunes:** UPower/sysfs, PipeWire/WirePlumber, NetworkManager, BlueZ y Power
-  Profiles Daemon.
-- **Opcionales por capacidad:** límite de carga ASUS (`asusctl`), lectura
-  PPD/ASUS/EPP/turbo/LAVD, RGB (`vrgb`) y gestos del touchpad físico ASCP1200
-  (`python-libevdev`). Se desactivan con
+- **Shared:** UPower/sysfs, PipeWire/WirePlumber, NetworkManager, BlueZ, and
+  Power Profiles Daemon.
+- **Capability-based optional:** ASUS charge limit (`asusctl`), PPD/ASUS/EPP/
+  turbo/LAVD readings, RGB (`vrgb`), and ASCP1200 physical touchpad gestures
+  (`python-libevdev`). Disabled with
   `MNTG_DISABLE_ADAPTERS=charge,rgb,power,gestures`.
 
-## Vistas y galería
+## Views and gallery
 
-La galería reúne **72 vistas simuladas a 1920×1080 y escala 1** generadas
-desde el código actual, sobre el fondo de *La novena ola* de Ivan Aivazovsky
-(dominio público) y con iconografía Phosphor:
+The gallery contains **72 simulated 1920×1080 views at scale 1** generated
+from the current code, over *The Ninth Wave* by Ivan Aivazovsky (public
+domain) and with Phosphor iconography:
 
-- [Galería HTML interactiva](docs/galeria/index.html) — filtros por grupo,
-  búsqueda, ampliación con teclado y controles con iconos Phosphor.
-- [Galería PDF](docs/galeria/MNTG-galeria.pdf) — 72 páginas.
-- Capturas PNG individuales en `assets/screenshots/`.
+- [Interactive HTML gallery](docs/galeria/index.html) — group filters, search,
+  keyboard zoom, and Phosphor icon controls.
+- [PDF gallery](docs/galeria/MNTG-galeria.pdf) — 72 pages.
+- Individual PNG captures in `assets/screenshots/`.
 
-| Grupo | Vistas |
+| Group | Views |
 | --- | --- |
-| Escritorio | Barra y escritorio, menú contextual, ventanas, vista general, dashboard general, dashboard de rendimiento, bandeja, OSD de volumen/brillo y paneles simultáneos |
-| Control | Centro de control, Wi-Fi, Bluetooth, batería, pantalla/brillo, proyección, selector de salida, sesión y confirmación |
-| Lanzador | Recientes, A–Z, búsqueda, acciones de app, fijados y carpetas, preferencias y los cinco comandos `>` |
-| Actividad | Actividad y reproducción, letras, ecualizador, mezclador, calendario, clima, avisos y toast |
-| Herramientas | Gamebar/telemetría, portapapeles, emojis, editor de apariencia, diálogos de historial y perfil de juego |
-| Ajustes · Personal | Apariencia, textura, paneles, notificaciones, atajos, conflictos, tema de aplicaciones y perfiles Firefox/Thunar |
-| Ajustes · Equipo | Pantallas, red/VPN, conexiones, Bluetooth, audio, energía y teclado/RGB |
-| Ajustes · Sistema | Apps e inicio, autoinicio, servicios, privacidad, diagnóstico, rendimiento, almacenamiento y USB |
+| Desktop | Bar and desktop, context menu, windows, overview, general dashboard, performance dashboard, tray, volume/brightness OSD, and simultaneous panels |
+| Control | Control center, Wi-Fi, Bluetooth, battery, display/brightness, projection, output selector, and session |
+| Launcher | Recents, A–Z, search, app actions, pins and folders, preferences, and the five `>` commands |
+| Activity | Activity and playback, lyrics, equalizer, mixer, calendar, weather, notices, and toast |
+| Tools | Gamebar/telemetry, clipboard, emojis, appearance editor, clipboard dialogs, and game profile |
+| Settings · Personal | Appearance, texture, panels, notifications, shortcuts, conflicts, app theme, and Firefox/Thunar profiles |
+| Settings · Hardware | Displays, network/VPN, connections, Bluetooth, audio, energy, and keyboard/RGB |
+| Settings · System | Apps and startup, autostart, services, privacy, diagnostics, performance, storage, and USB |
 
-## Instalación
+## Installation
 
-Requisitos y paquetes: [docs/requisitos.md](docs/requisitos.md).
-Última versión y notas: [GitHub Releases](https://github.com/Brimx/MNTG/releases).
+Requirements and packages: [docs/requisitos.md](docs/requisitos.md).
+Latest version and notes: [GitHub Releases](https://github.com/Brimx/MNTG/releases).
 
 ```sh
-./install.sh                 # instalación versionada y comando mntg
-./install.sh --sddm          # añade la entrada SDDM «MNTG»
-./install.sh --install-deps  # instala dependencias base ausentes con pacman
+./install.sh                 # versioned installation and mntg command
+./install.sh --sddm          # adds the "MNTG" SDDM entry
+./install.sh --install-deps  # installs missing base dependencies with pacman
 ```
 
-Elige **MNTG** en el selector de sesión de SDDM. La instalación es no
-destructiva: solo escribe en `~/.local/share/mntg`, `~/.local/bin/mntg`,
-`~/.config/mntg` y, con `--sddm`, en `/usr/share/wayland-sessions/mntg.desktop`.
-No modifica otras sesiones, el tema de SDDM, `hyprland.desktop` ni unidades
-compartidas. Actualización y reversión: [docs/instalacion.md](docs/instalacion.md).
+Choose **MNTG** in the SDDM session selector. Installation is non-destructive:
+it only writes to `~/.local/share/mntg`, `~/.local/bin/mntg`, `~/.config/mntg`,
+and, with `--sddm`, `/usr/share/wayland-sessions/mntg.desktop`. It does not
+modify other sessions, the SDDM theme, `hyprland.desktop`, or shared units.
+Update and rollback: [docs/instalacion.md](docs/instalacion.md).
 
-## Estructura
+## Structure
 
 ```text
-quickshell/       QML, Preview, superficies, paneles, pruebas de interfaz
-daemon/           Daemon Rust por eventos (fuente; binario en bin/mntg-daemon)
-sesion/           Supervisor Python, Hyprland Lua, backend y estado
-sesion/adapters/  Adaptadores opcionales (ASUS, EPP/LAVD, RGB, gestos)
-Terminal/         Perfil Foot/Fish/Starship/Fastfetch/btop
-packaging/        Plantilla de la entrada SDDM
-assets/           Logo (brand/), fuentes con licencias (fonts/), fondo de la
-                  galería (wallpaper/), portada de demo (music/) y capturas (screenshots/)
-docs/             Instalación, requisitos, arquitectura, galería y licencias
-tools/            Generador de la galería y experimentos de referencia
-local/            Arte Malorian y notas locales (ignorado por git)
+quickshell/       QML, Preview, surfaces, panels, and UI tests
+daemon/           Event-driven Rust daemon (source; binary in bin/mntg-daemon)
+sesion/           Python supervisor, Hyprland Lua, backend, and state
+sesion/adapters/  Optional adapters (ASUS, EPP/LAVD, RGB, gestures)
+Terminal/         Foot/Fish/Starship/Fastfetch/btop profile
+packaging/        SDDM entry template
+assets/           Logo (brand/), fonts with licenses (fonts/), gallery
+                  wallpaper (wallpaper/), demo cover (music/), and captures (screenshots/)
+docs/             Installation, requirements, architecture, gallery, and licenses
+tools/            Gallery generator and reference experiments
+local/            Malorian artwork and local notes (ignored by git)
 ```
 
-## Documentación
+## Documentation
 
-- [Instalación, actualización y reversión](docs/instalacion.md)
-- [Requisitos](docs/requisitos.md)
-- [Arquitectura y tres niveles](docs/arquitectura.md)
-- [Adaptadores opcionales](docs/adapters/README.md)
-- [Galería y regeneración](docs/galeria.md)
-- [Licencias y créditos](docs/licencias.md)
-- [Sesión y supervisor](sesion/README.md) · [Shell QML](quickshell/README.md) · [Terminal](Terminal/README.md)
+- [Installation, update, and rollback](docs/instalacion.md)
+- [Requirements](docs/requisitos.md)
+- [Architecture and three layers](docs/arquitectura.md)
+- [Optional adapters](docs/adapters/README.md)
+- [Gallery and regeneration](docs/galeria.md)
+- [Licenses and credits](docs/licencias.md)
+- [Session and supervisor](sesion/README.md) · [QML shell](quickshell/README.md) · [Terminal](Terminal/README.md)
 
-## Licencia
+## License
 
-Código bajo **GNU General Public License v3.0** (GPL-3.0). Copyright (C) 2026
-Santiago Montenegro (Brimx). Consulta [LICENSE](LICENSE); las fuentes, iconos,
-fondo de la galería y datos de demostración tienen sus notas en
+Code under the **GNU General Public License v3.0** (GPL-3.0). Copyright (C)
+2026 Santiago Montenegro (Brimx). See [LICENSE](LICENSE); fonts, icons, gallery
+wallpapers, and demo data have their notices in
 [docs/licencias.md](docs/licencias.md).
 
-Versión **0.2.0** en desarrollo activo.
+Version **0.2.0** under active development.

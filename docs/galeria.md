@@ -1,35 +1,36 @@
-# Galería de vistas
+# View Gallery
 
-La galería pública contiene **72 vistas simuladas a 1920×1080, escala 1**:
+[Español](galeria.es.md)
 
-- [Galería HTML interactiva](galeria/index.html) — filtros, búsqueda y ampliación con teclado.
-- [Galería en PDF](galeria/MNTG-galeria.pdf) — 72 páginas, una vista por página.
-- Capturas PNG individuales en `assets/screenshots/`.
+The public gallery contains **72 simulated 1920×1080 views at scale 1**:
 
-Las capturas se generan desde el código actual con `qmltestrunner` en modo
-offscreen y datos simulados fijos y coherentes (sin métricas aleatorias); no son
-capturas de la sesión real de nadie. La vista de música usa la pista real
-«Harder, Better, Faster, Stronger» de Daft Punk con su portada y letra, sin audio.
-Usan
-como fondo `assets/wallpaper/mntg-wallpaper.jpg` (*La novena ola*, de Ivan
-Aivazovsky, dominio público), muestran el logotipo MNTG con monograma SVG en la
-cabecera y los controles de la galería usan la fuente de iconos Phosphor incluida en
-`assets/fonts`. Incluyen la vista `surface.png` de `test_surfaceShowcase`
-(`quickshell/tst_preview.qml`), que comprueba la unión de paneles y OSD dentro
-del Surface Engine.
+- [Interactive HTML gallery](galeria/index.html) — filters, search, and keyboard zoom.
+- [PDF gallery](galeria/MNTG-galeria.pdf) — 72 pages, one view per page.
+- Individual PNG screenshots in `assets/screenshots/`.
 
-## Regenerar
+Screenshots are generated from the current code with `qmltestrunner` in
+offscreen mode and fixed, coherent simulated data (no random metrics); they are
+not captures of anyone's real session. The music view uses Daft Punk's actual
+track "Harder, Better, Faster, Stronger" with its cover and lyrics, without
+audio. They use `assets/wallpaper/mntg-wallpaper.jpg` (*The Ninth Wave*, by
+Ivan Aivazovsky, public domain) as their background, display the MNTG logo with
+its SVG monogram in the header, and the gallery controls use the Phosphor icon
+font included in `assets/fonts`. They include the `surface.png` view from
+`test_surfaceShowcase` (`quickshell/tst_preview.qml`), which verifies panel and
+OSD joining inside the Surface Engine.
 
-Requisitos: Qt 6 con `qmltestrunner` (paquete `qt6-declarative`), Pillow y,
-opcionalmente, Chromium/Google Chrome para el PDF.
+## Regenerate
+
+Requirements: Qt 6 with `qmltestrunner` (`qt6-declarative` package), Pillow,
+and optionally Chromium/Google Chrome for the PDF.
 
 ```sh
-python3 tools/build_gallery.py          # actualiza assets/screenshots y docs/galeria/index.html
-python3 tools/build_gallery.py --pdf    # además genera docs/galeria/MNTG-galeria.pdf
+python3 tools/build_gallery.py          # updates assets/screenshots and docs/galeria/index.html
+python3 tools/build_gallery.py --pdf    # also generates docs/galeria/MNTG-galeria.pdf
 ```
 
-El script ejecuta las suites `tst_preview`, `tst_gallery`, `tst_settings`,
-`tst_launcher`, `tst_displays`, `tst_connectivity`, `tst_notices` y
-`tst_tray`, verifica que las 72 imágenes existan y midan 1920×1080, y solo
-después reemplaza los assets. Las pruebas de humo se ejecutan con
+The script runs the `tst_preview`, `tst_gallery`, `tst_settings`,
+`tst_launcher`, `tst_displays`, `tst_connectivity`, `tst_notices`, and
+`tst_tray` suites, verifies that all 72 images exist and measure 1920×1080, and
+only then replaces the assets. Smoke tests are run with
 `quickshell/preview.sh`.

@@ -1,56 +1,57 @@
-# Licencias y créditos
+# Licenses and Credits
 
-## Código de MNTG
+[Español](licencias.es.md)
+
+## MNTG Code
 
 Copyright (C) 2026 Santiago Montenegro (Brimx).
 
-MNTG se distribuye bajo la **GNU General Public License v3.0 (GPL-3.0)**; el
-texto completo está en [LICENSE](../LICENSE). Se eligió GPL-3.0 porque el
-proyecto toma estructura e inspiración de funciones de otras shells GPL para
-Hyprland/Quickshell; los archivos QML, Lua y Python de MNTG son propios.
-Los estudios históricos y notas de hardware local están en `local/historial/`
-(no versionado).
+MNTG is distributed under the **GNU General Public License v3.0 (GPL-3.0)**;
+the full text is in [LICENSE](../LICENSE). GPL-3.0 was chosen because the
+project takes structure and feature inspiration from other GPL shells for
+Hyprland/Quickshell; MNTG's QML, Lua, and Python files are its own.
+Historical studies and local hardware notes are in `local/historial/`
+(not versioned).
 
-## Recursos locales excluidos del repo público
+## Local resources excluded from the public repository
 
-La carpeta `local/` está en `.gitignore` y no debe subirse:
+The `local/` folder is in `.gitignore` and must not be committed:
 
-- **Malorian**: arte de terceros; no se redistribuye. Se usa solo como saludo
-  local de Fastfetch cuando el archivo existe.
+- **Malorian**: third-party artwork; not redistributed. It is used only as a
+  local Fastfetch greeting when the file exists.
 
-## Fuentes incluidas
+## Included fonts
 
 - **Stack Sans** (Text, Headline, Notch): Copyright 2025 The Stack Sans Project
   Authors; SIL Open Font License 1.1 (`assets/fonts/LICENSE-StackSans-OFL.txt`).
 - **IBM Plex Mono**: Copyright 2017 IBM Corp.; SIL Open Font License 1.1
   (`assets/fonts/LICENSE-IBMPlex-OFL.txt`).
-- **Phosphor Icons**: Copyright 2020 Phosphor Icons; licencia MIT
-  (`assets/fonts/LICENSE-Phosphor.txt`). Se usan para todos los iconos de la
-  interfaz y de la galería HTML.
+- **Phosphor Icons**: Copyright 2020 Phosphor Icons; MIT license
+  (`assets/fonts/LICENSE-Phosphor.txt`). Used for all interface and HTML
+  gallery icons.
 
-Ver el inventario de fuentes en `assets/fonts/README.md`.
+See the font inventory in `assets/fonts/README.md`.
 
-## Recursos incluidos
+## Included assets
 
-- `assets/brand/logo-*.svg`: borradores de logotipo propios de MNTG. Aún no se
-  integran en la shell ni en Fastfetch; su licencia sigue la del proyecto.
-- `assets/brand/logo-sala.svg`: icono normal (Sala) de MNTG.
-- `assets/brand/monogram.svg` y `monogram_white.svg`: monograma MNTG; se combinan
-  por separado en el README y la galería, con variante clara/oscura.
-- `assets/wallpaper/mntg-wallpaper.jpg`: *La novena ola* de Ivan Aivazovsky
-  (1850), obra de dominio público; usado como fondo de la galería y la vista
-  previa.
-- `sesion/emoji-categorized.json.gz`: datos derivados de Unicode Emoji, CLDR y
-  glifos Nerd Font Generator; ver `sesion/emoji-datos-licencias.txt`.
-- `assets/music/harder-better-faster-stronger.jpg`: portada de demostración de
-  Daft Punk — *Harder, Better, Faster, Stronger* (*Discovery*, 2001), usada
-  únicamente como muestra de la interfaz; no se incluye audio.
-- `assets/screenshots/` y `docs/galeria/`: capturas simuladas generadas desde
-  el código actual con datos de demostración; no contienen datos personales.
+- `assets/brand/logo-*.svg`: MNTG's own logo drafts. Not yet integrated into
+  the shell or Fastfetch; their license follows the project's.
+- `assets/brand/logo-sala.svg`: MNTG's normal icon (Sala).
+- `assets/brand/monogram.svg` and `monogram_white.svg`: MNTG monogram; combined
+  separately in the README and gallery, with light/dark variants.
+- `assets/wallpaper/mntg-wallpaper.jpg`: *The Ninth Wave* by Ivan Aivazovsky
+  (1850), a public-domain work; used as the gallery and preview background.
+- `sesion/emoji-categorized.json.gz`: data derived from Unicode Emoji, CLDR,
+  and Nerd Font Generator glyphs; see `sesion/emoji-datos-licencias.txt`.
+- `assets/music/harder-better-faster-stronger.jpg`: demo cover of Daft Punk —
+  *Harder, Better, Faster, Stronger* (*Discovery*, 2001), used only as a UI
+  sample; no audio is included.
+- `assets/screenshots/` and `docs/galeria/`: simulated captures generated from
+  the current code with demo data; they contain no personal data.
 
-## Dependencias del sistema
+## System dependencies
 
 Qt 6, Quickshell, Hyprland, Foot, Fish, Fastfetch, Starship, btop, wl-clipboard,
-cliphist, PipeWire, NetworkManager, BlueZ, UPower, Power Profiles Daemon y el
-resto de herramientas se usan como dependencias externas, no se redistribuyen
-en este repositorio y conservan sus propias licencias.
+cliphist, PipeWire, NetworkManager, BlueZ, UPower, Power Profiles Daemon, and
+the other tools are used as external dependencies, are not redistributed in
+this repository, and keep their own licenses.
