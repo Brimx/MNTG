@@ -297,13 +297,14 @@ def _blend_hex(a, b, ratio):
 
 def render_foot_colors(theme):
     clean = validate_theme(theme)
-    bg = _blend_hex("0b0c0e", clean["surfaceContainer"], 0.45)
+    bg = _blend_hex("07090d", clean["surfaceContainer"], 0.38)
     fg = "f2ede4"
     p = clean["primary"]
     s = clean["secondary"]
     inv = clean["inversePrimary"]
     muted = clean["onSurfaceVariant"]
     out = clean["outline"]
+    selection = _blend_hex(inv, p, 0.4)
     reg0 = _blend_hex(bg, out, 0.12)
     reg1 = _blend_hex("e86a62", p, 0.18)
     reg2 = _blend_hex("7bbf8e", s, 0.28)
@@ -325,7 +326,8 @@ def render_foot_colors(theme):
         "[colors-dark]",
         f"background={bg}",
         f"foreground={fg}",
-        f"selection-background={inv}",
+        f"cursor={fg} {p}",
+        f"selection-background={selection}",
         f"selection-foreground={fg}",
         f"regular0={reg0}",
         f"regular1={reg1}",

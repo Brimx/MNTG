@@ -3,45 +3,49 @@
   "logo": {
     "type": "sixel",
     "position": "left",
-    "width": 24
+    "width": 16,
+    "padding": {"top": 1, "left": 2, "right": 2}
   },
   "display": {
     "separator": "  ",
     "key": {"width": 12},
-    "color": {"keys": "blue", "output": "white"},
+    "color": {"keys": "light_black", "output": "white", "separator": "light_black"},
     "percent": {"type": ["bar", "num"], "ndigits": 0},
+    "size": {"ndigits": 1},
     "bar": {
       "border": {"left": "[", "right": "]"},
       "char": {"elapsed": "█", "total": "░"},
-      "width": 16
+      "width": 8
     }
   },
   "modules": [
-    {"type": "custom", "format": "  {#blue}MNTG{#}"},
+    {"type": "custom", "format": "  {#blue}▌{#} {#white}MNTG{#}  {#light_black}·  papel y tinta{#}"},
     {"type": "break"},
 
-    {"type": "custom", "format": "  {#blue}Sistema{#}"},
+    {"type": "custom", "format": "  {#blue}▌ Sistema{#}"},
     {"type": "os", "key": "  Distro", "format": "{pretty-name}"},
     {"type": "kernel", "key": "  Kernel"},
     {"type": "packages", "key": "  Paquetes"},
     {"type": "uptime", "key": "  Activo"},
-    {"type": "custom", "format": "  {#light_black}──────────────────────────────────────────────{#}"},
+    {"type": "custom", "format": "  {#light_black}──────────────────────────────{#}"},
 
-    {"type": "custom", "format": "  {#blue}Equipo{#}"},
+    {"type": "custom", "format": "  {#blue}▌ Equipo{#}"},
     {"type": "cpu", "key": "  CPU", "format": "{name}"},
     {"type": "command", "key": "  GPU", "text": "lspci -d ::03xx -mm 2>/dev/null | head -n 1 | awk -F'\"' '{v=$4; d=$6; gsub(/ Corporation| Inc\\.| Ltd\\.| Technologies.*/, \"\", v); gsub(/Core Ultra [0-9A-Za-z]+ Series Processors /, \"\", d); gsub(/ GPU$/, \"\", d); print v \" \" d}'"},
     {"type": "display", "key": "  Pantalla", "format": "{width}x{height} @ {refresh-rate} Hz [{type}]"},
     {"type": "cpuusage", "key": "  Carga CPU"},
-    {"type": "memory", "key": "  RAM", "format": "{used} / {total}  {percentage-bar} {percentage}"},
-    {"type": "disk", "folders": "/", "key": "  Disco /", "format": "{size-used} / {size-total}  {size-percentage-bar} {size-percentage}"},
-    {"type": "battery", "key": "  Batería"},
-    {"type": "custom", "format": "  {#light_black}──────────────────────────────────────────────{#}"},
+    {"type": "memory", "key": "  RAM", "format": "{used}/{total}  {percentage-bar} {percentage}"},
+    {"type": "disk", "folders": "/", "key": "  Disco /", "format": "{size-used}/{size-total}  {size-percentage-bar} {size-percentage}"},
+    {"type": "battery", "key": "  Batería", "format": "{capacity}  {status}"},
+    {"type": "custom", "format": "  {#light_black}──────────────────────────────{#}"},
 
-    {"type": "custom", "format": "  {#blue}Sesión{#}"},
+    {"type": "custom", "format": "  {#blue}▌ Sesión{#}"},
     {"type": "title", "key": "  Usuario", "format": "{user-name}@{host-name}"},
     {"type": "host", "key": "  Equipo", "format": "{name}"},
     {"type": "wm", "key": "  Compositor"},
     {"type": "shell", "key": "  Shell"},
-    {"type": "terminal", "key": "  Terminal"}
+    {"type": "terminal", "key": "  Terminal"},
+    {"type": "break"},
+    {"type": "colors", "paddingLeft": 2}
   ]
 }
