@@ -37,6 +37,10 @@ TestCase {
         compare(panel.overlay,"menu")
         keyClick(Qt.Key_Escape)
         compare(panel.overlay,"")
+        keyClick(Qt.Key_Menu)
+        compare(panel.overlay,"menu")
+        keyClick(Qt.Key_Escape)
+        compare(panel.overlay,"")
         keyClick(Qt.Key_Escape)
         compare(demo.currentPage,"")
     }
