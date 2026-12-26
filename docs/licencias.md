@@ -46,7 +46,7 @@ See the font inventory in `assets/fonts/README.md`.
 - `assets/music/harder-better-faster-stronger.jpg`: demo cover of Daft Punk —
   *Harder, Better, Faster, Stronger* (*Discovery*, 2001), used only as a UI
   sample; no audio is included.
-- `assets/screenshots/` and `docs/galeria/`: simulated captures generated from
+- `assets/preview.webp` and the `gallery` branch: simulated captures generated from
   the current code with demo data; they contain no personal data.
 
 ## System dependencies

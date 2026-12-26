@@ -47,7 +47,7 @@ Ver el inventario de fuentes en `assets/fonts/README.es.md`.
 - `assets/music/harder-better-faster-stronger.jpg`: portada de demostración de
   Daft Punk — *Harder, Better, Faster, Stronger* (*Discovery*, 2001), usada
   únicamente como muestra de la interfaz; no se incluye audio.
-- `assets/screenshots/` y `docs/galeria/`: capturas simuladas generadas desde
+- `assets/preview.webp` y la rama `gallery`: capturas simuladas generadas desde
   el código actual con datos de demostración; no contienen datos personales.
 
 ## Dependencias del sistema

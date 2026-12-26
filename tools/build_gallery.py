@@ -1,5 +1,8 @@
 #!/usr/bin/python3
-"""Regenera las 76 capturas 1920×1080 y la galería HTML/PDF de MNTG.
+"""Genera las capturas 1920×1080 y la galería HTML/PDF de MNTG en build/gallery.
+
+La galería no se versiona en main: tools/release.py la publica en la rama
+`gallery`, que tiene un solo commit y se reemplaza en cada versión.
 
 Uso:
   python3 tools/build_gallery.py            # capturas + HTML
@@ -9,6 +12,7 @@ Requiere qmltestrunner de Qt 6 y, para las capturas, las fuentes locales
 incluidas en assets/fonts (si faltan, Qt usará las fuentes del sistema).
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import html
 import os
 from pathlib import Path
@@ -19,8 +23,12 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 SHELL = ROOT / "quickshell"
-ASSETS = ROOT / "assets" / "screenshots"
-GALLERY = ROOT / "docs" / "galeria"
+GALLERY = ROOT / "build" / "gallery"
+ASSETS = GALLERY / "screenshots"
+PREVIEW = ROOT / "assets" / "preview.webp"
+# Copias para que la rama de la galería funcione sola.
+SHARED = ("fonts/Phosphor.ttf", "fonts/LICENSE-Phosphor.txt", "wallpaper/mntg-wallpaper.jpg",
+          "brand/logo-sala.svg", "brand/monogram.svg")
 QMLTESTRUNNER = "/usr/lib/qt6/bin/qmltestrunner"
 
 # (archivo, título, grupo) — orden de la galería MNTG
@@ -118,9 +126,9 @@ SUITES = (
 UNLISTED = {"clipboard-marks", "launcher-pins-keyboard", "notices-default", "rec-pill", "recording-gamebar",
             "settings-notifications-selected", "settings-shortcuts-restore"}
 
-STYLE = """@font-face{font-family:Phosphor;src:url("../../assets/fonts/Phosphor.ttf") format("truetype");font-display:block}
+STYLE = """@font-face{font-family:Phosphor;src:url("assets/fonts/Phosphor.ttf") format("truetype");font-display:block}
 *{box-sizing:border-box}body{margin:0;background:#0b1018;color:#f3efe6;font:15px system-ui;position:relative;min-height:100vh}
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:#0b1018 url("../../assets/wallpaper/mntg-wallpaper.jpg") center/cover no-repeat;opacity:.36}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:#0b1018 url("assets/wallpaper/mntg-wallpaper.jpg") center/cover no-repeat;opacity:.36}
 body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,13,20,.58),rgba(9,13,20,.86))}
 header,nav,main{max-width:1680px;margin:auto;padding:0 4vw;position:relative}
 header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;padding-top:30px}
@@ -158,28 +166,34 @@ dlg.onkeydown=e=>{if(e.key==='ArrowRight')show(at+1);if(e.key==='ArrowLeft')show
 GROUPS = ["Todas", "Escritorio", "Control", "Lanzador", "Actividad", "Herramientas", "Personal", "Equipo", "Sistema", "Detalles"]
 
 
-def run_suites(out):
+def run_suite(out, suite):
+    folder = out / Path(suite).stem
+    folder.mkdir()
     env = {
         "PATH": "/usr/bin:/bin",
-        "HOME": str(out),
-        "XDG_RUNTIME_DIR": str(out),
-        "XDG_CACHE_HOME": str(out / ".cache"),
+        "HOME": str(folder),
+        "XDG_RUNTIME_DIR": str(folder),
+        "XDG_CACHE_HOME": str(folder / ".cache"),
         "LANG": "C.UTF-8",
         "QT_QPA_PLATFORM": "offscreen",
         "QT_SCALE_FACTOR": "1",
         "QT_QUICK_BACKEND": "software",
     }
-    for suite in SUITES:
-        log = out / (suite + ".log")
-        with log.open("wb") as handle:
-            result = subprocess.run(
-                [QMLTESTRUNNER, "-input", str(SHELL / suite)],
-                cwd=out, env=env, stdout=handle, stderr=subprocess.STDOUT, timeout=90,
-            )
-        text = log.read_text(errors="replace")
-        if result.returncode or "FAIL!" in text:
-            tail = "\n".join(text.splitlines()[-18:])
-            raise SystemExit(f"Falló {suite}:\n{tail}")
+    result = subprocess.run([QMLTESTRUNNER, "-input", str(SHELL / suite)], cwd=folder, env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=150)
+    text = result.stdout.decode(errors="replace")
+    if result.returncode or "FAIL!" in text:
+        tail = "\n".join(text.splitlines()[-18:])
+        raise SystemExit(f"Falló {suite}:\n{tail}")
+    return folder
+
+
+def run_suites(out):
+    # Cada suite en su carpeta; se reúnen en orden para que el resultado no dependa de cuál acabe antes.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for folder in list(pool.map(lambda suite: run_suite(out, suite), SUITES)):
+            for image in folder.glob("*.png"):
+                image.replace(out / image.name)
 
 
 def render_html():
@@ -187,7 +201,7 @@ def render_html():
     for index, (name, title, group) in enumerate(SHOTS, 1):
         articles.append(
             f'<article data-group="{html.escape(group)}" data-name="{name}"><button>'
-            f'<img loading="lazy" alt="{html.escape(title)}" src="../../assets/screenshots/{name}.png">'
+            f'<img loading="lazy" alt="{html.escape(title)}" src="screenshots/{name}.webp">'
             f'<span><b>{index:02d}</b>{html.escape(title)}<small>{html.escape(group)}</small></span>'
             f'</button></article>'
         )
@@ -196,9 +210,9 @@ def render_html():
         '<!doctype html><html lang="es"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>MNTG · Galería</title>'
-        '<link rel="icon" type="image/svg+xml" href="../../assets/brand/logo-sala.svg">'
+        '<link rel="icon" type="image/svg+xml" href="assets/brand/logo-sala.svg">'
         f'<style>{STYLE}</style>'
-        '<header><div class="brand"><span class="mark"><img class="icon" src="../../assets/brand/logo-sala.svg" alt=""><img class="wordmark" src="../../assets/brand/monogram.svg" alt="MNTG"></span>'
+        '<header><div class="brand"><span class="mark"><img class="icon" src="assets/brand/logo-sala.svg" alt=""><img class="wordmark" src="assets/brand/monogram.svg" alt="MNTG"></span>'
         '<div><h1>MNTG · Galería</h1>'
         f'<p>{len(SHOTS)} vistas simuladas · 1920 × 1080 · 100 % · Selecciona una para ampliarla. Usa ← y → para recorrerlas.</p></div></div>'
         '<input type="search" placeholder="Buscar vista o número" aria-label="Buscar vista"></header>'
@@ -214,6 +228,20 @@ def render_html():
     )
     GALLERY.mkdir(parents=True, exist_ok=True)
     (GALLERY / "index.html").write_text(document, encoding="utf-8")
+    for relative in SHARED:
+        target = GALLERY / "assets" / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "assets" / relative, target)
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    lines = [f"# MNTG {version} · Gallery", "",
+             f"{len(SHOTS)} simulated 1920×1080 views. This branch holds a single commit that is replaced on every",
+             "release; the code lives in [`main`](https://github.com/Brimx/MNTG). Download it and open",
+             "`index.html` for the interactive version, or get the",
+             "[PDF](https://github.com/Brimx/MNTG/releases/latest/download/MNTG-galeria.pdf).", ""]
+    for group in GROUPS[1:]:
+        lines += [f"## {group}", ""]
+        lines += [f"- [{title}](screenshots/{name}.webp)" for name, title, section in SHOTS if section == group] + [""]
+    (GALLERY / "README.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 def find_chromium():
@@ -241,11 +269,11 @@ def render_pdf():
     document = (GALLERY / "index.html").read_text(encoding="utf-8")
     try:
         folder.mkdir(parents=True, exist_ok=True)
-        # El PDF usa JPEG de alta calidad para no duplicar 70 MB de PNG.
+        # Chromium incrusta JPEG tal cual; WebP lo convertiría a un formato sin pérdida.
         for name, _, _ in SHOTS:
-            with Image.open(ASSETS / (name + ".png")) as image:
+            with Image.open(ASSETS / (name + ".webp")) as image:
                 image.convert("RGB").save(folder / (name + ".jpg"), quality=90, optimize=True, subsampling=1)
-            document = document.replace(f'src="../../assets/screenshots/{name}.png"', f'src="{tag}/{name}.jpg"')
+            document = document.replace(f'src="screenshots/{name}.webp"', f'src="{tag}/{name}.jpg"')
         print_html.write_text(document, encoding="utf-8")
         command = [browser, "--headless", "--no-sandbox", "--disable-gpu",
                    "--no-pdf-header-footer", "--virtual-time-budget=5000",
@@ -262,7 +290,7 @@ def render_pdf():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pdf", action="store_true", help="Generar también docs/galeria/MNTG-galeria.pdf")
+    parser.add_argument("--pdf", action="store_true", help="Generar también build/gallery/MNTG-galeria.pdf")
     parser.add_argument("--html-only", action="store_true", help="Solo regenerar el HTML (no las capturas)")
     args = parser.parse_args()
     if args.html_only:
@@ -292,10 +320,16 @@ def main():
                 if image.size != (1920, 1080):
                     raise SystemExit(f"{path.name}: se esperaba 1920x1080, hay {image.size}")
         ASSETS.mkdir(parents=True, exist_ok=True)
-        for old in ASSETS.glob("*.png"):
+        for old in ASSETS.glob("*.webp"):
             old.unlink()
-        for shot in SHOTS:
-            shutil.copy2(out / (shot[0] + ".png"), ASSETS / (shot[0] + ".png"))
+
+        def convert(shot):
+            with Image.open(out / (shot[0] + ".png")) as image:
+                image.convert("RGB").save(ASSETS / (shot[0] + ".webp"), quality=86, method=6)
+
+        with ThreadPoolExecutor() as pool:
+            list(pool.map(convert, SHOTS))
+        shutil.copyfile(ASSETS / "preview.webp", PREVIEW)
     render_html()
     print(f"Galería HTML: {GALLERY / 'index.html'}")
     if args.pdf:

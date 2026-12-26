@@ -20,6 +20,7 @@ jobs:
             echo "El tag ${GITHUB_REF_NAME} no coincide con VERSION=${version}" >&2
             exit 1
           fi
+      # tools/release.py adjunta después el PDF, que no se versiona.
       - name: Crear o actualizar GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,11 +33,10 @@ jobs:
             else
               gh release edit "${GITHUB_REF_NAME}" --title "MNTG ${version}"
             fi
-            gh release upload "${GITHUB_REF_NAME}" docs/galeria/MNTG-galeria.pdf --clobber
           elif [ -f "${notes}" ]; then
-            gh release create "${GITHUB_REF_NAME}" docs/galeria/MNTG-galeria.pdf \
+            gh release create "${GITHUB_REF_NAME}" \
               --title "MNTG ${version}" --notes-file "${notes}" --verify-tag
           else
-            gh release create "${GITHUB_REF_NAME}" docs/galeria/MNTG-galeria.pdf \
+            gh release create "${GITHUB_REF_NAME}" \
               --title "MNTG ${version}" --generate-notes --verify-tag
           fi

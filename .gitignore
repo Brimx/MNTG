@@ -3,6 +3,8 @@ local/
 __pycache__/
 *.pyc
 daemon/target/
+# La galería se publica en la rama gallery
+build/
 *.tmp
 .DS_Store
 

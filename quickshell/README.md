@@ -6,7 +6,7 @@ The current revision separates the bar into workspaces, clock, and status.
 Selected buttons use ivory paper, ink, and an accent mark. Current visual
 composition and decisions are in [Patterns and decisions](REFERENCIAS.md).
 
-![Preview with simulated data](../assets/screenshots/preview.png)
+![Preview with simulated data](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/preview.webp)
 
 ## Tests without opening windows on the desktop
 
@@ -226,10 +226,10 @@ TTY/Wayland:** validate atmosphere, relief, text contrast, and real performance.
 
 ## Overview
 
-![Overview grid simulation with two outputs and four special workspaces](../assets/screenshots/overview.png)
+![Overview grid simulation with two outputs and four special workspaces](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/overview.webp)
 
 Overview opens directly to the grid without a header. Tab switches to the next
-monitor. The [Performance](../assets/screenshots/activity-performance.png) tab
+monitor. The [Performance](https://github.com/Brimx/MNTG/blob/gallery/screenshots/activity-performance.webp) tab
 opens from the clock, in Activity. It shows load, capacity, per-interface
 traffic, battery, and maximum temperature. Leaving the tab unloads the
 monitor. Settings keeps detailed processes and sensors.
@@ -276,9 +276,9 @@ keeps keyboard layout switching. With the lab running, IPC targets are
 coexist with Control, Activity, or Notices as a top panel; it unloads on close,
 lock, or fullscreen.
 
-![Simulated history](../assets/screenshots/clipboard.png)
+![Simulated history](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/clipboard.webp)
 
-![Simulated emojis](../assets/screenshots/emoji.png)
+![Simulated emojis](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/emoji.webp)
 
 Typing filters with fuzzy matches. In the clipboard, ← and → move across
 sections when the cursor is at the edge of the text; Ctrl+← and Ctrl+→ always do,
@@ -307,7 +307,7 @@ latency and check real glyphs and scales.
 
 ## Appearance and wallpapers
 
-![Selector with simulated landscapes](../assets/screenshots/appearance.png)
+![Selector with simulated landscapes](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/appearance.webp)
 
 The selector palette is computed from a thumbnail up to 320 px. The applied
 image keeps its original resolution. The catalog loads visible images on
@@ -348,7 +348,7 @@ in both pickers. Measure memory and CPU before considering video.
 
 ## Gamebar
 
-[Simulated view](../assets/screenshots/gamebar.png). Control includes a Gamebar
+[Simulated view](https://github.com/Brimx/MNTG/blob/gallery/screenshots/gamebar.webp). Control includes a Gamebar
 shortcut. Super+G opens or closes Gamebar on the active monitor. Escape closes
 it. The panel supports fullscreen and is dismissed on lock. Super+Alt+G keeps
 the jump to workspace 10.
@@ -372,13 +372,13 @@ the jump to workspace 10.
 ## Desktop and windows
 
 Right-click on a free background area opens the
-[monitor menu](../assets/screenshots/desktop-menu.png). The window is placed in
+[monitor menu](https://github.com/Brimx/MNTG/blob/gallery/screenshots/desktop-menu.webp). The window is placed in
 the output's local coordinates. It supports arrows, Home, End, Enter, Escape,
 and closes when focus is lost. Terminal and Thunar use the XDG desktop or the
 lab's home directory. Random wallpaper is previewed before applying.
 Wallpapers remain shared across outputs. Displays opens the query page.
 
-[Windows and rules](../assets/screenshots/desktop-windows.png) lets you preview
+[Windows and rules](https://github.com/Brimx/MNTG/blob/gallery/screenshots/desktop-windows.webp) lets you preview
 border and corners, enable shadow and blur, and choose which groups of new
 windows go to their special workspaces. Restore prepares the initial values.
 Apply saves and reloads Hyprland. If reload fails, the previous configuration
@@ -391,7 +391,7 @@ restoration, and opening Thunar.
 
 ## Activity and audio
 
-The [Weather](../assets/screenshots/weather.png) tab queries the chosen
+The [Weather](https://github.com/Brimx/MNTG/blob/gallery/screenshots/weather.webp) tab queries the chosen
 location. Search sends the name and selecting a result activates the query by
 coordinates. Disabling keeps the location so it can be re-enabled. The view
 uses the next 24 hours from the reading time and seven days of highs and lows.
@@ -404,19 +404,19 @@ under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Check the
 [API terms](https://open-meteo.com/en/terms) before distributing.
 
 The clock opens Music when a player exists and
-[Calendar](../assets/screenshots/calendar.png) otherwise. Calendar works without
+[Calendar](https://github.com/Brimx/MNTG/blob/gallery/screenshots/calendar.webp) otherwise. Calendar works without
 network or an agenda. Arrows move by day or week, Home and End go to Monday
 and Sunday, Page Up and Page Down change month, and Shift with those keys
 changes year. Today returns to the local date. Changing day keeps a selection
 different from today.
 
-The clock opens [Activity](../assets/screenshots/activity.png). Transport
-remains visible in [Lyrics](../assets/screenshots/lyrics.png) and
-[Equalizer](../assets/screenshots/equalizer.png). With compatible MPRIS,
+The clock opens [Activity](https://github.com/Brimx/MNTG/blob/gallery/screenshots/activity.webp). Transport
+remains visible in [Lyrics](https://github.com/Brimx/MNTG/blob/gallery/screenshots/lyrics.webp) and
+[Equalizer](https://github.com/Brimx/MNTG/blob/gallery/screenshots/equalizer.webp). With compatible MPRIS,
 playback can be scrubbed from the track or a synchronized line. The meter shows
 output peaks and can include other applications.
 
-The [mixer](../assets/screenshots/mixer.png) lets you change devices, balance,
+The [mixer](https://github.com/Brimx/MNTG/blob/gallery/screenshots/mixer.webp) lets you change devices, balance,
 mono, volume, and per-stream destination. To remove the filter, disable mono
 and apply flat bands. If the output changes while editing, verify the
 destination before applying again. Validating routes and sound with hardware is
@@ -427,9 +427,9 @@ font is JetBrainsMono Nerd Font Mono. If unavailable, IBM Plex Mono is used.
 
 ## Launcher 06
 
-[Simulated view](../assets/screenshots/launcher.png) ·
-[Pinned organization](../assets/screenshots/pins.png) ·
-[Carousel](../assets/screenshots/launcher-walls.png)
+[Simulated view](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher.webp) ·
+[Pinned organization](https://github.com/Brimx/MNTG/blob/gallery/screenshots/pins.webp) ·
+[Carousel](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-walls.webp)
 
 Releasing left Super makes Hyprland send `drawers toggle launcher`. The bottom
 `apps` picker uses SurfaceWindow and can coexist with Control. Type to search
@@ -448,20 +448,20 @@ and Enter select and open. Escape goes back by levels.
   exit.
 - Type `>` to see commands in English. Actions resolve inside the launcher. Add
   text to filter and press Esc to go back.
-- [`> wallpaper`](../assets/screenshots/launcher-walls.png) or `> wall` shows a
-  horizontal row of wallpapers. [`> theme`](../assets/screenshots/launcher-theme.png)
+- [`> wallpaper`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-walls.webp) or `> wall` shows a
+  horizontal row of wallpapers. [`> theme`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-theme.webp)
   shows the five variants of the applied wallpaper. If there is no wallpaper
   yet, Enter opens the gallery. Use ← and →, wheel, or click to preview. Only
   Enter saves. Esc or close cancels the preview.
-- [`> power`](../assets/screenshots/launcher-power.png) shows power profiles in
+- [`> power`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-power.webp) shows power profiles in
   a row. Use ← and → and confirm with Enter. The system receives a request via
   Power Profiles Daemon. The launcher checks the result on the Vivobook and
   flags unconfirmed components. Power policy is queried in
   `sesion/adapters/power_status.py`.
-  [`> audio`](../assets/screenshots/launcher-audio.png) shows volume and mute
+  [`> audio`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-audio.webp) shows volume and mute
   for each output and microphone. Choose with ↑ and ↓ and press Enter to
   activate the profile or change the default device.
-- [`> monitors`](../assets/screenshots/launcher-monitors.png) queries active
+- [`> monitors`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-monitors.webp) queries active
   displays, resolution, refresh rate, scale, and position. Enter refreshes
   data.
 - The catalog is read on open. Hot updates while open, reliable single-instance
@@ -494,24 +494,24 @@ preferences belong to MNTG's private environment.
 
 | Group | Page | Scope in this version |
 |---|---|---|
-| Personal | [Appearance](../assets/screenshots/settings-appearance.png) | Gallery, color modes, palette editing, apply, and undo. Session reduced motion and persistent [texture intensity](../assets/screenshots/settings-texture.png). |
-| | [Panels](../assets/screenshots/settings-panels.png) | Bar visibility, auto-hide with top threshold (`4/6/10/16 px`), unified or island bar compatible with Surface Engine, density, history, preferences, and launcher pin editor. |
-| | [Notifications](../assets/screenshots/settings-notifications.png) | Temporary or indefinite Do Not Disturb, notice duration, and apps allowed through Do Not Disturb (chosen among those that have notified). [Critical](../assets/screenshots/notices-critical.png) notices always pass through, and their [pop-up](../assets/screenshots/notices-critical-toast.png) does not expire. All persist in `shell.json`; a timed mute keeps its end time across shell restarts. Nothing is shown while locked. [Grouped center](../assets/screenshots/notices.png) with in-memory history (100/25 per app), actions, and [collapsible tray](../assets/screenshots/tray.png) in the bar. |
-| | Shortcuts and gestures | [Gestures](../assets/screenshots/settings-gestures.png) shows five ASCP1200 touchpad zones and gestures configured in Hyprland. Selecting a zone explains its function without running it. Keyboard keeps the filterable query. These can be customized, by capture or typing, with [conflict detection](../assets/screenshots/settings-shortcut-conflict.png): Settings, Project, clipboard, emojis, Control, F12, Super+Shift+S (when `hyprpicker` is present), Super+Shift+Alt+S, Super+Alt+O, Super+Shift+C, and Super+Tab. Each can be restored on its own, and **Restore all** asks for confirmation. A lone F key can only replace another F key. Original combinations are reserved for restoring them. |
-| | [Captures](../assets/screenshots/settings-captures.png) | Screenshot and recording folders (typed or with **Choose…**, labeled *Elegir…*), save or copy only, notice, and automatic editing with swappy. Stored in `capture.json`; `MNTG_SCREENSHOT_DIR` and `MNTG_RECORD_DIR` take precedence. |
-| | [Applications](../assets/screenshots/settings-apps-theme.png) | Private profiles for Firefox (`userChrome.css`, `userContent.css`, `user.js`) and Thunar (GTK 3/4 overlay, settings, and private fonts). Enable prepares files; Remove deletes them. Does not touch global GTK/Qt, GSettings, MIME, or shared profiles. |
-| Hardware | [Displays](../assets/screenshots/settings-displays.png) | Interactive map with drag/keyboard, mode, sharp scaling, rotation, mirroring, profiles, and 30 s reversible test countdown. [Project](../assets/screenshots/control-project.png) in Control with four modes. |
-| | [Network and VPN](../assets/screenshots/settings-connectivity.png) | Wi-Fi, Ethernet, saved profiles, and VPN with editing, activation, and confirmed forgetting without exposing secrets; nmtui access with Foot. |
+| Personal | [Appearance](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-appearance.webp) | Gallery, color modes, palette editing, apply, and undo. Session reduced motion and persistent [texture intensity](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-texture.webp). |
+| | [Panels](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-panels.webp) | Bar visibility, auto-hide with top threshold (`4/6/10/16 px`), unified or island bar compatible with Surface Engine, density, history, preferences, and launcher pin editor. |
+| | [Notifications](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-notifications.webp) | Temporary or indefinite Do Not Disturb, notice duration, and apps allowed through Do Not Disturb (chosen among those that have notified). [Critical](https://github.com/Brimx/MNTG/blob/gallery/screenshots/notices-critical.webp) notices always pass through, and their [pop-up](https://github.com/Brimx/MNTG/blob/gallery/screenshots/notices-critical-toast.webp) does not expire. All persist in `shell.json`; a timed mute keeps its end time across shell restarts. Nothing is shown while locked. [Grouped center](https://github.com/Brimx/MNTG/blob/gallery/screenshots/notices.webp) with in-memory history (100/25 per app), actions, and [collapsible tray](https://github.com/Brimx/MNTG/blob/gallery/screenshots/tray.webp) in the bar. |
+| | Shortcuts and gestures | [Gestures](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-gestures.webp) shows five ASCP1200 touchpad zones and gestures configured in Hyprland. Selecting a zone explains its function without running it. Keyboard keeps the filterable query. These can be customized, by capture or typing, with [conflict detection](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-shortcut-conflict.webp): Settings, Project, clipboard, emojis, Control, F12, Super+Shift+S (when `hyprpicker` is present), Super+Shift+Alt+S, Super+Alt+O, Super+Shift+C, and Super+Tab. Each can be restored on its own, and **Restore all** asks for confirmation. A lone F key can only replace another F key. Original combinations are reserved for restoring them. |
+| | [Captures](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-captures.webp) | Screenshot and recording folders (typed or with **Choose…**, labeled *Elegir…*), save or copy only, notice, and automatic editing with swappy. Stored in `capture.json`; `MNTG_SCREENSHOT_DIR` and `MNTG_RECORD_DIR` take precedence. |
+| | [Applications](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-apps-theme.webp) | Private profiles for Firefox (`userChrome.css`, `userContent.css`, `user.js`) and Thunar (GTK 3/4 overlay, settings, and private fonts). Enable prepares files; Remove deletes them. Does not touch global GTK/Qt, GSettings, MIME, or shared profiles. |
+| Hardware | [Displays](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-displays.webp) | Interactive map with drag/keyboard, mode, sharp scaling, rotation, mirroring, profiles, and 30 s reversible test countdown. [Project](https://github.com/Brimx/MNTG/blob/gallery/screenshots/control-project.webp) in Control with four modes. |
+| | [Network and VPN](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-connectivity.webp) | Wi-Fi, Ethernet, saved profiles, and VPN with editing, activation, and confirmed forgetting without exposing secrets; nmtui access with Foot. |
 | | Bluetooth | Radio, manual scan, device detail (pair, trust, alias, block, and confirmed forget), and Audio access. |
-| | [Audio](../assets/screenshots/settings-audio.png) | Session mixer. Ports and profiles through pwvucontrol. |
-| | [Energy](../assets/screenshots/settings-energy.png) | Status, profile query, limit with direct apply and verification read, keep-awake, lock, and suspend when available (suspend is disabled while recording). |
-| | [Keyboard and RGB](../assets/screenshots/settings-keyboard.png) | Saved color and brightness. Rainbow only with a compatible provider and access to the control UI. |
-| System | [Apps and startup](../assets/screenshots/settings-startup.png) | Pins, launcher, and launch of private helpers. External XDG entries are shown read-only. |
-| | [Services](../assets/screenshots/settings-services.png) | Start and stop the five available private helpers: authorization (Polkit), Bluetooth media (MPRIS), gestures, monitor watcher (`monitor_watch.py`), and audio inhibitor (`audio_inhibit.py`), avoiding duplicates with already-active `systemd --user` units. `keyd` and portals remain read-only. |
+| | [Audio](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-audio.webp) | Session mixer. Ports and profiles through pwvucontrol. |
+| | [Energy](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-energy.webp) | Status, profile query, limit with direct apply and verification read, keep-awake, lock, and suspend when available (suspend is disabled while recording). |
+| | [Keyboard and RGB](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-keyboard.webp) | Saved color and brightness. Rainbow only with a compatible provider and access to the control UI. |
+| System | [Apps and startup](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-startup.webp) | Pins, launcher, and launch of private helpers. External XDG entries are shown read-only. |
+| | [Services](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-services.webp) | Start and stop the five available private helpers: authorization (Polkit), Bluetooth media (MPRIS), gestures, monitor watcher (`monitor_watch.py`), and audio inhibitor (`audio_inhibit.py`), avoiding duplicates with already-active `systemd --user` units. `keyd` and portals remain read-only. |
 | | Privacy | Pause new captures without reading history, previews, and capture/lock state. |
 | | Diagnostics | Point-in-time read of memory, versions, battery, and portal. No FPS estimates. |
-| | [Performance](../assets/screenshots/settings-performance.png) | CPU, RAM, network, temperatures, GPU, battery, root, activity, and processes by memory. Direct `/proc` and `/sys` read; automatic query after 1 s idle while the view is visible, shared pause, interface selector, and charts of the last 60 CPU, RAM, and GPU reads. Gaps indicate pauses or missing data. |
-| | [Storage](../assets/screenshots/settings-storage.png) | Disk and partition selector, usage, free and available space. [Mount, unmount, and eject](../assets/screenshots/settings-storage-usb.png) with confirmation and fresh identity check. UDisks events and backup query every 30 s while the panel is visible. |
+| | [Performance](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-performance.webp) | CPU, RAM, network, temperatures, GPU, battery, root, activity, and processes by memory. Direct `/proc` and `/sys` read; automatic query after 1 s idle while the view is visible, shared pause, interface selector, and charts of the last 60 CPU, RAM, and GPU reads. Gaps indicate pauses or missing data. |
+| | [Storage](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-storage.webp) | Disk and partition selector, usage, free and available space. [Mount, unmount, and eject](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-storage-usb.webp) with confirmation and fresh identity check. UDisks events and backup query every 30 s while the panel is visible. |
 
 From quickshell, `python3 -B test_settings_ui.py` traverses the 18 pages and
 tests Control, drafts, keyboard, lock, system metrics, private app profiles, and

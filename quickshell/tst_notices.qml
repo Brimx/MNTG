@@ -199,7 +199,7 @@ TestCase {
         NoticeCard { width: 340; toast: true }
     }
     function test_thumbnail_shows_without_body() {
-        const picture = String(Qt.resolvedUrl("../assets/screenshots/preview.png"))
+        const picture = String(Qt.resolvedUrl("../assets/wallpaper/mntg-wallpaper.jpg"))
         const notice = {summary:"Captura", body:"", actions:[], image:picture}
         const view = createTemporaryObject(thumbCard, demo.view, {entry:{id:5, notice, time:new Date()}})
         verify(view.hasPicture)

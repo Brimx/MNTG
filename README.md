@@ -14,7 +14,7 @@ QML over Quickshell + Python supervisor and Rust daemon · version 0.3.0</p>
 
 <p align="center"><a href="README.es.md">Español</a></p>
 
-![MNTG preview over the gallery wallpaper](assets/screenshots/preview.png?v=0.3.0)
+![MNTG preview over the gallery wallpaper](assets/preview.webp)
 
 MNTG is a complete, self-contained shell for Hyprland. It includes a bar,
 docked surfaces, panels, launcher, control center, notifications, dynamic
@@ -139,10 +139,10 @@ The gallery contains **76 simulated 1920×1080 views at scale 1** generated
 from the current code, over *The Ninth Wave* by Ivan Aivazovsky (public
 domain) and with Phosphor iconography:
 
-- [Interactive HTML gallery](docs/galeria/index.html) — group filters, search,
+- [Interactive HTML gallery](https://github.com/Brimx/MNTG/tree/gallery) — group filters, search,
   keyboard zoom, and Phosphor icon controls.
-- [PDF gallery](docs/galeria/MNTG-galeria.pdf) — 76 pages.
-- Individual PNG captures in `assets/screenshots/`.
+- [PDF gallery](https://github.com/Brimx/MNTG/releases/latest/download/MNTG-galeria.pdf) — 76 pages.
+- Individual WebP captures in the `gallery` branch, replaced on every release.
 
 | Group | Views |
 | --- | --- |
@@ -182,7 +182,7 @@ sesion/adapters/  Optional adapters (ASUS, EPP/LAVD, RGB, gestures)
 Terminal/         Foot/Fish/Starship/Fastfetch/btop profile
 packaging/        SDDM entry template
 assets/           Logo (brand/), fonts with licenses (fonts/), gallery
-                  wallpaper (wallpaper/), demo cover (music/), and captures (screenshots/)
+                  wallpaper (wallpaper/), and demo cover (music/)
 docs/             Installation, requirements, architecture, gallery, and licenses
 tools/            Gallery generator and reference experiments
 local/            Malorian artwork and local notes (ignored by git)

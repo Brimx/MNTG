@@ -4,9 +4,12 @@
 
 The public gallery contains **76 simulated 1920×1080 views at scale 1**:
 
-- [Interactive HTML gallery](galeria/index.html) — filters, search, and keyboard zoom.
-- [PDF gallery](galeria/MNTG-galeria.pdf) — 76 pages, one view per page.
-- Individual PNG screenshots in `assets/screenshots/`.
+- [Interactive HTML gallery](https://github.com/Brimx/MNTG/tree/gallery) — filters, search, and keyboard zoom; download the branch and open `index.html`.
+- [PDF gallery](https://github.com/Brimx/MNTG/releases/latest/download/MNTG-galeria.pdf) — 76 pages, one view per page.
+- Individual WebP screenshots in the `gallery` branch.
+
+The gallery is not versioned in `main`: the `gallery` branch holds a single
+commit that is replaced on every release, and the PDF is attached to each one.
 
 Screenshots are generated from the current code with `qmltestrunner` in
 offscreen mode and fixed, coherent simulated data (no random metrics); they are
@@ -25,12 +28,12 @@ Requirements: Qt 6 with `qmltestrunner` (`qt6-declarative` package), Pillow,
 and optionally Chromium/Google Chrome for the PDF.
 
 ```sh
-python3 tools/build_gallery.py          # updates assets/screenshots and docs/galeria/index.html
-python3 tools/build_gallery.py --pdf    # also generates docs/galeria/MNTG-galeria.pdf
+python3 tools/build_gallery.py          # writes build/gallery and assets/preview.webp
+python3 tools/build_gallery.py --pdf    # also generates the PDF
 ```
 
 The script runs the `tst_preview`, `tst_gallery`, `tst_settings`,
 `tst_launcher`, `tst_displays`, `tst_connectivity`, `tst_notices`, and
 `tst_tray` suites, verifies that all 76 images exist and measure 1920×1080, and
-only then replaces the assets. Smoke tests are run with
+only then replaces the previous output. `tools/release.py` publishes the result. Smoke tests are run with
 `quickshell/preview.sh`.

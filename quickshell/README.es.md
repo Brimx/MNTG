@@ -4,7 +4,7 @@
 
 La revisión actual separa la barra en espacios, reloj y estado. Los botones seleccionados tienen papel marfil, tinta y marca de color. La composición y las decisiones visuales vigentes están en [Patrones y decisiones](REFERENCIAS.es.md).
 
-![Vista previa con datos simulados](../assets/screenshots/preview.png)
+![Vista previa con datos simulados](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/preview.webp)
 
 ## Pruebas sin abrir ventanas en el escritorio
 
@@ -78,9 +78,9 @@ La revisión visual aplica los principios de relieve, atmósfera y foco a la ide
 
 ## Vista general
 
-![Simulación de la cuadrícula con dos salidas y cuatro espacios especiales](../assets/screenshots/overview.png)
+![Simulación de la cuadrícula con dos salidas y cuatro espacios especiales](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/overview.webp)
 
-Vista general abre directamente la cuadrícula sin cabecera. Tab cambia al siguiente monitor. La pestaña [Rendimiento](../assets/screenshots/activity-performance.png) se abre desde el reloj, en Actividad. Muestra carga, capacidad, tráfico por interfaz, batería y temperatura máxima. Al salir de la pestaña se descarga el monitor. Ajustes conserva los procesos y sensores detallados.
+Vista general abre directamente la cuadrícula sin cabecera. Tab cambia al siguiente monitor. La pestaña [Rendimiento](https://github.com/Brimx/MNTG/blob/gallery/screenshots/activity-performance.webp) se abre desde el reloj, en Actividad. Muestra carga, capacidad, tráfico por interfaz, batería y temperatura máxima. Al salir de la pestaña se descarga el monitor. Ajustes conserva los procesos y sensores detallados.
 
 Super+Tab, el toque superior del touchpad y el botón + alternan la vista. El IPC es `qs ipc -p "$MNTG_SHELL" call overview toggle`. Se usa el mismo proceso de Quickshell. Funciona sobre el monitor enfocado. Cambiar de monitor activa su espacio actual.
 
@@ -98,9 +98,9 @@ Ambos selectores aparecen centrados en el borde inferior. Ver vista previa y Ocu
 
 **Super+V** abre el historial y **Super+.** abre emojis y símbolos. Super+Espacio conserva el cambio de teclado. Con el laboratorio iniciado, los destinos IPC son `drawers toggle clipboard` y `drawers toggle emoji`. El selector inferior puede convivir con Control, Actividad o Avisos como panel superior; se descarga al cerrar, bloquear o pasar a pantalla completa.
 
-![Historial simulado](../assets/screenshots/clipboard.png)
+![Historial simulado](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/clipboard.webp)
 
-![Emojis simulados](../assets/screenshots/emoji.png)
+![Emojis simulados](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/emoji.webp)
 
 Escribir filtra con coincidencias difusas. En el portapapeles, ← y → recorren las secciones cuando el cursor está en el borde del texto; Ctrl+← y Ctrl+→ lo hacen siempre, también en emojis. Mayús+↑↓ o Ctrl+clic marcan varias entradas, Ctrl+A las marca todas, Supr pide confirmar y Enter las elimina. Las flechas cambian la selección. Enter, doble clic o Copiar colocan la entrada en la selección de Wayland. El pegado queda a cargo de la aplicación. Escape cancela una confirmación, limpia el filtro o cierra la vista. En emojis, Cargar más amplía el límite en lotes de 300. Se conservan hasta 24 recientes.
 
@@ -112,7 +112,7 @@ En TTY con el laboratorio aislado, verificar ambos atajos y la devolución de fo
 
 ## Apariencia y fondos
 
-![Selector con paisajes simulados](../assets/screenshots/appearance.png)
+![Selector con paisajes simulados](https://raw.githubusercontent.com/Brimx/MNTG/gallery/screenshots/appearance.webp)
 
 La paleta del selector se calcula sobre una miniatura de hasta 320 px. La imagen aplicada mantiene su resolución original. El catálogo carga las imágenes visibles a demanda y el lanzador conserva hasta 24 previsualizaciones durante la consulta.
 
@@ -129,7 +129,7 @@ En TTY, validar en Hyprland la capa de fondo sin entrada, el encuadre a distinta
 
 ## Gamebar
 
-[Vista simulada](../assets/screenshots/gamebar.png). Control incluye un acceso a Gamebar. Super+G abre o cierra la Gamebar en el monitor activo. Escape la cierra. El panel admite pantalla completa y se descarta al bloquear. Super+Alt+G conserva el salto al espacio 10.
+[Vista simulada](https://github.com/Brimx/MNTG/blob/gallery/screenshots/gamebar.webp). Control incluye un acceso a Gamebar. Super+G abre o cierra la Gamebar en el monitor activo. Escape la cierra. El panel admite pantalla completa y se descarta al bloquear. Super+Alt+G conserva el salto al espacio 10.
 
 - **Modo juego** guarda animaciones, desenfoque y sombras de esa instancia de Hyprland. Una segunda pulsación restaura esos valores. Abrir o cerrar la Gamebar conserva el modo.
 - **Capturar** cierra el panel antes de copiar la pantalla activa al portapapeles. **Grabar** usa el servicio opcional de grabación con REC.
@@ -138,29 +138,29 @@ En TTY, validar en Hyprland la capa de fondo sin entrada, el encuadre a distinta
 
 ## Escritorio y ventanas
 
-El clic secundario en una zona libre del fondo abre el [menú del monitor](../assets/screenshots/desktop-menu.png). La ventana se coloca en coordenadas locales de la salida. Admite flechas, Inicio, Fin, Enter, Escape y cierre al perder el foco. Terminal y Thunar usan el escritorio XDG o el directorio personal del laboratorio. El fondo aleatorio se previsualiza antes de aplicar. Los fondos siguen siendo comunes a las salidas. Pantallas abre la página de consulta.
+El clic secundario en una zona libre del fondo abre el [menú del monitor](https://github.com/Brimx/MNTG/blob/gallery/screenshots/desktop-menu.webp). La ventana se coloca en coordenadas locales de la salida. Admite flechas, Inicio, Fin, Enter, Escape y cierre al perder el foco. Terminal y Thunar usan el escritorio XDG o el directorio personal del laboratorio. El fondo aleatorio se previsualiza antes de aplicar. Los fondos siguen siendo comunes a las salidas. Pantallas abre la página de consulta.
 
-[Ventanas y reglas](../assets/screenshots/desktop-windows.png) permite previsualizar borde y esquinas, activar sombra y desenfoque y elegir qué grupos de ventanas nuevas van a sus espacios especiales. Restaurar prepara los valores iniciales. Aplicar guarda y recarga Hyprland. Si la recarga falla, se recupera la configuración previa.
+[Ventanas y reglas](https://github.com/Brimx/MNTG/blob/gallery/screenshots/desktop-windows.webp) permite previsualizar borde y esquinas, activar sombra y desenfoque y elegir qué grupos de ventanas nuevas van a sus espacios especiales. Restaurar prepara los valores iniciales. Aplicar guarda y recarga Hyprland. Si la recarga falla, se recupera la configuración previa.
 
 En TTY, comprobar los cuatro extremos del fondo y un hueco entre mosaicos, con salida secundaria a la izquierda y escala mixta. Verificar clic secundario en aplicaciones, cierre exterior, bloqueo, pantalla completa, cambio de monitor, restauración de ventanas y apertura de Thunar.
 
 ## Actividad y audio
 
-La pestaña [Clima](../assets/screenshots/weather.png) consulta la localidad elegida. Buscar envía el nombre y seleccionar un resultado activa la consulta por coordenadas. Desactivar conserva la localidad para volver a activarla. La vista usa las próximas 24 horas desde la hora de la lectura y siete días de máximas y mínimas. El puntero y las flechas recorren la gráfica. Las horas son locales al destino. El panel avisa si usa datos antiguos. No hay un servicio residente.
+La pestaña [Clima](https://github.com/Brimx/MNTG/blob/gallery/screenshots/weather.webp) consulta la localidad elegida. Buscar envía el nombre y seleccionar un resultado activa la consulta por coordenadas. Desactivar conserva la localidad para volver a activarla. La vista usa las próximas 24 horas desde la hora de la lectura y siete días de máximas y mínimas. El puntero y las flechas recorren la gráfica. Las horas son locales al destino. El panel avisa si usa datos antiguos. No hay un servicio residente.
 
 Pronóstico de [Open-Meteo](https://open-meteo.com/) y localidades de [GeoNames](https://www.geonames.org/), con valores redondeados y gráficas derivadas bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Consultar los [términos de la API](https://open-meteo.com/en/terms) antes de distribuir.
 
-El reloj abre Música cuando hay reproductor y [Calendario](../assets/screenshots/calendar.png) en caso contrario. El calendario funciona sin red ni agenda. Las flechas avanzan por día o semana, Inicio y Fin van al lunes y domingo, Re Pág y Av Pág cambian el mes y Mayús con esas teclas cambia el año. Hoy vuelve a la fecha local. El cambio de día conserva una selección diferente de hoy.
+El reloj abre Música cuando hay reproductor y [Calendario](https://github.com/Brimx/MNTG/blob/gallery/screenshots/calendar.webp) en caso contrario. El calendario funciona sin red ni agenda. Las flechas avanzan por día o semana, Inicio y Fin van al lunes y domingo, Re Pág y Av Pág cambian el mes y Mayús con esas teclas cambia el año. Hoy vuelve a la fecha local. El cambio de día conserva una selección diferente de hoy.
 
-El reloj abre [Actividad](../assets/screenshots/activity.png). El transporte sigue visible en [Letras](../assets/screenshots/lyrics.png) y [Ecualizador](../assets/screenshots/equalizer.png). Con MPRIS compatible se puede desplazar la reproducción desde la pista o una línea sincronizada. El medidor indica picos de la salida y puede incluir otras aplicaciones.
+El reloj abre [Actividad](https://github.com/Brimx/MNTG/blob/gallery/screenshots/activity.webp). El transporte sigue visible en [Letras](https://github.com/Brimx/MNTG/blob/gallery/screenshots/lyrics.webp) y [Ecualizador](https://github.com/Brimx/MNTG/blob/gallery/screenshots/equalizer.webp). Con MPRIS compatible se puede desplazar la reproducción desde la pista o una línea sincronizada. El medidor indica picos de la salida y puede incluir otras aplicaciones.
 
-El [mezclador](../assets/screenshots/mixer.png) permite cambiar dispositivos, balance, mono, volumen y destino por flujo. Para retirar el filtro, desactiva mono y aplica las bandas planas. Si cambia la salida mientras editas, comprueba el destino antes de volver a aplicar. Queda pendiente validar rutas y sonido con hardware.
+El [mezclador](https://github.com/Brimx/MNTG/blob/gallery/screenshots/mixer.webp) permite cambiar dispositivos, balance, mono, volumen y destino por flujo. Para retirar el filtro, desactiva mono y aplica las bandas planas. Si cambia la salida mientras editas, comprueba el destino antes de volver a aplicar. Queda pendiente validar rutas y sonido con hardware.
 
 Los títulos principales y los nombres de los controles rápidos usan Stack Sans Notch. La fuente monoespaciada preferida es JetBrainsMono Nerd Font Mono. Si no está disponible se usa IBM Plex Mono.
 
 ## Lanzador 06
 
-[Vista simulada](../assets/screenshots/launcher.png) · [Organización de fijados](../assets/screenshots/pins.png) · [Carrusel](../assets/screenshots/launcher-walls.png)
+[Vista simulada](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher.webp) · [Organización de fijados](https://github.com/Brimx/MNTG/blob/gallery/screenshots/pins.webp) · [Carrusel](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-walls.webp)
 
 Al soltar Super izquierdo, Hyprland envía `drawers toggle launcher`. El selector inferior de tipo `apps` usa SurfaceWindow y puede convivir con Control. Escribe para buscar por nombre, alias, palabra clave o categoría. Ctrl+Tab alterna Recientes y A–Z. Flechas y Enter seleccionan y abren. Escape retrocede por niveles.
 
@@ -168,9 +168,9 @@ Al soltar Super izquierdo, Hyprland envía `drawers toggle launcher`. El selecto
 - Clic secundario, Ctrl+Enter, Mayús+F10 o la tecla Menú muestra apertura, espacios numerados y especiales, seguimiento, acciones del escritorio, fijados, ubicaciones y recientes. Mostrar ubicación abre la carpeta en Thunar, con xdg-open como alternativa. La ruta también se puede copiar. El ejecutable ambiguo muestra el motivo.
 - El lápiz edita un borrador de fijados con carpetas de un nivel, arrastre, teclado y deshacer. El engranaje cambia pestaña inicial, historial y filas. Las preferencias y hasta 30 ID recientes viven en XDG privado. El laboratorio temporal descarta estos datos al salir.
 - Escribe `>` para ver los comandos en inglés. Las acciones se resuelven en el lanzador. Puedes agregar texto para filtrar y pulsar Esc para volver.
-- [`> wallpaper`](../assets/screenshots/launcher-walls.png) o `> wall` muestra una fila horizontal de fondos. [`> theme`](../assets/screenshots/launcher-theme.png) muestra las cinco variantes del fondo aplicado. Si aún no hay fondo, Enter abre la galería. Usa ← y →, rueda o clic para previsualizar. Solo Enter guarda. Esc o cerrar cancela la vista previa.
-- [`> power`](../assets/screenshots/launcher-power.png) muestra los perfiles de energía en una fila. Usa ← y → y confirma con Enter. El sistema recibe una solicitud mediante Power Profiles Daemon. El lanzador comprueba el resultado en el Vivobook y señala componentes sin confirmar. La política de energía se consulta en `sesion/adapters/power_status.py`. [`> audio`](../assets/screenshots/launcher-audio.png) muestra el volumen y el silencio de cada salida y micrófono. Elige con ↑ y ↓ y pulsa Enter para activar el perfil o cambiar el dispositivo predeterminado.
-- [`> monitors`](../assets/screenshots/launcher-monitors.png) consulta las pantallas activas, resolución, frecuencia, escala y posición. Enter actualiza los datos.
+- [`> wallpaper`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-walls.webp) o `> wall` muestra una fila horizontal de fondos. [`> theme`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-theme.webp) muestra las cinco variantes del fondo aplicado. Si aún no hay fondo, Enter abre la galería. Usa ← y →, rueda o clic para previsualizar. Solo Enter guarda. Esc o cerrar cancela la vista previa.
+- [`> power`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-power.webp) muestra los perfiles de energía en una fila. Usa ← y → y confirma con Enter. El sistema recibe una solicitud mediante Power Profiles Daemon. El lanzador comprueba el resultado en el Vivobook y señala componentes sin confirmar. La política de energía se consulta en `sesion/adapters/power_status.py`. [`> audio`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-audio.webp) muestra el volumen y el silencio de cada salida y micrófono. Elige con ↑ y ↓ y pulsa Enter para activar el perfil o cambiar el dispositivo predeterminado.
+- [`> monitors`](https://github.com/Brimx/MNTG/blob/gallery/screenshots/launcher-monitors.webp) consulta las pantallas activas, resolución, frecuencia, escala y posición. Enter actualiza los datos.
 - El catálogo se lee al abrir. Quedan pendientes la actualización en caliente mientras permanece abierto, la detección fiable de instancias únicas y comprobar la apertura en Wayland con Steam, Flatpak, terminal, escalas y combinaciones de Super. No se mueven ventanas según su título.
 
 Desde quickshell, `python3 -B test_launcher_ui.py` ejecuta el lanzador y el editor offscreen además de las pruebas generales de `./preview.sh`. `python3 -B test_shell.py` valida la lectura de un catálogo temporal por IPC. El modo de prueba simula aperturas y ubicaciones.
@@ -187,23 +187,23 @@ Ctrl+F busca por opción o sinónimo. Flechas y Enter abren el resultado. Volver
 
 | Grupo | Página | Alcance de esta versión |
 |---|---|---|
-| Personal | [Apariencia](../assets/screenshots/settings-appearance.png) | Galería, modos de color, edición de paleta, aplicar y deshacer. Movimiento reducido de sesión e [intensidad de textura](../assets/screenshots/settings-texture.png) persistente. |
-| | [Paneles](../assets/screenshots/settings-panels.png) | Visibilidad de barra, auto-ocultado con umbral superior (`4/6/10/16 px`), barra unificada o en islas compatible con Surface Engine, densidad, historial, preferencias y editor de fijados del lanzador. |
-| | [Notificaciones](../assets/screenshots/settings-notifications.png) | No molestar temporal o indefinido, duración de avisos y apps que pueden saltarse No molestar (entre las que ya han avisado). Los avisos [críticos](../assets/screenshots/notices-critical.png) lo atraviesan siempre y su [emergente](../assets/screenshots/notices-critical-toast.png) no caduca. Todo persiste en `shell.json`; el temporizado respeta su hora de fin al reiniciar la shell. Con la pantalla bloqueada no se muestra nada. [Centro agrupado](../assets/screenshots/notices.png) con historial en memoria (100/25 por app), acciones y [bandeja plegable](../assets/screenshots/tray.png) en la barra. |
-| | Atajos y gestos | [Gestos](../assets/screenshots/settings-gestures.png) muestra cinco zonas del touchpad ASCP1200 y los gestos configurados en Hyprland. Seleccionar una zona explica su función sin ejecutarla. Teclado mantiene la consulta filtrable. Se personalizan, por captura o escritura y con [detección de conflictos](../assets/screenshots/settings-shortcut-conflict.png): Ajustes, Proyectar, portapapeles, emojis, Control, F12, Super+Shift+S (si hay `hyprpicker`), Super+Shift+Alt+S, Super+Alt+O, Super+Shift+C y Super+Tab. Cada uno se restaura por separado y **Restaurar todo** pide confirmación. Una tecla F sola solo puede sustituir a otra tecla F. Las combinaciones originales se reservan para restaurarlas. |
-| | [Capturas](../assets/screenshots/settings-captures.png) | Carpetas de capturas y grabaciones (escritas o con **Elegir…**), guardar o solo copiar, aviso y edición automática con swappy. Se guardan en `capture.json`; `MNTG_SCREENSHOT_DIR` y `MNTG_RECORD_DIR` mandan. |
-| | [Aplicaciones](../assets/screenshots/settings-apps-theme.png) | Perfiles privados para Firefox (`userChrome.css`, `userContent.css`, `user.js`) y Thunar (overlay GTK 3/4, ajustes y fuentes privadas). Activar prepara los archivos; Quitar los borra. No toca GTK/Qt global, GSettings, MIME ni perfiles compartidos. |
-| Equipo | [Pantallas](../assets/screenshots/settings-displays.png) | Plano interactivo con arrastre/teclado, modo, escala nítida, giro, duplicado, perfiles y prueba reversible con cuenta atrás de 30 s. [Proyectar](../assets/screenshots/control-project.png) en Control con cuatro modos. |
-| | [Red y VPN](../assets/screenshots/settings-connectivity.png) | Wi-Fi, Ethernet, perfiles guardados y VPN con edición, activación y olvido confirmado sin exponer secretos; acceso a nmtui con Foot. |
+| Personal | [Apariencia](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-appearance.webp) | Galería, modos de color, edición de paleta, aplicar y deshacer. Movimiento reducido de sesión e [intensidad de textura](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-texture.webp) persistente. |
+| | [Paneles](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-panels.webp) | Visibilidad de barra, auto-ocultado con umbral superior (`4/6/10/16 px`), barra unificada o en islas compatible con Surface Engine, densidad, historial, preferencias y editor de fijados del lanzador. |
+| | [Notificaciones](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-notifications.webp) | No molestar temporal o indefinido, duración de avisos y apps que pueden saltarse No molestar (entre las que ya han avisado). Los avisos [críticos](https://github.com/Brimx/MNTG/blob/gallery/screenshots/notices-critical.webp) lo atraviesan siempre y su [emergente](https://github.com/Brimx/MNTG/blob/gallery/screenshots/notices-critical-toast.webp) no caduca. Todo persiste en `shell.json`; el temporizado respeta su hora de fin al reiniciar la shell. Con la pantalla bloqueada no se muestra nada. [Centro agrupado](https://github.com/Brimx/MNTG/blob/gallery/screenshots/notices.webp) con historial en memoria (100/25 por app), acciones y [bandeja plegable](https://github.com/Brimx/MNTG/blob/gallery/screenshots/tray.webp) en la barra. |
+| | Atajos y gestos | [Gestos](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-gestures.webp) muestra cinco zonas del touchpad ASCP1200 y los gestos configurados en Hyprland. Seleccionar una zona explica su función sin ejecutarla. Teclado mantiene la consulta filtrable. Se personalizan, por captura o escritura y con [detección de conflictos](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-shortcut-conflict.webp): Ajustes, Proyectar, portapapeles, emojis, Control, F12, Super+Shift+S (si hay `hyprpicker`), Super+Shift+Alt+S, Super+Alt+O, Super+Shift+C y Super+Tab. Cada uno se restaura por separado y **Restaurar todo** pide confirmación. Una tecla F sola solo puede sustituir a otra tecla F. Las combinaciones originales se reservan para restaurarlas. |
+| | [Capturas](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-captures.webp) | Carpetas de capturas y grabaciones (escritas o con **Elegir…**), guardar o solo copiar, aviso y edición automática con swappy. Se guardan en `capture.json`; `MNTG_SCREENSHOT_DIR` y `MNTG_RECORD_DIR` mandan. |
+| | [Aplicaciones](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-apps-theme.webp) | Perfiles privados para Firefox (`userChrome.css`, `userContent.css`, `user.js`) y Thunar (overlay GTK 3/4, ajustes y fuentes privadas). Activar prepara los archivos; Quitar los borra. No toca GTK/Qt global, GSettings, MIME ni perfiles compartidos. |
+| Equipo | [Pantallas](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-displays.webp) | Plano interactivo con arrastre/teclado, modo, escala nítida, giro, duplicado, perfiles y prueba reversible con cuenta atrás de 30 s. [Proyectar](https://github.com/Brimx/MNTG/blob/gallery/screenshots/control-project.webp) en Control con cuatro modos. |
+| | [Red y VPN](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-connectivity.webp) | Wi-Fi, Ethernet, perfiles guardados y VPN con edición, activación y olvido confirmado sin exponer secretos; acceso a nmtui con Foot. |
 | | Bluetooth | Radio, búsqueda manual, detalle de dispositivo (emparejar, confiar, alias, bloquear y olvidar con confirmación) y acceso a Audio. |
-| | [Audio](../assets/screenshots/settings-audio.png) | Mezclador de sesión. Puertos y perfiles mediante pwvucontrol. |
-| | [Energía](../assets/screenshots/settings-energy.png) | Estado, consulta de perfil, límite con aplicación directa y lectura de verificación, vigilia, bloqueo y suspensión si están disponibles (suspender se desactiva durante una grabación). |
-| | [Teclado y RGB](../assets/screenshots/settings-keyboard.png) | Color y brillo guardados. Arcoíris solo con proveedor compatible y acceso a la interfaz de control. |
-| Sistema | [Apps e inicio](../assets/screenshots/settings-startup.png) | Fijados, lanzador y arranque de auxiliares privados. Las entradas XDG externas se muestran en consulta. |
-| | [Servicios](../assets/screenshots/settings-services.png) | Iniciar y detener los cinco auxiliares privados disponibles: autorización (Polkit), multimedia Bluetooth (MPRIS), gestos, vigía de monitores (`monitor_watch.py`) e inhibidor por audio (`audio_inhibit.py`), evitando duplicados con unidades `systemd --user` ya activas. `keyd` y portales permanecen en consulta. |
+| | [Audio](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-audio.webp) | Mezclador de sesión. Puertos y perfiles mediante pwvucontrol. |
+| | [Energía](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-energy.webp) | Estado, consulta de perfil, límite con aplicación directa y lectura de verificación, vigilia, bloqueo y suspensión si están disponibles (suspender se desactiva durante una grabación). |
+| | [Teclado y RGB](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-keyboard.webp) | Color y brillo guardados. Arcoíris solo con proveedor compatible y acceso a la interfaz de control. |
+| Sistema | [Apps e inicio](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-startup.webp) | Fijados, lanzador y arranque de auxiliares privados. Las entradas XDG externas se muestran en consulta. |
+| | [Servicios](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-services.webp) | Iniciar y detener los cinco auxiliares privados disponibles: autorización (Polkit), multimedia Bluetooth (MPRIS), gestos, vigía de monitores (`monitor_watch.py`) e inhibidor por audio (`audio_inhibit.py`), evitando duplicados con unidades `systemd --user` ya activas. `keyd` y portales permanecen en consulta. |
 | | Privacidad | Pausar nuevas copias sin leer el historial, vistas previas y estado de captura y bloqueo. |
 | | Diagnóstico | Lectura puntual de memoria, versiones, batería y portal. Sin estimar FPS. |
-| | [Rendimiento](../assets/screenshots/settings-performance.png) | CPU, RAM, red, temperaturas, GPU, batería, raíz, actividad y procesos por memoria. Lectura directa de `/proc` y `/sys`; consulta automática tras 1 s de espera mientras la vista está visible, pausa común, selector de interfaz y gráficas de las últimas 60 lecturas de CPU, RAM y GPU. Los huecos indican pausas o datos ausentes. |
-| | [Almacenamiento](../assets/screenshots/settings-storage.png) | Selector de disco y partición, uso, espacio libre y disponible. [Montaje, desmontaje y expulsión](../assets/screenshots/settings-storage-usb.png) con confirmación y nueva comprobación de identidad. Eventos de UDisks y consulta de respaldo cada 30 s mientras se ve el panel. |
+| | [Rendimiento](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-performance.webp) | CPU, RAM, red, temperaturas, GPU, batería, raíz, actividad y procesos por memoria. Lectura directa de `/proc` y `/sys`; consulta automática tras 1 s de espera mientras la vista está visible, pausa común, selector de interfaz y gráficas de las últimas 60 lecturas de CPU, RAM y GPU. Los huecos indican pausas o datos ausentes. |
+| | [Almacenamiento](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-storage.webp) | Selector de disco y partición, uso, espacio libre y disponible. [Montaje, desmontaje y expulsión](https://github.com/Brimx/MNTG/blob/gallery/screenshots/settings-storage-usb.webp) con confirmación y nueva comprobación de identidad. Eventos de UDisks y consulta de respaldo cada 30 s mientras se ve el panel. |
 
 Desde quickshell, `python3 -B test_settings_ui.py` recorre las 18 páginas y prueba Control, borradores, teclado, bloqueo, métricas del sistema, perfiles privados de aplicaciones y vistas estrechas en Qt offscreen. Las capturas usan datos simulados. `python3 -B test_shell.py` prueba IPC con rutas temporales. La validación de foco y geometría en Wayland, dispositivos físicos y herramientas externas requiere el laboratorio gráfico.
