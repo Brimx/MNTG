@@ -73,11 +73,12 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(28, parent.width * .6, parent.height * .6); height: width
                 visible: !frame.hasContent
+                asynchronous: true
                 source: Quickshell.iconPath(DesktopEntries.byId(thumb.entry.app)?.icon || thumb.entry.app, true)
                 sourceSize: Qt.size(32, 32)
             }
             LabelText {
-                id: fallback; anchors.centerIn: parent; visible: !frame.hasContent && icon.status !== Image.Ready
+                id: fallback; anchors.centerIn: parent; visible: !frame.hasContent && icon.status !== Image.Ready && icon.status !== Image.Loading
                 text: thumb.entry.app.slice(0, 1).toUpperCase(); color: Ink.muted
             }
             ScreencopyView {

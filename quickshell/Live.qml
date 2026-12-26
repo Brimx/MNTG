@@ -520,6 +520,17 @@ Item {
         }
     }
 
+    // El fin de brightnessctl y su evento de udev llegan juntos: una sola relectura.
+    Timer {
+        id: brightnessRead
+        interval: 40
+        onTriggered: {
+            if (brightnessWrite.running) return;
+            if (brightnessInfo.running) restart();
+            else brightnessInfo.running = true;
+        }
+    }
+
     Process {
         id: brightnessWrite
 
@@ -537,7 +548,7 @@ Item {
             if (brightnessWrite.pending >= 0)
                 brightnessWrite.applyPending();
             else
-                brightnessInfo.running = true;
+                brightnessRead.start();
         })
     }
 
@@ -547,7 +558,7 @@ Item {
         stdout: SplitParser {
             onRead: data => {
                 if (data.startsWith("KERNEL") && !brightnessWrite.running)
-                    brightnessInfo.running = true;
+                    brightnessRead.start();
             }
         }
     }

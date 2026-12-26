@@ -7,7 +7,8 @@ Window {
     property var gameSource: demoGame
     GameModel { id: demoGame; session: sample; service: Component { DemoGame {} } }
     property var audioSource: demoAudio
-    property alias playerCard: previewPanels.playerCard
+    readonly property alias playerCard: previewPanels.playerCard
+    readonly property alias music: track
     property alias editor: previewPanels.editor
     property alias launcher: previewPanels.launcher
     property alias picker: previewPanels.picker
@@ -20,7 +21,7 @@ Window {
     property alias currentPage: sample.page
     property var overviewSource: demoOverview
     property alias view: scene
-    property alias controls: previewPanels.controls
+    readonly property alias controls: previewPanels.controls
     visible: true
     width: 1920; height: 1080
     color: "#171d29"

@@ -64,11 +64,11 @@ FocusScope {
         y: 20; anchors.horizontalCenter: parent.horizontalCenter
         columns: 5; spacing: 6
         Repeater {
-            model: view.spaces
+            model: KeyedModel { id: spaceModel; items: view.spaces; keyOf: String }
             delegate: Rectangle {
                 id: tile
-                required property var modelData
-                readonly property var space: modelData
+                required property string key
+                readonly property var space: spaceModel.byKey[key]
                 readonly property bool special: typeof space === "string"
                 readonly property bool selected: space === (view.backend.special || view.backend.current)
                 readonly property bool target: view.destination === space
@@ -98,11 +98,11 @@ FocusScope {
                     x: 5; y: 28; width: parent.width - 10; height: parent.height - 33; clip: true
                     LabelText { anchors.centerIn: parent; visible: !tile.wins.length; text: "+"; color: Ink.muted; font.pixelSize: 20 }
                     Repeater {
-                        model: tile.wins
+                        model: KeyedModel { id: winModel; items: tile.wins }
                         delegate: Rectangle {
                             id: mini
-                            required property var modelData
-                            readonly property var entry: modelData
+                            required property string key
+                            readonly property var entry: winModel.byKey[key]
                             objectName: "win-" + entry.id
                             x: Math.max(0, Math.min(canvas.width - 12, entry.x * canvas.width))
                             y: Math.max(0, Math.min(canvas.height - 12, entry.y * canvas.height))

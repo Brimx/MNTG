@@ -23,7 +23,7 @@ TestCase {
             slotId: "main"
             session: demo.sampleData
             dataSource: demo.sampleData
-            music: demo.playerCard.music
+            music: demo.music
             notifications: demo.noticeSource
             requestedPage: ""
             activeScreen: true
@@ -212,10 +212,10 @@ TestCase {
         compare(demo.sampleData.page,"")
     }
     function test_radios() {
+        demo.controls.detail="Wi-Fi"
         const panel=findChild(demo.controls,"connections")
         const key=findChild(panel,"secret")
         const submit=findChild(panel,"link")
-        demo.controls.detail="Wi-Fi"
         panel.choose("b")
         verify(!submit.enabled)
         key.text="simulada"

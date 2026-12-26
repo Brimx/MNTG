@@ -28,6 +28,12 @@ Item {
         } else session.openSettings(action === "settings" ? "" : action)
     }
 
+    // Compila los paneles en segundo plano, ya con la barra en pantalla, para que el primero no espere.
+    property Component panelsWarmup: null
+    Timer {
+        interval: 500; running: true
+        onTriggered: desktop.panelsWarmup = Qt.createComponent("Panels.qml", Component.Asynchronous)
+    }
     readonly property alias settingsSource: live
     Live { id: live; showOverview: desktop.session.drawers.overview }
     Players { id: track; active: desktop.session.page === "clock" }
@@ -90,7 +96,7 @@ Item {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: desktop.session.recording ? Quickshell.screens : []
         RecIndicator {
             required property var modelData
             screen: modelData

@@ -9,7 +9,7 @@ FocusScope {
     required property var notifications
     readonly property alias editor: appearanceLoader.item
     readonly property alias picker: pickerLoader.item
-    readonly property alias playerCard: activity
+    readonly property Activity playerCard: activityLoader.item as Activity
     readonly property alias launcher: launcherLoader.item
     function restoreFocus(id) {
         if (!id) return
@@ -20,7 +20,15 @@ FocusScope {
         }
         forceActiveFocus(Qt.ShortcutFocusReason)
     }
-    readonly property alias controls: controls
+    readonly property Control controls: controlLoader.item as Control
+    property string pendingDetail: ""
+    // En una función de Panels porque la tarjeta que la pide se destruye al cambiar de página.
+    function openMixer() {
+        if (session.toggle) session.toggle("control")
+        else session.page = "control"
+        if (controls) controls.detail = "Audio"
+        else pendingDetail = "Audio"
+    }
     property string pageOverride: ""
     property string forcedPage: ""
     property bool isolatedPage: false
@@ -31,14 +39,14 @@ FocusScope {
     property real availableWidth: 1024
     property real availableHeight: 568
     readonly property bool picking: page === "launcher" || page === "emoji" || page === "clipboard"
-    readonly property bool compactSession: page === "control" && controls.detail === "Sesión"
+    readonly property bool compactSession: page === "control" && controls?.detail === "Sesión"
     readonly property bool styling: page === "appearance"
     readonly property bool centered: page === "gamebar" || styling || picking || page === "clock" || page === "overview"
     implicitWidth: compactSession ? 204 : page === "launcher" ? Math.min(availableWidth, 622)
-        : page === "gamebar" ? Math.min(availableWidth, 552) : styling ? Math.min(availableWidth, 840) : picking ? Math.min(availableWidth, 744) : page === "overview" ? Math.min(availableWidth, Math.round(availableWidth * 0.8) + 64) : page === "clock" ? Math.min(availableWidth, activity.implicitWidth) : 404
+        : page === "gamebar" ? Math.min(availableWidth, 552) : styling ? Math.min(availableWidth, 840) : picking ? Math.min(availableWidth, 744) : page === "overview" ? Math.min(availableWidth, Math.round(availableWidth * 0.8) + 64) : page === "clock" ? Math.min(availableWidth, playerCard?.implicitWidth ?? 680) : 404
     implicitHeight: page === "launcher" ? Math.min(availableHeight, launcher?.implicitHeight ?? 420)
-        : page === "gamebar" ? Math.min(availableHeight, 308) : styling ? Math.min(availableHeight, 526) : picking ? Math.min(availableHeight, 474) : page === "overview" ? Math.min(availableHeight, overviewLoader.item?.implicitHeight ?? 260) : page === "control" ? controls.implicitHeight
-        : page === "clock" ? activity.implicitHeight : Math.min(availableHeight, notices.item?.implicitHeight ?? 130)
+        : page === "gamebar" ? Math.min(availableHeight, 308) : styling ? Math.min(availableHeight, 526) : picking ? Math.min(availableHeight, 474) : page === "overview" ? Math.min(availableHeight, overviewLoader.item?.implicitHeight ?? 260) : page === "control" ? controls?.implicitHeight ?? 130
+        : page === "clock" ? playerCard?.implicitHeight ?? 388 : Math.min(availableHeight, notices.item?.implicitHeight ?? 130)
     clip: true
     focus: focusOwner
     function dismissSelf() {
@@ -47,7 +55,7 @@ FocusScope {
         else session.page = ""
     }
     Keys.onEscapePressed: {
-        if (page === "control") controls.back()
+        if (page === "control") controls?.back()
         else dismissSelf()
     }
     onPageChanged: {
@@ -71,29 +79,47 @@ FocusScope {
         anchors.fill: parent; joinedPanel: true
         visible: panels.page === "gamebar" || panels.page === "alerts" || panels.page === "toast"
     }
-    Control {
-        id: controls; width: parent.width
-        visible: panels.page === "control"
-        dataSource: panels.dataSource; session: panels.session
+    Loader {
+        id: controlLoader
+        width: parent.width
+        // Al salir sigue cargado hasta que Control cierra su detalle (escaneo, reversión de pantallas).
+        property bool held: false
+        readonly property bool busy: !!panels.controls && (panels.controls.detail !== "" || panels.controls.reverting)
+        // Soltar en el turno siguiente: busy cambia dentro de los manejadores del propio Control.
+        function release() { held = busy }
+        onBusyChanged: {
+            if (busy) held = true
+            else Qt.callLater(release)
+        }
+        active: panels.page === "control" || held
+        onLoaded: {
+            if (panels.pendingDetail) (item as Control).detail = panels.pendingDetail
+            panels.pendingDetail = ""
+        }
+        sourceComponent: Control {
+            visible: panels.page === "control"
+            dataSource: panels.dataSource; session: panels.session
+        }
     }
     Binding {
         target: panels.dataSource.sound
         property: "active"
         when: panels.soundOwner
-        value: (panels.page === "control" && controls.detail === "Audio") ||
-               (panels.page === "clock" && activity.section === 2 && panels.music.available)
+        value: (panels.page === "control" && panels.controls?.detail === "Audio") ||
+               (panels.page === "clock" && panels.playerCard?.section === 2 && panels.music.available)
     }
-    Activity {
-        id: activity
-        liveStats: panels.dataSource.liveStats !== false
-        desktop: panels.dataSource
-        weatherService: panels.dataSource.weatherService ?? panels.dataSource.pickerService
-        onOpenMixer: {
-            if (panels.session.toggle) panels.session.toggle("control")
-            else panels.session.page = "control"
-            controls.detail = "Audio"
+    Loader {
+        id: activityLoader
+        anchors.fill: parent
+        active: panels.page === "clock"
+        sourceComponent: Activity {
+            liveStats: panels.dataSource.liveStats !== false
+            desktop: panels.dataSource
+            weatherService: panels.dataSource.weatherService ?? panels.dataSource.pickerService
+            onOpenMixer: panels.openMixer()
+            visible: panels.page === "clock"; music: panels.music; clock: panels.dataSource.clock; sound: panels.dataSource.sound
         }
-        anchors.fill: parent; visible: panels.page === "clock"; music: panels.music; clock: panels.dataSource.clock; sound: panels.dataSource.sound }
+    }
     Loader {
         anchors.fill: parent
         active: panels.page === "gamebar"

@@ -256,6 +256,7 @@ FocusScope {
                             Layout.preferredWidth: 25
                             Layout.preferredHeight: 22
                             source: pinRow.available ? editor.iconSource(pinRow.entry.icon) : ""
+                            sourceSize: Qt.size(50, 44)
                             fillMode: Image.PreserveAspectFit
                             visible: status === Image.Ready
                         }

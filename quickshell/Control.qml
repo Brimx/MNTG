@@ -12,18 +12,19 @@ InkSurface {
         "Batería":"energy", "Pantalla":"displays", "Proyectar":"displays"})[detail] ?? ""
     readonly property bool radio: detail === "Wi-Fi" || detail === "Bluetooth"
     readonly property real unit: (width - 40)/2
+    readonly property bool reverting: projection.retaining
     function openProject() {
         detail = "Proyectar"
         projection.item?.forceActiveFocus()
     }
     function back() {
         if (detail === "Proyectar" && projection.item?.back()) return
-        else if (radio && links.selectedKey) links.clearSelection()
+        else if (radio && links.item?.selectedKey) links.item.clearSelection()
         else if (detail) detail = ""
         else s.page = ""
     }
     onDetailChanged: {
-        links.clearSelection()
+        links.item?.clearSelection()
         d.stopScan()
         if (detail === "Wi-Fi" || detail === "Bluetooth") d.scan(detail === "Wi-Fi" ? "wifi" : "bt")
         if (detail === "Batería") s.charge.refresh()
@@ -44,6 +45,14 @@ InkSurface {
     joinedPanel: true
     implicitWidth: 404; implicitHeight: content.height + 32
     component Rule: FadeHairline { width: content.width }
+    // Se crea la primera vez que hace falta y se conserva mientras viva Control.
+    component Section: Loader {
+        id: section
+        required property bool wanted
+        width: parent.width; visible: wanted; active: false
+        onWantedChanged: if (wanted) active = true
+        Component.onCompleted: if (wanted) active = true
+    }
     Column {
         id: content
         x: 16; y: 16; width: box.width - 32; spacing: 12
@@ -119,39 +128,48 @@ InkSurface {
                 onRun: box.s.toggle("gamebar")
             }
         }
-        ConnectionsPane {
-            id: links; objectName: "connections"
-            width: parent.width; visible: box.radio
-            backend: box.d; kind: box.detail === "Wi-Fi" ? "wifi" : "bt"
+        Section {
+            id: links
+            wanted: box.radio
+            sourceComponent: ConnectionsPane {
+                objectName: "connections"
+                backend: box.d; kind: box.detail === "Wi-Fi" ? "wifi" : "bt"
+            }
         }
-        BatteryPane { objectName: "battery"; width: parent.width; visible: box.detail === "Batería"; backend: box.d; charge: box.s.charge }
-        Column {
-            width: parent.width; visible: box.detail === "Sesión"; spacing: 6
-            Tap {
-                objectName: "session-lock"; width: parent.width; symbol: "\ue2fe"; outlined: true
-                text: qsTr("Bloquear"); alignLeft: true
-                hint: qsTr("Bloquear la pantalla"); enabled: box.s.canLock; onClicked: box.s.lock()
-            }
-            Tap {
-                objectName: "session-suspend"; width: parent.width; symbol: "\ue330"; outlined: true
-                text: qsTr("Suspender"); alignLeft: true
-                hint: qsTr("Suspender el equipo"); enabled: box.s.canLock && !box.s.recording; onClicked: box.s.suspend()
-            }
-            Repeater {
-                model: [
-                    {name: "logout", icon: "\ue42a", action: "Cerrar sesión", label: qsTr("Cerrar sesión"), hint: qsTr("Cerrar la sesión actual")},
-                    {name: "restart", icon: "\ue036", action: "Reiniciar", label: qsTr("Reiniciar"), hint: qsTr("Reiniciar el equipo")},
-                    {name: "shutdown", icon: "\ue3da", action: "Apagar", label: qsTr("Apagar"), hint: qsTr("Apagar el equipo")}
-                ]
+        Section {
+            wanted: box.detail === "Batería"
+            sourceComponent: BatteryPane { objectName: "battery"; backend: box.d; charge: box.s.charge }
+        }
+        Section {
+            wanted: box.detail === "Sesión"
+            sourceComponent: Column {
+                width: parent.width; spacing: 6
                 Tap {
-                    required property var modelData
-                    objectName: "session-" + modelData.name
-                    width: content.width; outlined: true
-                    symbol: modelData.icon; text: modelData.label; alignLeft: true
-                    tint: modelData.name === "shutdown" ? Ink.alert : Ink.paper
-                    enabled: !box.s.recording
-                    hint: modelData.hint
-                    onClicked: box.s.power(modelData.action)
+                    objectName: "session-lock"; width: parent.width; symbol: "\ue2fe"; outlined: true
+                    text: qsTr("Bloquear"); alignLeft: true
+                    hint: qsTr("Bloquear la pantalla"); enabled: box.s.canLock; onClicked: box.s.lock()
+                }
+                Tap {
+                    objectName: "session-suspend"; width: parent.width; symbol: "\ue330"; outlined: true
+                    text: qsTr("Suspender"); alignLeft: true
+                    hint: qsTr("Suspender el equipo"); enabled: box.s.canLock && !box.s.recording; onClicked: box.s.suspend()
+                }
+                Repeater {
+                    model: [
+                        {name: "logout", icon: "\ue42a", action: "Cerrar sesión", label: qsTr("Cerrar sesión"), hint: qsTr("Cerrar la sesión actual")},
+                        {name: "restart", icon: "\ue036", action: "Reiniciar", label: qsTr("Reiniciar"), hint: qsTr("Reiniciar el equipo")},
+                        {name: "shutdown", icon: "\ue3da", action: "Apagar", label: qsTr("Apagar"), hint: qsTr("Apagar el equipo")}
+                    ]
+                    Tap {
+                        required property var modelData
+                        objectName: "session-" + modelData.name
+                        width: content.width; outlined: true
+                        symbol: modelData.icon; text: modelData.label; alignLeft: true
+                        tint: modelData.name === "shutdown" ? Ink.alert : Ink.paper
+                        enabled: !box.s.recording
+                        hint: modelData.hint
+                        onClicked: box.s.power(modelData.action)
+                    }
                 }
             }
         }

@@ -24,7 +24,7 @@ Item {
     property real progress: 1
     readonly property bool reducedMotion: Ink.motion === 0
     readonly property bool pageActive: !!currentPage && !closing
-    readonly property Panels panels: content.item as Panels
+    readonly property var panels: content.item
     signal metricsChanged()
     signal opened()
     signal focusRequested()
@@ -64,7 +64,7 @@ Item {
         if (next) {
             idleUnload.stop()
             // Create the slot on demand and retain it briefly across subsequent opens.
-            if (!content.active) content.active = true
+            if (!String(content.source)) load()
             const reopen = closing || progress < 1
             if (closing) closeAnim.stop()
             closing = false
@@ -91,22 +91,42 @@ Item {
         }
     }
 
+    // Por URL y no como tipo: Panels arrastra casi toda la shell y compilarlo retrasaba la barra.
+    function load() {
+        content.setSource("Panels.qml", {
+            visible: Qt.binding(() => !!slot.currentPage),
+            forcedPage: Qt.binding(() => slot.currentPage),
+            pageOverride: Qt.binding(() => slot.currentPage),
+            isolatedPage: true,
+            focusOwner: Qt.binding(() => slot.focusOwner && !slot.closing),
+            soundOwner: false,
+            session: Qt.binding(() => slot.session),
+            dataSource: Qt.binding(() => slot.dataSource),
+            music: Qt.binding(() => slot.music),
+            notifications: Qt.binding(() => slot.notifications),
+            availableWidth: Qt.binding(() => slot.availableWidth),
+            availableHeight: Qt.binding(() => slot.availableHeight)
+        })
+    }
+
     function finishClose() {
         openAnim.stop()
         closeAnim.stop()
         wasOpen = false
         closing = false
+        // Las páginas ya se destruyen al cerrar; esto suelta el contenedor y recoge su basura.
+        if (currentPage) idleUnload.interval = currentPage === "toast" ? 2000 : 15000
         currentPage = ""
         progress = 0
-        if (!session.testMode && content.active) idleUnload.restart()
+        if (!session.testMode && content.item) idleUnload.restart()
     }
     Timer {
         id: idleUnload
-        interval: 45000
         onTriggered: {
-            if (!slot.wasOpen && !slot.currentPage && content.active) {
-                content.active = false
-                Qt.callLater(gc)
+            if (!slot.wasOpen && !slot.currentPage && content.item) {
+                content.source = ""
+                // Con otro panel abierto la recogida podría cortar su animación.
+                if (!slot.session.drawers.hasPanel) Qt.callLater(gc)
             }
         }
     }
@@ -162,22 +182,7 @@ Item {
                 : (1 - slot.progress) * Math.min(slot.height, 120)
         width: slot.width
         height: slot.height
-        active: false
         focus: slot.focusOwner
         onLoaded: slot.metricsChanged()
-        sourceComponent: Panels {
-            visible: !!slot.currentPage
-            forcedPage: slot.currentPage
-            pageOverride: slot.currentPage
-            isolatedPage: true
-            focusOwner: slot.focusOwner && !slot.closing
-            soundOwner: false
-            session: slot.session
-            dataSource: slot.dataSource
-            music: slot.music
-            notifications: slot.notifications
-            availableWidth: slot.availableWidth
-            availableHeight: slot.availableHeight
-        }
     }
 }

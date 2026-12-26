@@ -122,13 +122,35 @@ ShellRoot {
     function openSettings(name = "") {
         if (screenState.locked) return
         screenState.closeAll()
-        preferences.present(name)
+        if (preferences.item) return preferences.item.present(name)
+        pendingSettings = name // se abre al terminar de cargar
+        loadSettings()
     }
-    SettingsWindow {
+    // Ajustes no hace falta para el primer fotograma: se compila aparte y se crea después.
+    property Component settingsWarmup: null
+    property var pendingSettings: null
+    function loadSettings() {
+        if (String(preferences.source)) return
+        preferences.setSource("SettingsWindow.qml", {
+            session: root,
+            desktop: Qt.binding(() => root.testMode ? probe.item : desktopLoader.item?.settingsSource ?? null),
+            locked: Qt.binding(() => screenState.locked)
+        })
+    }
+    Loader {
         id: preferences
-        session: root
-        desktop: root.testMode ? probe.item : desktopLoader.item?.settingsSource ?? null
-        locked: screenState.locked
+        onLoaded: {
+            if (root.pendingSettings !== null) item.present(root.pendingSettings)
+            root.pendingSettings = null
+        }
+    }
+    Timer {
+        interval: 300; running: true
+        onTriggered: {
+            root.settingsWarmup = Qt.createComponent("SettingsWindow.qml", Component.Asynchronous)
+            if (root.settingsWarmup.status === Component.Loading) root.settingsWarmup.statusChanged.connect(root.loadSettings)
+            else root.loadSettings()
+        }
     }
     readonly property bool canDnd: true
     readonly property bool canLock: !!powerScript && powerInfo.state.awake !== undefined
@@ -201,8 +223,8 @@ ShellRoot {
     Timer {
         property int attempts: 0
         interval: 500; repeat: true
-        running: !!root.recorder && !root.registered && !root.testMode && attempts < 12
-        onTriggered: if (!registerBar.running && root.barVisible) { attempts++; registerBar.running = true }
+        running: !!root.recorder && !root.registered && !root.testMode && root.barVisible && attempts < 12
+        onTriggered: if (!registerBar.running) { attempts++; registerBar.running = true }
     }
     IpcHandler {
         target: "desktop"
@@ -210,6 +232,7 @@ ShellRoot {
         function testMusic(section: int): string {
             if (!root.testMode || !visual.item || root.page !== "clock") return "closed"
             const card = visual.item.playerCard
+            if (!card) return "closed"
             if (section >= 0 && section <= 2) card.section = section
             return card.lyrics?.stateName ?? "off"
         }
@@ -228,7 +251,7 @@ ShellRoot {
         }
         function rec(): bool { return root.recording }
         function settings(): void { root.openSettings() }
-        function settingsPage(): string { return preferences.visible ? preferences.currentPage : "closed" }
+        function settingsPage(): string { return preferences.item?.visible ? preferences.item.currentPage : "closed" }
         function control(): void { root.toggle("control") }
         function session(): void { root.openControl("Sesión") }
         function noticeCount(): int { return root.noticeCount }
@@ -274,18 +297,19 @@ ShellRoot {
     PowerToast { session: root; store: history }
     property bool barVisible: false
     Loader { id: mediaProbe; active: root.testMode; source: "Players.qml" }
+    Component { id: testPicker; PickerProcess {} }
+    // Por URL: nombrar el tipo Preview compilaría toda la simulación en cada arranque real.
     Loader {
         id: visual
-        active: root.testMode
-        sourceComponent: Preview {
-            overviewSource: probe.item?.overview ?? null
-            pickerFactory: Component { PickerProcess {} }
-            styleSource: root.appearance
-            gameSource: gameModel
-            audioSource: probe.item?.sound ?? null
-            noticeSource: history
-            currentPage: ["alerts","toast","launcher","gamebar","clock","overview","clipboard","emoji","appearance"].includes(root.page) ? root.page : "control"
-        }
+        Component.onCompleted: if (root.testMode) setSource("Preview.qml", {
+            overviewSource: Qt.binding(() => probe.item?.overview ?? null),
+            pickerFactory: testPicker,
+            styleSource: root.appearance,
+            gameSource: gameModel,
+            audioSource: Qt.binding(() => probe.item?.sound ?? null),
+            noticeSource: history,
+            currentPage: Qt.binding(() => ["alerts","toast","launcher","gamebar","clock","overview","clipboard","emoji","appearance"].includes(root.page) ? root.page : "control")
+        })
     }
     Loader {
         id: probe

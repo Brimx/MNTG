@@ -55,6 +55,7 @@ Osd 1.0 Osd.qml
 SurfaceWindow 1.0 SurfaceWindow.qml
 Desktop 1.0 Desktop.qml
 Overview 1.0 Overview.qml
+KeyedModel 1.0 KeyedModel.qml
 OverviewPerformance 1.0 OverviewPerformance.qml
 OverviewSource 1.0 OverviewSource.qml
 DemoOverview 1.0 DemoOverview.qml

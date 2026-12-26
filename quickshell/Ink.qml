@@ -66,7 +66,8 @@ QtObject {
     // las pruebas offscreen usan la ruta resuelta relativa al repo.
     property string fontRoot: Qt.resolvedUrl("../assets/fonts/")
     function fontSource(file) {
-        return fontRoot + file
+        // Bajo `qs` la ruta relativa no existe hasta que shell.qml fija fontRoot.
+        return String(fontRoot).startsWith("qrc:/qs-blackhole") ? "" : fontRoot + file
     }
     readonly property FontLoader _regular: FontLoader { source: Ink.fontSource("StackSansText-Regular.ttf") }
     readonly property FontLoader _bold: FontLoader { source: Ink.fontSource("StackSansHeadline-Bold.ttf") }

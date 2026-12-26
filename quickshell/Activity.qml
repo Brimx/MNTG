@@ -14,7 +14,7 @@ InkSurface {
     readonly property bool calendarOpen: section === 3 || (section < 3 && !music.available)
     readonly property bool musicOpen: section < 3 && music.available
     readonly property int headerOffset: width < topTabs.width + 108 ? 42 : 0
-    readonly property alias lyrics: lyricsLoader.item
+    readonly property var lyrics: musicLoader.item?.lyrics ?? null
     signal openMixer()
     onVisibleChanged: if (!visible) section = 6
     Connections {
@@ -53,7 +53,7 @@ InkSurface {
         id: coverRetry
         interval: 350
         onTriggered: {
-            if (card.visible && card.musicOpen && card.music.cover && coverArt.status !== Image.Ready && card.coverRetries < 3) {
+            if (card.visible && card.musicOpen && card.music.cover && musicLoader.item && musicLoader.item.coverStatus !== Image.Ready && card.coverRetries < 3) {
                 card.coverRetries++
                 card.coverNonce++
             }
@@ -479,193 +479,207 @@ InkSurface {
             onNavigated: card.section = 3
         }
     }
-    Item {
-        id: artwork
-        readonly property int coverSize: card.width >= 560 ? 192 : card.width >= 450 ? 160 : 124
-        x: 14; y: 62 + card.headerOffset; width: coverSize + 86; height: coverSize + 36; visible: card.musicOpen
-        Canvas {
-            id: texture
-            anchors.fill: parent; anchors.margins: -10
-            property string url: card.visible && card.musicOpen ? card.music.cover : ""
-            property string previousUrl: ""
-            onUrlChanged: {
-                if (previousUrl) unloadImage(previousUrl)
-                previousUrl = url
-                if (url) loadImage(url)
-                requestPaint()
-            }
-            onImageLoaded: requestPaint()
-            onPaint: {
-                const g=getContext("2d")
-                g.globalAlpha=1
-                g.clearRect(0,0,width,height)
-                let pixels
-                if (url && isImageLoaded(url)) {
-                    g.drawImage(url,0,0,36,18)
-                    pixels=g.getImageData(0,0,36,18).data
-                    g.clearRect(0,0,width,height)
+    // Carátula, transporte y pestañas: se crean al abrir Música por primera vez.
+    Loader {
+        id: musicLoader
+        anchors.fill: parent
+        active: false
+        visible: card.musicOpen
+        readonly property bool wanted: card.musicOpen
+        onWantedChanged: if (wanted) active = true
+        Component.onCompleted: if (wanted) active = true
+        sourceComponent: Item {
+            readonly property alias lyrics: lyricsLoader.item
+            readonly property alias coverStatus: coverArt.status
+            Item {
+                id: artwork
+                readonly property int coverSize: card.width >= 560 ? 192 : card.width >= 450 ? 160 : 124
+                x: 14; y: 62 + card.headerOffset; width: coverSize + 86; height: coverSize + 36; visible: card.musicOpen
+                Canvas {
+                    id: texture
+                    anchors.fill: parent; anchors.margins: -10
+                    property string url: card.visible && card.musicOpen ? card.music.cover : ""
+                    property string previousUrl: ""
+                    onUrlChanged: {
+                        if (previousUrl) unloadImage(previousUrl)
+                        previousUrl = url
+                        if (url) loadImage(url)
+                        requestPaint()
+                    }
+                    onImageLoaded: requestPaint()
+                    onPaint: {
+                        const g=getContext("2d")
+                        g.globalAlpha=1
+                        g.clearRect(0,0,width,height)
+                        let pixels
+                        if (url && isImageLoaded(url)) {
+                            g.drawImage(url,0,0,36,18)
+                            pixels=g.getImageData(0,0,36,18).data
+                            g.clearRect(0,0,width,height)
+                        }
+                        g.font="9px monospace"
+                        g.fillStyle="#8d9fb9"
+                        for(let j=0;j<18;j++) for(let i=0;i<36;i++){
+                            const k=(j*36+i)*4
+                            const level=pixels ? (.21*pixels[k]+.72*pixels[k+1]+.07*pixels[k+2])/255 : .45+.36*Math.sin(i*.36+j*.68)
+                            // Atenuar las celdas hacia una silueta redondeada, sin cortar la trama.
+                            const x=(i+.5)/36, y=(j+.5)/18
+                            const radius=Math.pow(Math.pow(2*x-1,4)+Math.pow(2*y-1,4),.25)
+                            const t=Math.max(0,Math.min(1,(1-radius)/.31))
+                            g.globalAlpha=t*t*(3-2*t)
+                            g.fillText(" .:-=+*#%@"[Math.floor(level*9)],x*width-3,y*height+3)
+                        }
+                    }
                 }
-                g.font="9px monospace"
-                g.fillStyle="#8d9fb9"
-                for(let j=0;j<18;j++) for(let i=0;i<36;i++){
-                    const k=(j*36+i)*4
-                    const level=pixels ? (.21*pixels[k]+.72*pixels[k+1]+.07*pixels[k+2])/255 : .45+.36*Math.sin(i*.36+j*.68)
-                    // Atenuar las celdas hacia una silueta redondeada, sin cortar la trama.
-                    const x=(i+.5)/36, y=(j+.5)/18
-                    const radius=Math.pow(Math.pow(2*x-1,4)+Math.pow(2*y-1,4),.25)
-                    const t=Math.max(0,Math.min(1,(1-radius)/.31))
-                    g.globalAlpha=t*t*(3-2*t)
-                    g.fillText(" .:-=+*#%@"[Math.floor(level*9)],x*width-3,y*height+3)
-                }
-            }
-        }
-        Rectangle {
-            id: vinyl
-            x: card.visible ? 92 : 36; y: 20
-            width: artwork.coverSize - 8; height: width; radius: width / 2; color: Ink.ink
-            Behavior on x { NumberAnimation { duration: Ink.motion; easing.type: Easing.OutCubic } }
-            RotationAnimation on rotation {
-                from: 0; to: 360
-                duration: 5200
-                loops: Animation.Infinite
-                running: card.visible && card.musicOpen && card.music.playing && Ink.motion > 0
-            }
-            Repeater {
-                model: 12
-                Rectangle { required property int index; anchors.centerIn: parent; width: parent.width - 2 - index * 8; height: width; radius: width/2; border.color: "#363839"; color: "transparent" }
-            }
-            Repeater {
-                model: [0, 60, 120, 180, 240, 300]
-                Item {
-                    required property int modelData
-                    anchors.centerIn: parent
-                    width: parent.width; height: 2
-                    rotation: modelData
+                Rectangle {
+                    id: vinyl
+                    x: card.visible ? 92 : 36; y: 20
+                    width: artwork.coverSize - 8; height: width; radius: width / 2; color: Ink.ink
+                    Behavior on x { NumberAnimation { duration: Ink.motion; easing.type: Easing.OutCubic } }
+                    RotationAnimation on rotation {
+                        from: 0; to: 360
+                        duration: 5200
+                        loops: Animation.Infinite
+                        running: card.visible && card.musicOpen && card.music.playing && Ink.motion > 0
+                    }
+                    Repeater {
+                        model: 12
+                        Rectangle { required property int index; anchors.centerIn: parent; width: parent.width - 2 - index * 8; height: width; radius: width/2; border.color: "#363839"; color: "transparent" }
+                    }
+                    Repeater {
+                        model: [0, 60, 120, 180, 240, 300]
+                        Item {
+                            required property int modelData
+                            anchors.centerIn: parent
+                            width: parent.width; height: 2
+                            rotation: modelData
+                            Rectangle {
+                                x: parent.width * 0.54
+                                width: parent.width * 0.42
+                                height: parent.modelData % 120 === 0 ? 2 : 1
+                                radius: 1
+                                color: parent.modelData === 0
+                                    ? Qt.rgba(Ink.accent.r, Ink.accent.g, Ink.accent.b, 0.42)
+                                    : Qt.rgba(Ink.paper.r, Ink.paper.g, Ink.paper.b, parent.modelData % 120 === 0 ? 0.24 : 0.14)
+                            }
+                        }
+                    }
                     Rectangle {
-                        x: parent.width * 0.54
-                        width: parent.width * 0.42
-                        height: parent.modelData % 120 === 0 ? 2 : 1
-                        radius: 1
-                        color: parent.modelData === 0
-                            ? Qt.rgba(Ink.accent.r, Ink.accent.g, Ink.accent.b, 0.42)
-                            : Qt.rgba(Ink.paper.r, Ink.paper.g, Ink.paper.b, parent.modelData % 120 === 0 ? 0.24 : 0.14)
+                        anchors.centerIn: parent; width: 46; height: 46; radius: 23; color: Ink.stock
+                        Rectangle { x: 21; y: 4; width: 4; height: 11; radius: 2; color: Ink.stamp }
+                        Rectangle { x: 21; y: 31; width: 4; height: 8; radius: 2; color: Ink.ink; opacity: 0.45 }
+                        Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 4.5; color: Ink.ink }
+                    }
+                }
+                Rectangle { x: 32; y: 20; width: artwork.coverSize; height: width; color: Ink.ink }
+                Paper {
+                    x: 28; y: 16; width: artwork.coverSize; height: width; clip: true
+                    LabelText { anchors.centerIn: parent; text: "\ue340"; color: Ink.ink; font.family: Ink.icons.name; font.pixelSize: 54 }
+                    Image {
+                        id: coverArt
+                        anchors.fill: parent
+                        cache: false
+                        source: card.coverSource
+                        sourceSize.width: 256
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        onStatusChanged: if (status === Image.Error && card.coverRetries < 3) coverRetry.restart()
+                    }
+                    Rectangle { x: 6; width: 2; height: parent.height; color: "#44202020" }
+                }
+            }
+            Column {
+                x: artwork.x + artwork.width + 18; y: artwork.y + 14
+                width: parent.width - x - 20; spacing: 10; visible: card.musicOpen
+                Item {
+                    width: parent.width; height: 18
+                    LabelText { width: parent.width; text: card.music.player.toUpperCase() + (choose.enabled ? "  ›" : ""); font.family: Ink.mono.name; font.pixelSize: 11; color: Ink.accent }
+                    MouseArea { id: choose; anchors.fill: parent; enabled: card.music.players.length > 1; cursorShape: Qt.PointingHandCursor; onClicked: card.music.selectNext() }
+                }
+                LabelText { text: card.music.title || qsTr("Sin título"); width: parent.width; font.family: Ink.bold.name; font.pixelSize: 21; font.bold: true }
+                LabelText { text: card.music.artist; width: parent.width; color: Ink.muted }
+                Item { height: 30; width: parent.width
+                    LabelText { text: card.stamp(seek.pressed ? seek.value : card.music.position); font.family: Ink.notch.name; font.pixelSize: 12; height: 30 }
+                    SeekBand {
+                        id: seek; x: 40; width: parent.width - 80
+                        music: card.music
+                        peak: outputPeak.level
+                    }
+                    LabelText { anchors.right: parent.right; text: card.stamp(card.music.duration); font.family: Ink.notch.name; font.pixelSize: 12; height: 30 }
+                }
+                Row {
+                    objectName: "transport"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Math.max(4, Math.min(12, (parent.width-248)/4))
+                    Tap {
+                        objectName: "shuffle"
+                        width: 46; height: 44
+                        symbol: "\ue422"; hint: qsTr("Aleatorio"); selected: card.music.shuffled
+                        Accessible.checkable: true; Accessible.checked: selected
+                        enabled: card.music.canShuffle; onClicked: card.music.toggleShuffle()
+                    }
+                    Tap { width: 46; height: 44; symbol: "\ue5a4"; hint: qsTr("Anterior"); enabled: card.music.canPrevious; onClicked: card.music.previous() }
+                    Tap { width: 56; height: 44; symbol: card.music.playing ? "\ue39e" : "\ue3d0"; hint: qsTr("Reproducir o pausar"); selected: true; enabled: card.music.canToggle; onClicked: card.music.toggle() }
+                    Tap { width: 46; height: 44; symbol: "\ue5a6"; hint: qsTr("Siguiente"); enabled: card.music.canNext; onClicked: card.music.next() }
+                    Tap {
+                        objectName: "repeat"
+                        width: 46; height: 44
+                        symbol: card.music.loopMode === "track" ? "\ue3f8" : "\ue3f6"
+                        selected: card.music.loopMode !== "off"
+                        hint: !selected ? qsTr("Repetición desactivada") : card.music.loopMode === "track" ? qsTr("Repetir pista") : qsTr("Repetir lista")
+                        enabled: card.music.canRepeat; onClicked: card.music.cycleRepeat()
                     }
                 }
             }
-            Rectangle {
-                anchors.centerIn: parent; width: 46; height: 46; radius: 23; color: Ink.stock
-                Rectangle { x: 21; y: 4; width: 4; height: 11; radius: 2; color: Ink.stamp }
-                Rectangle { x: 21; y: 31; width: 4; height: 8; radius: 2; color: Ink.ink; opacity: 0.45 }
-                Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 4.5; color: Ink.ink }
+            Row {
+                id: tabs
+                x: 20; y: 292 + card.headerOffset; width: parent.width - 40; spacing: 8; visible: card.musicOpen
+                Repeater {
+                    id: choices
+                    model: [
+                        {icon: "\ue44a", label: qsTr("Audio")},
+                        {icon: "\ue660", label: qsTr("Letras")},
+                        {icon: "\uebbc", label: qsTr("Ecualizador")}
+                    ]
+                    delegate: Tap {
+                        required property int index
+                        required property var modelData
+                        objectName: "musicTab-" + index
+                        symbol: modelData.icon; hint: modelData.label
+                        selected: card.section === index; outlined: true
+                        width: (tabs.width - 12)/3
+                        Accessible.role: Accessible.PageTab
+                        Accessible.selected: selected
+                        onClicked: card.section = index
+                        Keys.onLeftPressed: choices.itemAt((index+2)%3).forceActiveFocus(Qt.TabFocusReason)
+                        Keys.onRightPressed: choices.itemAt((index+1)%3).forceActiveFocus(Qt.TabFocusReason)
+                    }
+                }
             }
-        }
-        Rectangle { x: 32; y: 20; width: artwork.coverSize; height: width; color: Ink.ink }
-        Paper {
-            x: 28; y: 16; width: artwork.coverSize; height: width; clip: true
-            LabelText { anchors.centerIn: parent; text: "\ue340"; color: Ink.ink; font.family: Ink.icons.name; font.pixelSize: 54 }
-            Image {
-                id: coverArt
-                anchors.fill: parent
-                cache: false
-                source: card.coverSource
-                sourceSize.width: 256
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                onStatusChanged: if (status === Image.Error && card.coverRetries < 3) coverRetry.restart()
+            FadeHairline {
+                visible: card.visible && card.musicOpen
+                x: 20; y: 344 + card.headerOffset
+                width: parent.width - 40
             }
-            Rectangle { x: 6; width: 2; height: parent.height; color: "#44202020" }
-        }
-    }
-    Column {
-        x: artwork.x + artwork.width + 18; y: artwork.y + 14
-        width: parent.width - x - 20; spacing: 10; visible: card.musicOpen
-        Item {
-            width: parent.width; height: 18
-            LabelText { width: parent.width; text: card.music.player.toUpperCase() + (choose.enabled ? "  ›" : ""); font.family: Ink.mono.name; font.pixelSize: 11; color: Ink.accent }
-            MouseArea { id: choose; anchors.fill: parent; enabled: card.music.players.length > 1; cursorShape: Qt.PointingHandCursor; onClicked: card.music.selectNext() }
-        }
-        LabelText { text: card.music.title || qsTr("Sin título"); width: parent.width; font.family: Ink.bold.name; font.pixelSize: 21; font.bold: true }
-        LabelText { text: card.music.artist; width: parent.width; color: Ink.muted }
-        Item { height: 30; width: parent.width
-            LabelText { text: card.stamp(seek.pressed ? seek.value : card.music.position); font.family: Ink.notch.name; font.pixelSize: 12; height: 30 }
-            SeekBand {
-                id: seek; x: 40; width: parent.width - 80
-                music: card.music
-                peak: outputPeak.level
+            Item {
+                x: 20; y: 352 + card.headerOffset; width: parent.width - 40; height: Math.max(0,parent.height-y-14)
+                visible: card.visible && card.musicOpen
+                Row {
+                    visible: card.section === 0; width: parent.width; spacing: 12
+                    LabelText { height: 32; text: qsTr("Salida"); width: 50; color: Ink.muted }
+                    PeakBar { id: outputPeak; width: parent.width-202; height: 32; sound: card.sound; monitoring: card.music.playing }
+                    Tap { objectName: "mixShortcut"; width: 128; compact: true; outlined: true; text: qsTr("Mezclador  ›"); onClicked: card.openMixer() }
+                }
+                Loader {
+                    id: lyricsLoader
+                    anchors.fill: parent; active: visible && card.section === 1
+                    sourceComponent: LyricsPane { music: card.music; sound: card.sound }
+                }
+                Loader {
+                    anchors.fill: parent; active: visible && card.section === 2
+                    sourceComponent: Equalizer { sound: card.sound }
+                }
             }
-            LabelText { anchors.right: parent.right; text: card.stamp(card.music.duration); font.family: Ink.notch.name; font.pixelSize: 12; height: 30 }
-        }
-        Row {
-            objectName: "transport"
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Math.max(4, Math.min(12, (parent.width-248)/4))
-            Tap {
-                objectName: "shuffle"
-                width: 46; height: 44
-                symbol: "\ue422"; hint: qsTr("Aleatorio"); selected: card.music.shuffled
-                Accessible.checkable: true; Accessible.checked: selected
-                enabled: card.music.canShuffle; onClicked: card.music.toggleShuffle()
-            }
-            Tap { width: 46; height: 44; symbol: "\ue5a4"; hint: qsTr("Anterior"); enabled: card.music.canPrevious; onClicked: card.music.previous() }
-            Tap { width: 56; height: 44; symbol: card.music.playing ? "\ue39e" : "\ue3d0"; hint: qsTr("Reproducir o pausar"); selected: true; enabled: card.music.canToggle; onClicked: card.music.toggle() }
-            Tap { width: 46; height: 44; symbol: "\ue5a6"; hint: qsTr("Siguiente"); enabled: card.music.canNext; onClicked: card.music.next() }
-            Tap {
-                objectName: "repeat"
-                width: 46; height: 44
-                symbol: card.music.loopMode === "track" ? "\ue3f8" : "\ue3f6"
-                selected: card.music.loopMode !== "off"
-                hint: !selected ? qsTr("Repetición desactivada") : card.music.loopMode === "track" ? qsTr("Repetir pista") : qsTr("Repetir lista")
-                enabled: card.music.canRepeat; onClicked: card.music.cycleRepeat()
-            }
-        }
-    }
-    Row {
-        id: tabs
-        x: 20; y: 292 + card.headerOffset; width: parent.width - 40; spacing: 8; visible: card.musicOpen
-        Repeater {
-            id: choices
-            model: [
-                {icon: "\ue44a", label: qsTr("Audio")},
-                {icon: "\ue660", label: qsTr("Letras")},
-                {icon: "\uebbc", label: qsTr("Ecualizador")}
-            ]
-            delegate: Tap {
-                required property int index
-                required property var modelData
-                objectName: "musicTab-" + index
-                symbol: modelData.icon; hint: modelData.label
-                selected: card.section === index; outlined: true
-                width: (tabs.width - 12)/3
-                Accessible.role: Accessible.PageTab
-                Accessible.selected: selected
-                onClicked: card.section = index
-                Keys.onLeftPressed: choices.itemAt((index+2)%3).forceActiveFocus(Qt.TabFocusReason)
-                Keys.onRightPressed: choices.itemAt((index+1)%3).forceActiveFocus(Qt.TabFocusReason)
-            }
-        }
-    }
-    FadeHairline {
-        visible: card.visible && card.musicOpen
-        x: 20; y: 344 + card.headerOffset
-        width: parent.width - 40
-    }
-    Item {
-        x: 20; y: 352 + card.headerOffset; width: parent.width - 40; height: Math.max(0,parent.height-y-14)
-        visible: card.visible && card.musicOpen
-        Row {
-            visible: card.section === 0; width: parent.width; spacing: 12
-            LabelText { height: 32; text: qsTr("Salida"); width: 50; color: Ink.muted }
-            PeakBar { id: outputPeak; width: parent.width-202; height: 32; sound: card.sound; monitoring: card.music.playing }
-            Tap { objectName: "mixShortcut"; width: 128; compact: true; outlined: true; text: qsTr("Mezclador  ›"); onClicked: card.openMixer() }
-        }
-        Loader {
-            id: lyricsLoader
-            anchors.fill: parent; active: visible && card.section === 1
-            sourceComponent: LyricsPane { music: card.music; sound: card.sound }
-        }
-        Loader {
-            anchors.fill: parent; active: visible && card.section === 2
-            sourceComponent: Equalizer { sound: card.sound }
         }
     }
 }

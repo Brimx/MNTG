@@ -27,7 +27,10 @@ Item {
     function send(request) {
         if (!script.startsWith("/")) { result(request, null); return }
         if (reading) {
-            if (reading.connected !== undefined) reading.connected = false
+            if (reading.connected !== undefined) {
+                reading.cancelled = true
+                reading.connected = false
+            }
             else reading.running = false
             reading = null
         }
@@ -51,19 +54,24 @@ Item {
             required property var request
             property bool sent: false
             property bool replied: false
+            property bool cancelled: false
             path: service.socketPath
+            // Sin respuesta: la petición pasa a un proceso propio, salvo que otra la haya sustituido.
+            function lost() {
+                if (replied) return
+                replied = true
+                if (service.reading === sock) service.reading = null
+                const req = request, retry = !cancelled
+                sock.destroy()
+                if (retry) service.sendProcess(req)
+            }
+            // Si el socket no existe, connectionStateChanged no llega a emitirse.
+            onError: if (!connected) lost()
             onConnectionStateChanged: {
                 if (connected && !sent) {
                     sent = true
                     write(JSON.stringify(request) + "\n")
-                } else if (!connected && !replied) {
-                    replied = true
-                    const cancelled = !sent && service.reading !== sock
-                    if (service.reading === sock) service.reading = null
-                    const req = sock.request
-                    sock.destroy()
-                    if (!cancelled) service.sendProcess(req)
-                }
+                } else if (!connected) lost()
             }
             parser: SplitParser {
                 onRead: line => {
