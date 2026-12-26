@@ -189,6 +189,8 @@ def launch(env):
             pickers.listen()
             # Solo para qs; si el usuario ya fijó MALLOC_CONF, se respeta.
             watch([QS, "-n", "-p", shell], {"MALLOC_CONF": MALLOC_CONF, **active})
+            # Aparte para no frenar el arranque; se cierra antes de que cleanup retire las rutas.
+            watch([*energy.PYTHON, str(Path(__file__).with_name("audio.py")), "restore"], active)
         for mime in ("text", "image"):
             watch([PASTE, "--type", mime, "--watch", *energy.PYTHON,
                    str(Path(__file__).with_name("pickers.py")), "store"], active)

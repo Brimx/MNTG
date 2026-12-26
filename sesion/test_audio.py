@@ -391,5 +391,225 @@ class EffectsTest(unittest.TestCase):
         self.assertEqual(graph["outputs"], ["eqL4:Out", "eqR4:Out"])
 
 
+CARD = "alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__"
+MIC = "alsa_input.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__"
+SPEAKER = CARD + "Speaker__sink"
+FAMILY = "Core Ultra 200V Series Processors HD Audio"
+STEREO = {"front-left": {"value": 65536}, "front-right": {"value": 65536}}
+
+
+def device(index, name, nick, description, kind, port, availability, group=""):
+    return {"index": index, "name": name, "description": f"{FAMILY} {description}",
+            "volume": dict(STEREO), "active_port": f"[Port] {nick}",
+            "ports": [{"name": f"[Port] {nick}", "description": port, "type": kind,
+                       "availability": availability, "availability_group": group}],
+            "properties": {"node.nick": nick, "device.description": FAMILY,
+                           "device.bus": "pci", "device.api": "alsa", "device.class": "sound"}}
+
+
+class RealRunner(FilterRunner):
+    """El portátil real: predeterminada remap de un canal, tres HDMI sin cable y el altavoz."""
+    def __init__(self):
+        super().__init__()
+        group = {"node.link-group": "loopback-1548-12", "node.virtual": "true",
+                 "pulse.module.id": "536870916"}
+        self.sinks = [
+            {"index": 40, "name": "mono_speaker", "description": "Mono", "ports": [],
+             "volume": {"mono": {"value": 65536}},
+             "properties": dict(group, **{"device.class": "filter"})},
+            *(device(index, f"{CARD}HDMI{port}__sink", f"HDMI {port}",
+                     f"HDMI / DisplayPort {port} Output (Stereo)", "HDMI",
+                     f"HDMI / DisplayPort {port} Output", "not available")
+              for index, port in ((62, 3), (63, 2), (64, 1))),
+            device(65, SPEAKER, "Speaker", "Speaker", "Speaker", "Speaker", "availability unknown"),
+        ]
+        self.sources = [
+            device(66, MIC + "Mic2__source", "sound", "Stereo Microphone", "Mic",
+                   "Stereo Microphone", "not available", "Headset Mic"),
+            device(67, MIC + "Mic1__source", "sound", "Digital Microphone", "Mic",
+                   "Digital Microphone", "availability unknown"),
+        ]
+        self.sink_inputs = [{"index": 39, "sink": 65, "volume": {"mono": {"value": 65536}},
+                             "channel_map": "mono", "format": "pcm",
+                             "properties": dict(group, **{"media.name": "Mono output",
+                                                          "node.name": "output.mono_speaker",
+                                                          "object.serial": "39"})}]
+        self.default_sink = self.preferred = "mono_speaker"
+
+    def graph(self):
+        objects = super().graph()
+        for obj in objects:
+            if obj.get("id") == 67 and obj["type"].endswith("Node"):
+                obj["info"]["props"]["node.name"] = SPEAKER
+        group = "loopback-1548-12"
+        return objects + [
+            pw_object("Node", 39, **{"node.name": "output.mono_speaker", "node.link-group": group}),
+            pw_object("Node", 40, **{"node.name": "mono_speaker", "node.link-group": group,
+                                     "media.class": "Audio/Sink"}),
+            {"type": "PipeWire:Interface:Link",
+             "info": {"state": "paused", "output-node-id": 39, "input-node-id": 67}},
+        ]
+
+
+class RealHardwareTest(unittest.TestCase):
+    def setUp(self):
+        self.runner = RealRunner()
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.saved = root / "config/mntg/audio.json"
+        self.env = {"XDG_RUNTIME_DIR": str(root), "XDG_CONFIG_HOME": str(root / "config"),
+                    "PATH": "/usr/bin"}
+        self.enterContext(patch.object(audio, "_run", side_effect=lambda argv, env: self.runner(argv)))
+        self.enterContext(patch.object(audio_effects, "_module_available", return_value=True))
+        self.enterContext(patch.object(audio_effects.shutil, "which", return_value="/usr/bin/pipewire"))
+        cls = audio_effects.Effects
+        self.enterContext(patch.object(cls, "_launch", side_effect=lambda r: self.runner.launch(r)))
+        self.enterContext(patch.object(cls, "_ready", side_effect=lambda r: self.runner.ready(r)))
+        self.enterContext(patch.object(cls, "_stop", side_effect=lambda r: self.runner.stop(r)))
+        self.addCleanup(lambda: audio.cleanup(self.env))
+
+    def handle(self, action, **data):
+        return audio.handle(dict(action=action, **data), self.env)
+
+    def use_speaker(self):
+        self.runner.default_sink = self.runner.preferred = SPEAKER
+
+    def store(self, mono=True, bands=(0, 0, 0, 0, 0), name=SPEAKER):
+        self.saved.parent.mkdir(parents=True, exist_ok=True)
+        self.saved.write_text(json.dumps(
+            {"version": 1, "sinks": {name: {"mono": mono, "bands": list(bands)}}}))
+
+    def test_short_labels_order_and_unplugged_devices(self):
+        data = self.handle("status")
+        self.assertEqual([row["label"] for row in data["sinks"]], ["Altavoces", "Mono"])
+        self.assertEqual(data["sinks"][0]["description"], FAMILY + " Speaker")
+        self.assertEqual([row["label"] for row in data["sources"]], ["Micrófono interno"])
+        self.assertEqual(data["streams"], [])
+        for row in self.runner.sinks[1:4] + self.runner.sources[:1]:
+            row["ports"][0]["availability"] = "available"
+        data = self.handle("status")
+        self.assertEqual([row["label"] for row in data["sinks"]],
+                         ["Altavoces", "HDMI 3", "HDMI 2", "HDMI 1", "Mono"])
+        self.assertEqual([row["label"] for row in data["sources"]],
+                         ["Micrófono de auriculares", "Micrófono interno"])
+
+    def test_default_or_busy_unplugged_output_stays_visible(self):
+        hdmi = CARD + "HDMI1__sink"
+        self.runner.default_sink = hdmi
+        self.runner.sink_inputs.append({"index": 90, "sink": 62, "properties": {
+            "application.name": "mpv"}})
+        self.assertEqual([row["label"] for row in self.handle("status")["sinks"]],
+                         ["Altavoces", "HDMI 3", "HDMI 1", "Mono"])
+
+    def test_external_and_repeated_names(self):
+        headset = {"index": 80, "name": "bluez_output.AA.1", "description": "WH-1000XM4",
+                   "properties": {"device.api": "bluez5", "device.description": "WH-1000XM4"}}
+        twins = [device(index, f"twin{index}", nick, "Speaker", "Speaker", "Speaker", "available")
+                 for index, nick in ((81, "Frontal"), (82, "Trasero"))]
+        self.runner.sinks = [headset, *twins]
+        self.assertEqual([row["label"] for row in self.handle("status")["sinks"]],
+                         ["Altavoces · Frontal", "Altavoces · Trasero", "WH-1000XM4"])
+
+    def test_applications_with_link_group_are_not_hidden(self):
+        self.runner.sink_inputs[0]["properties"]["application.name"] = "Loopback del usuario"
+        self.assertEqual(len(self.handle("status")["streams"]), 1)
+
+    def test_virtual_default_explains_and_points_to_the_speaker(self):
+        effects = self.handle("status")["effects"]
+        self.assertFalse(effects["available"])
+        self.assertEqual(effects["reason"], "«Mono» es una salida virtual")
+        self.assertEqual(effects["physical"], SPEAKER)
+        self.assertIn("error", self.handle("effects", mono=True, bands=list(audio_effects.FLAT)))
+        self.assertFalse(self.runner.processes)
+        self.use_speaker()
+        effects = self.handle("status")["effects"]
+        self.assertEqual((effects["available"], effects["reason"], effects["physical"]), (True, "", ""))
+
+    def test_applying_saves_privately_and_disabling_forgets(self):
+        self.use_speaker()
+        self.assertNotIn("error", self.handle("effects", mono=True, bands=[2, 0, 0, 0, -1]))
+        self.assertEqual(json.loads(self.saved.read_text()), {"version": 1, "sinks": {
+            SPEAKER: {"mono": True, "bands": [2.0, 0.0, 0.0, 0.0, -1.0]}}})
+        self.assertEqual(self.saved.stat().st_mode & 0o777, 0o600)
+        # El flujo del módulo mono_speaker no se arrastra al filtro.
+        self.assertEqual(self.runner.sink_inputs[0]["sink"], 65)
+        audio.cleanup(self.env)
+        self.assertIn(SPEAKER, audio_effects.saved_effects(self.env))
+        self.assertNotIn("error", self.handle("effects", mono=False, bands=list(audio_effects.FLAT)))
+        self.assertEqual(audio_effects.saved_effects(self.env), {})
+
+    def test_corrupt_or_altered_file_is_ignored_and_replaced(self):
+        self.saved.parent.mkdir(parents=True)
+        entry = {"mono": True, "bands": [0, 0, 0, 0, 0]}
+        for text in ("{", "[]", "null", "\udcff",
+                     json.dumps({"version": 2, "sinks": {SPEAKER: entry}}),
+                     json.dumps({"version": 1, "sinks": {SPEAKER: dict(entry, mono=1)}}),
+                     json.dumps({"version": 1, "sinks": {SPEAKER: dict(entry, bands=[0]*4)}}),
+                     json.dumps({"version": 1, "sinks": {SPEAKER: dict(entry, bands=[0, 0, 0, 0, 99])}}),
+                     json.dumps({"version": 1, "sinks": {SPEAKER: dict(entry, extra=1)}})):
+            self.saved.write_text(text, errors="surrogatepass")
+            with patch("sys.stderr"):
+                self.assertEqual(audio_effects.saved_effects(self.env), {}, text)
+                self.assertTrue(audio.restore(self.env, attempts=1))
+        self.assertFalse(self.runner.processes)
+        self.use_speaker()
+        with patch("sys.stderr"):
+            self.assertNotIn("error", self.handle("effects", mono=True, bands=list(audio_effects.FLAT)))
+        self.assertIn(SPEAKER, audio_effects.saved_effects(self.env))
+
+    def test_choosing_the_speaker_restores_its_effects(self):
+        self.store(bands=[1, 0, 0, 0, 0])
+        data = self.handle("defaultSink", target=SPEAKER)
+        self.assertNotIn("error", data)
+        self.assertTrue(data["effects"]["mono"])
+        self.assertEqual(data["effects"]["bands"], [1, 0, 0, 0, 0])
+        data = self.handle("defaultSink", target="mono_speaker")
+        self.assertEqual(self.runner.default_sink, "mono_speaker")
+        self.assertFalse(self.runner.processes)
+        self.assertIn(SPEAKER, audio_effects.saved_effects(self.env))
+
+    def test_failed_restore_on_switch_keeps_the_chosen_output_audible(self):
+        self.store()
+        self.runner.fails_ready = True
+        data = self.handle("defaultSink", target=SPEAKER)
+        self.assertIn("Efectos no restaurados", data["error"])
+        self.assertEqual(self.runner.default_sink, SPEAKER)
+        self.assertFalse(self.runner.processes)
+        self.assertIn(SPEAKER, audio_effects.saved_effects(self.env))
+
+    def test_session_restore_waits_for_the_sink(self):
+        self.store()
+        speaker = self.runner.sinks.pop()
+        self.runner.default_sink, self.runner.preferred = "mono_speaker", SPEAKER
+        waits = []
+
+        def appear(delay):
+            waits.append(delay)
+            if len(waits) == 2:
+                self.runner.sinks.append(speaker)
+                self.runner.default_sink = SPEAKER
+
+        self.assertTrue(audio.restore(self.env, attempts=5, sleep=appear))
+        self.assertEqual(len(waits), 2)
+        self.assertEqual(len(self.runner.processes), 1)
+
+    def test_session_restore_is_bounded_and_leaves_audio_on_failure(self):
+        self.store()
+        self.use_speaker()
+        self.runner.fails_ready = True
+        waits = []
+        with patch("sys.stderr") as stderr:
+            self.assertFalse(audio.restore(self.env, attempts=3, sleep=waits.append))
+        self.assertEqual(len(waits), 2)
+        self.assertIn("no restaurados", "".join(call.args[0] for call in stderr.write.call_args_list))
+        self.assertEqual(self.runner.default_sink, SPEAKER)
+        self.assertFalse(self.runner.processes)
+
+    def test_session_restore_leaves_a_virtual_default_alone(self):
+        self.store()
+        self.assertTrue(audio.restore(self.env, attempts=3, sleep=self.fail))
+        self.assertEqual(self.runner.default_sink, "mono_speaker")
+        self.assertFalse(self.runner.events)
+
+
 if __name__ == "__main__":
     unittest.main()

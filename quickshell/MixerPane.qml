@@ -24,8 +24,13 @@ Column {
         background: Rectangle { color: Ink.tile; border.color: route.visualFocus ? Ink.accent : Ink.line }
         contentItem: LabelText {
             leftPadding: 8; rightPadding: 24; font.pixelSize: 13
-            text: route.currentIndex < 0 ? qsTr("Sin destino") : route.currentText || route.target
+            text: route.currentIndex < 0 ? qsTr("Sin destino") : mixer.sound.title(route.choices[route.currentIndex]) || route.target
         }
+        readonly property string detail: choices[currentIndex]?.description ?? ""
+        Accessible.description: detail
+        ToolTip.visible: hovered && !popup.visible && !!detail
+        ToolTip.delay: 650
+        ToolTip.text: detail
         indicator: LabelText { x: route.width-18; height: route.height; text: "⌄"; color: Ink.accent }
         delegate: ItemDelegate {
             id: option
@@ -33,7 +38,11 @@ Column {
             required property int index
             width: route.width; height: 36
             background: Rectangle { color: option.hovered || option.index === route.highlightedIndex ? Ink.tile : Ink.ink }
-            contentItem: LabelText { text: option.modelData.description || option.modelData.name; font.pixelSize: 13 }
+            contentItem: LabelText { text: mixer.sound.title(option.modelData); font.pixelSize: 13 }
+            Accessible.description: option.modelData.description ?? ""
+            ToolTip.visible: hovered && !!option.modelData.description
+            ToolTip.delay: 650
+            ToolTip.text: option.modelData.description ?? ""
         }
         popup: Popup {
             y: route.height; width: route.width; padding: 1
@@ -56,13 +65,13 @@ Column {
             compact: true; selected: !!volume.device?.mute
             objectName: "mute-" + volume.kind + "-" + (volume.device?.index ?? "")
             symbol: volume.kind === "source" ? (selected ? "\ue328" : "\ue326") : (selected ? "\ue45a" : "\ue44a")
-            hint: qsTr("Silencio · ") + (volume.device?.app || volume.device?.description || "")
+            hint: qsTr("Silencio · ") + (volume.device?.app || mixer.sound.title(volume.device))
             onClicked: mixer.sound.send(volume.kind+"Mute", Object.assign({},volume.params,{value:!volume.device.mute}))
         }
         AudioSlider {
             width: volume.width - 100; height: 32
             level: volume.device?.volume ?? 0; enabled: volume.device?.volume != null
-            Accessible.name: qsTr("Volumen · ") + (volume.device?.app || volume.device?.description || "")
+            Accessible.name: qsTr("Volumen · ") + (volume.device?.app || mixer.sound.title(volume.device))
             onCommit: amount => mixer.sound.send(volume.kind+"Volume",Object.assign({},volume.params,{value:Math.round(amount)}))
         }
         LabelText {
@@ -77,14 +86,31 @@ Column {
             target: mixer.sound.sink?.name ?? ""
             onChoose: name => mixer.sound.send("defaultSink", {target:name})
         }
-        Tap {
-            id: mono
-            objectName: "mono"; compact: true; outlined: true; width: 102
-            text: selected ? qsTr("Mono · Sí") : qsTr("Mono · No")
-            hint: qsTr("Mezclar ambos canales en ") + (mixer.sound.sink?.description ?? "")
-            selected: !!mixer.sound.effects.mono
+        Toggle {
+            objectName: "mono"; width: 102; height: 32
+            text: qsTr("Mono")
+            accessibleName: qsTr("Mono: mezclar ambos canales en %1").arg(mixer.sound.title(mixer.sound.sink))
+            active: !!mixer.sound.effects.mono
             enabled: !!mixer.sound.effects.available && !mixer.sound.writing
-            onClicked: mixer.sound.send("effects", {mono:!selected,bands:mixer.sound.effects.bands})
+            onClicked: mixer.sound.send("effects", {mono:!active,bands:mixer.sound.effects.bands})
+        }
+    }
+    Row {
+        visible: !!mixer.sound.effects.reason
+        spacing: 6
+        LabelText {
+            objectName: "effectsReason"
+            width: mixer.width - (usePhysical.visible ? usePhysical.width + 6 : 0); height: 32
+            text: mixer.sound.effects.reason ?? ""; color: Ink.muted; font.pixelSize: 12
+            wrapMode: Text.WordWrap; maximumLineCount: 2
+        }
+        Tap {
+            id: usePhysical
+            objectName: "usePhysical"; compact: true; outlined: true
+            visible: !!mixer.sound.physical
+            text: qsTr("Usar %1").arg(mixer.sound.title(mixer.sound.physical))
+            enabled: !mixer.sound.writing
+            onClicked: mixer.sound.send("defaultSink", {target:mixer.sound.physical.name})
         }
     }
     Volume { width: parent.width; device: mixer.sound.sink; kind: "sink" }

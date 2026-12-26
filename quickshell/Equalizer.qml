@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls.Basic
 import "."
 
 Item {
@@ -44,16 +45,33 @@ Item {
             }
         }
     }
-    LabelText {
+    Column {
         anchors.centerIn: parent; visible: !eq.available
-        text: eq.sound.busy ? qsTr("Consultando salida…") : qsTr("Ecualizador no disponible")
-        color: Ink.muted
+        width: parent.width; spacing: 8
+        LabelText {
+            objectName: "eqReason"
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            text: eq.sound.busy ? qsTr("Consultando salida…") : eq.sound.effects.reason || qsTr("Ecualizador no disponible")
+            color: Ink.muted
+        }
+        Tap {
+            objectName: "usePhysical"; compact: true; outlined: true
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: !!eq.sound.physical
+            text: qsTr("Usar %1").arg(eq.sound.title(eq.sound.physical))
+            enabled: !eq.sound.writing
+            onClicked: eq.sound.send("defaultSink", {target:eq.sound.physical.name})
+        }
     }
     Row {
         anchors.bottom: parent.bottom; width: parent.width; spacing: 6
         LabelText {
             width: parent.width-180; height: 32; color: eq.sound.error ? Ink.alert : Ink.muted; font.pixelSize: 12
-            text: eq.sound.error || eq.sound.sink?.description || ""
+            text: eq.sound.error || eq.sound.title(eq.sound.sink)
+            Accessible.description: eq.sound.sink?.description ?? ""
+            ToolTip.visible: detail.hovered && !!text
+            ToolTip.text: eq.sound.error || eq.sound.sink?.description || ""
+            HoverHandler { id: detail }
         }
         Tap { compact: true; text: qsTr("Plano"); outlined: true; enabled: eq.available; onClicked: eq.draft = [0,0,0,0,0] }
         Tap {

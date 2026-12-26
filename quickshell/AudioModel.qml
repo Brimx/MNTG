@@ -22,6 +22,9 @@ Item {
     readonly property var sink: sinks.find(s => s.name === snapshot.default_sink) ?? null
     readonly property var source: sources.find(s => s.name === snapshot.default_source) ?? null
     readonly property var effects: snapshot.effects ?? ({available:false, mono:false, bands:[0,0,0,0,0]})
+    // Salida física detrás de la predeterminada virtual, si el servicio pudo resolverla.
+    readonly property var physical: sinks.find(s => s.name === effects.physical) ?? null
+    function title(device) { return device?.label || device?.description || device?.name || "" }
     function send(action, params = {}) {
         if (busy) {
             if (action === "status") { dirty = true; return }

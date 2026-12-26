@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -10,6 +11,7 @@ import select
 import shutil
 import signal
 import subprocess
+import sys
 import sysconfig
 import tempfile
 import time
@@ -110,6 +112,30 @@ class Graph:
         self.ports = {str(obj["id"]): _props(obj) for obj in objects
                       if obj.get("type") == "PipeWire:Interface:Port"}
 
+    def behind(self, name, seen=()):
+        """Salida física en la que desemboca un sumidero virtual (remap, loopback)."""
+        if self.physical(name):
+            return name
+        group = next((props.get("node.link-group") for props in self.nodes.values()
+                      if props.get("node.name") == name), None)
+        if not group or group in seen:
+            return ""
+        members = {key: props for key, props in self.nodes.items()
+                   if props.get("node.link-group") == group and props.get("node.name") != name}
+        targets = [str(obj["info"]["input-node-id"]) for obj in self.objects
+                   if obj.get("type") == "PipeWire:Interface:Link"
+                   and str(obj["info"]["output-node-id"]) in members]
+        names = [self.nodes.get(key, {}).get("node.name") for key in targets]
+        # Sin enlaces activos todavía queda el destino declarado por el módulo.
+        wanted = {str(props.get("target.object")) for props in members.values()
+                  if props.get("target.object") is not None}
+        names += [props.get("node.name") for props in self.nodes.values()
+                  if {str(props.get("node.name")), str(props.get("object.serial"))} & wanted]
+        for candidate in names:
+            if found := self.behind(candidate, (*seen, group)):
+                return found
+        return ""
+
     def physical(self, name):
         for node in self.nodes.values():
             device = self.devices.get(str(node.get("device.id")), {})
@@ -169,6 +195,39 @@ def _state_write(path, value):
             temp.replace(path)
         finally:
             temp.unlink(missing_ok=True)
+
+
+def _saved_path(env):
+    base = env.get("XDG_CONFIG_HOME") or (env.get("HOME") and str(Path(env["HOME"]) / ".config"))
+    return Path(base) / "mntg" / "audio.json" if base and base.startswith("/") else None
+
+
+def _valid_entry(value):
+    return (isinstance(value, dict) and set(value) == {"mono", "bands"}
+            and type(value["mono"]) is bool
+            and isinstance(value["bands"], list) and len(value["bands"]) == len(FREQUENCIES)
+            and all(type(gain) in (int, float) and math.isfinite(gain) and -12 <= gain <= 12
+                    for gain in value["bands"]))
+
+
+def saved_effects(env):
+    """Efectos guardados por salida física. Un archivo ilegible o alterado cuenta como vacío."""
+    path = _saved_path(env)
+    if path is None:
+        return {}
+    try:
+        with path.open("rb") as source:
+            data = json.loads(source.read(65536))
+        sinks = data["sinks"]
+        if (set(data) != {"version", "sinks"} or data["version"] != 1 or not isinstance(sinks, dict)
+                or not all(name and _valid_entry(entry) for name, entry in sinks.items())):
+            raise ValueError("formato no reconocido")
+        return sinks
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, TypeError, KeyError, RecursionError) as error:
+        print(f"Audio: se ignora {path}: {error}", file=sys.stderr)
+        return {}
 
 
 def _stream_serial(row):
@@ -416,6 +475,7 @@ class Effects:
             raise RuntimeError("La salida cambió antes de aplicar los efectos")
         if not mono and bands == list(FLAT):
             self.disable()
+            self._remember(actual, mono, bands)
             return
         if previous and current_default != _sink_name(previous):
             self.disable()
@@ -431,6 +491,7 @@ class Effects:
         if previous and (serial != previous["targetSerial"] or not graph.linked(previous)):
             raise RuntimeError("El filtro perdió su enlace con la salida física")
         if previous and previous["mono"] == mono and previous["bands"] == bands:
+            self._remember(target, mono, bands)
             return
 
         source = self._pactl_sink(current_default)
@@ -457,7 +518,8 @@ class Effects:
             self._save()
             self._default(destination["name"])
             for row in streams:
-                if _eligible(row, out):
+                # El flujo de un módulo conserva su destino; moverlo lo dejaría recordado.
+                if _eligible(row, out) and not (row.get("properties") or {}).get("node.link-group"):
                     self._move(row, source["index"], destination["index"])
             ineligible = {_stream_serial(row) for row in streams if not _eligible(row, out)}
             if any(row.get("sink") == destination["index"] and _stream_serial(row) in ineligible
@@ -470,23 +532,85 @@ class Effects:
             self._stop(previous)
         self.state["active"], self.state["pending"] = record, None
         self._save()
+        self._remember(target, mono, bands)
+
+    def _remember(self, name, mono, bands):
+        path = _saved_path(self.env)
+        if path is None or not name:
+            return
+        sinks = saved_effects(self.env)
+        if mono or list(bands) != list(FLAT):
+            sinks[name] = {"mono": mono, "bands": list(bands)}
+        elif sinks.pop(name, None) is None:
+            return
+        try:
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            # NamedTemporaryFile crea con 0600 y el reemplazo es atómico.
+            _state_write(path, {"version": 1, "sinks": sinks})
+        except OSError as error:
+            # El audio ya quedó como se pidió; solo se pierde la memoria para el próximo inicio.
+            print(f"Audio: no se guardaron los efectos: {error}", file=sys.stderr)
+
+    def restore_saved(self, name):
+        """Reaplica lo guardado para una salida física estéreo; en otra no hace nada."""
+        entry = saved_effects(self.env).get(name)
+        if not entry:
+            return False
+        sink = self._pactl_sink(name)
+        if (not sink or set(sink.get("volume", {})) != CHANNELS
+                or not self._supported(self.info()) or not self.graph().physical(name)):
+            return False
+        try:
+            self.apply(entry["mono"], list(entry["bands"]), name)
+        except ERRORS as error:
+            raise RuntimeError(f"Efectos no restaurados: {error}") from error
+        return True
+
+    def restore_session(self):
+        """Un intento de restauración; False pide volver a probar más tarde."""
+        saved = saved_effects(self.env)
+        default = self.info().get("default_sink_name") or ""
+        active = self.state["active"]
+        if active and default == _sink_name(active):
+            default = active["target"]
+        if default in saved:
+            return self.restore_saved(default)
+        if not default or default in ("@DEFAULT_SINK@", "auto_null"):
+            return False
+        # Mientras falte la salida preferida o alguna guardada, la predeterminada es provisional.
+        preferred = self.graph().preferred()
+        return preferred in ("", default) and all(self._pactl_sink(name) for name in saved)
 
     def describe(self, data, info):
         default = data["default_sink"]
         known = {_sink_name(record): record for record in self.records}
         record = known.get(default)
         target = record["target"] if record else default
-        available, linked = False, False
-        if self._supported(info):
+        available, linked, reason, physical = False, False, "", ""
+        rows = {row["name"]: row for row in data["sinks"]}
+        row = rows.get(target)
+        if not self._supported(info):
+            reason = "Los efectos requieren PipeWire con filter-chain"
+        elif not row:
+            reason = "No hay una salida de audio"
+        else:
             try:
                 graph = self.graph()
                 graph.preferred()
-                available = bool(graph.physical(target)) and any(
-                    row["name"] == target and set(row["channels"]) == CHANNELS for row in data["sinks"]
-                )
+                real = bool(graph.physical(target))
+                available = real and set(row["channels"]) == CHANNELS
                 linked = available and record is not None and graph.linked(record)
+                if not real:
+                    reason = f"«{row.get('label') or target}» es una salida virtual"
+                    behind = graph.behind(target)
+                    if set(rows.get(behind, {}).get("channels", ())) == CHANNELS:
+                        physical = behind
+                elif len(row["channels"]) == 1:
+                    reason = "Salida de un solo canal: no hay nada que mezclar"
+                elif not available:
+                    reason = "Los efectos solo admiten salidas estéreo"
             except ERRORS:
-                available = False
+                available, reason = False, "No se pudo leer PipeWire"
         output = {_output_name(item) for item in self.records}
         partial = sum(row["target_name"] == target and row["node"] not in output
                       for row in data["streams"]) if linked else 0
@@ -494,7 +618,7 @@ class Effects:
             "available": available, "target": target,
             "mono": bool(linked and record["mono"]),
             "bands": list(record["bands"] if linked else FLAT),
-            "partial": partial,
+            "partial": partial, "reason": reason, "physical": physical,
         }
         if record and not linked:
             data.setdefault("error", "El filtro está suspendido porque perdió su enlace físico")

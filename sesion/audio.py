@@ -6,12 +6,15 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import audio_effects
 
 MONO_INPUT = "mntg_mono_input"
 MONO_OUTPUT = "mntg_mono_output"
 MAX_VOLUME = 100
+# 30 s bastan para que PipeWire y WirePlumber expongan las salidas al iniciar sesión.
+RESTORE_ATTEMPTS = 30
 
 
 def _run(argv, env=None):
@@ -108,6 +111,90 @@ def _serial(properties):
     return str(value) if value is not None else ""
 
 
+def _properties(row):
+    value = row.get("properties")
+    return value if isinstance(value, dict) else {}
+
+
+def _active_port(row):
+    ports = row.get("ports") or []
+    return next((port for port in ports if port.get("name") == row.get("active_port")),
+                ports[0] if ports else {})
+
+
+def _external(row):
+    """Bluetooth y USB se reconocen por el nombre del aparato, no por el puerto."""
+    props = _properties(row)
+    return (props.get("device.api") == "bluez5" or props.get("device.bus") in ("usb", "bluetooth")
+            or str(row.get("name", "")).startswith("bluez_"))
+
+
+def _virtual(row):
+    props = _properties(row)
+    return props.get("node.virtual") == "true" or props.get("device.class") == "filter"
+
+
+def _rank(row):
+    if _virtual(row):
+        return 3
+    if _external(row):
+        return 1
+    return 2 if _active_port(row).get("type") == "HDMI" else 0
+
+
+def _label(row, *, output):
+    props, port = _properties(row), _active_port(row)
+    fallback = row.get("description") or row.get("name") or ""
+    if _virtual(row):
+        return fallback
+    if _external(row):
+        return props.get("device.description") or fallback
+    kind = port.get("type")
+    hint = f"{port.get('description', '')} {port.get('availability_group', '')}".lower()
+    if kind == "HDMI":
+        nick = props.get("node.nick") or ""
+        return nick if nick.startswith(("HDMI", "DisplayPort")) else "HDMI"
+    if output:
+        return {"Speaker": "Altavoces", "Headphones": "Auriculares",
+                "Headset": "Auriculares"}.get(kind, fallback)
+    if kind in ("Mic", "Headset", "Headphones"):
+        if kind != "Mic" or "headset" in hint or "headphone" in hint:
+            return "Micrófono de auriculares"
+        return "Micrófono interno" if "digital" in hint or "internal" in hint else "Micrófono"
+    return fallback
+
+
+def _ports_unavailable(row):
+    ports = row.get("ports") or []
+    return bool(ports) and all(port.get("availability") == "not available" for port in ports)
+
+
+def _distinguish(entries):
+    """Dos etiquetas iguales reciben lo primero que de verdad las separe."""
+    groups = {}
+    for entry, row in entries:
+        groups.setdefault(entry["label"], []).append((entry, row))
+    for group in groups.values():
+        if len(group) == 1:
+            continue
+        options = ([_properties(row).get("node.nick") for _, row in group],
+                   [_properties(row).get("device.description") for _, row in group],
+                   [_active_port(row).get("description") for _, row in group])
+        extras = next((values for values in options
+                       if all(values) and len(set(values)) == len(values)),
+                      [str(number) for number in range(1, len(group) + 1)])
+        for (entry, _), extra in zip(group, extras):
+            entry["label"] += f" · {extra}"
+
+
+def _internal(row):
+    """Flujos que un módulo (remap, loopback, combine) crea para sí mismo, no una aplicación."""
+    props = _properties(row)
+    return bool(props.get("node.link-group")
+                and not (props.get("application.name") or props.get("application.process.id"))
+                and (props.get("node.virtual") == "true" or props.get("pulse.module.id")))
+
+
 def _stream(row, sinks, sources, *, output=True):
     properties = row.get("properties") if isinstance(row.get("properties"), dict) else {}
     target = row.get("sink" if output else "source")
@@ -140,7 +227,7 @@ def snapshot(runner=_run, *, info=None):
     default_sink = info.get("default_sink_name") or ""
     default_source = info.get("default_source_name") or ""
     sinks, sink_names = [], {}
-    for row in sinks_raw:
+    for row in sorted(sinks_raw, key=lambda item: (_rank(item), item.get("index") or 0)):
         name = row.get("name") or ""
         sink_names[row.get("index")] = name
         levels = _channel_levels(row)
@@ -148,6 +235,8 @@ def snapshot(runner=_run, *, info=None):
             "index": row.get("index"),
             "name": name,
             "description": row.get("description") or "",
+            "label": _label(row, output=True),
+            "unavailable": _ports_unavailable(row),
             "state": row.get("state") or "",
             "mute": bool(row.get("mute")),
             "volume": round(100 * max(levels) / 65536, 1) if levels else volume_percent(row),
@@ -156,13 +245,16 @@ def snapshot(runner=_run, *, info=None):
             "default": name == default_sink,
         })
     sources, source_names = [], {}
-    for row in sources_raw:
+    for row in sorted(sources_raw, key=lambda item: (str(item.get("name")).endswith(".monitor"),
+                                                    _rank(item), item.get("index") or 0)):
         name = row.get("name") or ""
         source_names[row.get("index")] = name
         sources.append({
             "index": row.get("index"),
             "name": name,
             "description": row.get("description") or "",
+            "label": _label(row, output=False),
+            "unavailable": _ports_unavailable(row),
             "state": row.get("state") or "",
             "mute": bool(row.get("mute")),
             "volume": volume_percent(row),
@@ -170,8 +262,20 @@ def snapshot(runner=_run, *, info=None):
             "default": name == default_source,
             "monitor": name.endswith(".monitor"),
         })
-    streams = [_stream(row, sink_names, source_names, output=True) for row in sink_inputs_raw]
-    capture = [_stream(row, sink_names, source_names, output=False) for row in source_outputs_raw]
+    by_index = {row.get("index"): row for row in sinks_raw}
+    _distinguish([(entry, by_index[entry["index"]]) for entry in sinks])
+    by_index = {row.get("index"): row for row in sources_raw}
+    _distinguish([(entry, by_index[entry["index"]]) for entry in sources if not entry["monitor"]])
+    # Una salida desenchufada con audio interno dirigido a ella sigue a la vista.
+    busy = {row.get("sink") for row in sink_inputs_raw}
+    recording = {row.get("source") for row in source_outputs_raw}
+    for entries, used in ((sinks, busy), (sources, recording)):
+        for entry in entries:
+            entry["unavailable"] = entry["unavailable"] and entry["index"] not in used
+    streams = [_stream(row, sink_names, source_names, output=True)
+               for row in sink_inputs_raw if not _internal(row)]
+    capture = [_stream(row, sink_names, source_names, output=False)
+               for row in source_outputs_raw if not _internal(row)]
     apps = {}
     for stream in streams:
         entry = apps.setdefault(stream["app"], {"app": stream["app"], "streams": []})
@@ -194,6 +298,14 @@ def snapshot(runner=_run, *, info=None):
             "foreign": foreign_mono,
         },
     }
+
+
+def present(data):
+    """Retira lo desenchufado, salvo la predeterminada; reaparece en la siguiente lectura."""
+    for key, default in (("sinks", data["default_sink"]), ("sources", data["default_source"])):
+        data[key] = [row for row in data[key]
+                     if not row.pop("unavailable", False) or row["name"] == default]
+    return data
 
 
 def set_default_sink(name, runner=_run):
@@ -360,6 +472,7 @@ def _perform(req, runner, effects):
             raise ValueError("El sumidero privado no es una salida seleccionable")
         if action == "defaultSink":
             effects.select_output(row["name"])
+            effects.restore_saved(row["name"])
         elif action == "sinkVolume":
             _scale_sink_volume(row, req.get("value"), runner)
         elif action == "sinkMute":
@@ -405,7 +518,7 @@ def handle(req, env=None):
             except audio_effects.ERRORS as exc:
                 error = _error_text(exc)
             info = effects.info()
-            response = effects.describe(snapshot(runner, info=info), info)
+            response = present(effects.describe(snapshot(runner, info=info), info))
             if error:
                 response["error"] = error
             return response
@@ -413,13 +526,37 @@ def handle(req, env=None):
         return {"default_sink": "", "default_source": "", "sinks": [], "sources": [],
                 "streams": [], "capture": [], "apps": [], "error": error or _error_text(exc),
                 "effects": {"available": False, "target": "", "mono": False,
-                            "bands": list(audio_effects.FLAT), "partial": 0}}
+                            "bands": list(audio_effects.FLAT), "partial": 0,
+                            "reason": "Sin conexión con PipeWire", "physical": ""}}
 
 
 def cleanup(env=None):
     effects = _effects(os.environ if env is None else env)
     with effects.locked(create=False):
         effects.disable(closing=True)
+
+
+def restore(env=None, *, attempts=RESTORE_ATTEMPTS, delay=1, sleep=time.sleep):
+    """Reaplica al iniciar sesión los efectos guardados, con reintentos acotados."""
+    env = os.environ if env is None else env
+    if not audio_effects.saved_effects(env):
+        return True
+    failure = ""
+    for attempt in range(attempts):
+        if attempt:
+            sleep(delay)
+        effects = _effects(env)
+        try:
+            with effects.locked():
+                effects.recover()
+                if effects.restore_session():
+                    return True
+            failure = ""
+        except audio_effects.ERRORS as error:
+            failure = _error_text(error)
+    if failure:
+        print(f"Audio: efectos no restaurados: {failure}", file=sys.stderr)
+    return not failure
 
 
 def mono_config():
@@ -501,13 +638,16 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("status")
     sub.add_parser("mono-config")
+    sub.add_parser("restore")
     args = parser.parse_args(argv)
     try:
         if args.action == "status":
-            print(json.dumps(snapshot(), ensure_ascii=False))
+            print(json.dumps(present(snapshot()), ensure_ascii=False))
         elif args.action == "mono-config":
             path = write_mono_config()
             print(json.dumps({"config": str(path)}, ensure_ascii=False))
+        elif args.action == "restore":
+            return 0 if restore() else 1
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"Audio: {error}", file=sys.stderr)

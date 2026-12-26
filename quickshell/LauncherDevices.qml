@@ -14,7 +14,7 @@ Item {
     readonly property var status: power ? desktop.powerState : null
     function deviceIcon(d,input) {
         if (input) return d.mute ? "\ue328" : "\ue326"
-        const info = Logic.fold(d.name + " " + d.description)
+        const info = Logic.fold(d.name + " " + d.label + " " + d.description)
         if (/headphone|headset|auricul|audifono/.test(info)) return "\ue2a6"
         if (/bluez|bluetooth/.test(info)) return "\ue0da"
         if (/hdmi|displayport/.test(info)) return "\ue32e"
@@ -34,7 +34,8 @@ Item {
         }))
         if (audio) {
             const devices = (items,input) => items.map(d => ({
-                name:d.description || d.name, target:d.name, icon:deviceIcon(d,input),
+                name:d.label || d.description || d.name, description:d.description ?? "",
+                target:d.name, icon:deviceIcon(d,input),
                 action:input ? "defaultSource" : "defaultSink",
                 detail:input ? qsTr("Micrófono") : qsTr("Salida"), volume:d.volume,
                 extra:d.mute ? qsTr("Silenciado") : d.volume + " %",
@@ -129,6 +130,10 @@ Item {
             height: pane.power ? list.height : 51
             hoverEnabled: true; focusPolicy: Qt.NoFocus
             Accessible.name: modelData.name + " " + modelData.detail
+            Accessible.description: modelData.description ?? ""
+            ToolTip.visible: hovered && !!modelData.description
+            ToolTip.delay: 650
+            ToolTip.text: modelData.description ?? ""
             Accessible.selected: modelData.active
             onClicked: { list.highlighted = index; list.currentIndex = index }
             background: Rectangle {
