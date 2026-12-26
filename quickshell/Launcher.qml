@@ -63,6 +63,12 @@ FocusScope {
     readonly property var pins: prefs.order.filter(p => p.type === "folder" || byId[p.id])
     readonly property int pinRows: (!pins.length || !prefs.show_pins || availableHeight < 290 || folder || query)
         ? 0 : Math.min(prefs.pin_rows,availableHeight < 370 ? 1 : 2,Math.ceil(pins.length/Math.max(1,Math.floor((width-90)/48))))
+    // Fijado elegido con las flechas; -1 deja la selección en la lista.
+    property int pin: -1
+    readonly property var pinItem: pins[pin] ?? null
+    onPinRowsChanged: if (!pinRows) pin = -1
+    onPinsChanged: pin = -1
+    onTabChanged: pin = -1
     readonly property int rowHeight: prefs.show_descriptions && availableHeight >= 350 ? 52 : 40
     readonly property int fixed: 136 + pinRows*48 + (error ? 30 : 0)
     implicitHeight: Math.min(availableHeight,overlay ? 410 : styling ? 262 : command ? 300
@@ -91,6 +97,37 @@ FocusScope {
         contextApp = app
         overlay = "menu"
     }
+    function selectPin(index) {
+        pin = Math.max(0,Math.min(pins.length-1,index))
+        strip.positionViewAtIndex(pin,GridView.Contain)
+    }
+    function openPin(item) {
+        if (item.type === "folder") { folder = item; select(0); focusSearch() }
+        else open(byId[item.id])
+    }
+    function pinMenu(item) {
+        if (item.type === "folder") overlay = "pins"
+        else menu(byId[item.id])
+    }
+    // Devuelve false si la tecla corresponde a la lista.
+    function pinKey(key) {
+        const columns = Math.max(1,Math.floor(strip.width/strip.cellWidth))
+        if (pin < 0) {
+            if (key === Qt.Key_Right) selectPin(0)
+            else if (key === Qt.Key_Left) selectPin(pins.length-1)
+            else if (key === Qt.Key_Up && list.currentIndex <= 0) selectPin(0)
+            else return false
+        }
+        else if (key === Qt.Key_Right) selectPin((pin+1)%pins.length)
+        else if (key === Qt.Key_Left) selectPin((pin+pins.length-1)%pins.length)
+        else if (key === Qt.Key_Up) selectPin(pin < columns ? pin : pin-columns)
+        else if (key === Qt.Key_Down) {
+            if (Math.floor(pin/columns) < Math.floor((pins.length-1)/columns)) selectPin(pin+columns)
+            else pin = -1
+        }
+        else return false
+        return true
+    }
     function open(app) {
         if (!app || busy) return
         if (commands) { showCommand(app.id); return }
@@ -112,6 +149,7 @@ FocusScope {
         if (prefs.remember_tab && prefs.last_tab !== tab) save({last_tab:tab})
     }
     function select(index) {
+        pin = -1
         list.currentIndex = Math.max(0,Math.min(items.length-1,index))
         list.positionViewAtIndex(list.currentIndex,ListView.Contain)
     }
@@ -125,12 +163,20 @@ FocusScope {
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) commandView.choose()
             else return
         }
-        else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && event.modifiers & Qt.ShiftModifier)) menu(current)
+        else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && event.modifiers & Qt.ShiftModifier)
+                 || ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && event.modifiers & Qt.ControlModifier)) {
+            if (pinItem) pinMenu(pinItem)
+            else menu(current)
+        }
+        else if (pinRows && !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier)) && pinKey(event.key)) {}
         else if (event.key === Qt.Key_Up) select(list.currentIndex-1)
         else if (event.key === Qt.Key_Down) select(list.currentIndex+1)
         else if (event.key === Qt.Key_PageUp) select(list.currentIndex-Math.max(1,Math.floor(list.height/rowHeight)))
         else if (event.key === Qt.Key_PageDown) select(list.currentIndex+Math.max(1,Math.floor(list.height/rowHeight)))
-        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) open(current)
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (pinItem) openPin(pinItem)
+            else open(current)
+        }
         else return
         event.accepted = true
     }
@@ -178,12 +224,17 @@ FocusScope {
             delegate: AbstractButton {
                 id: pin
                 required property var modelData
+                required property int index
+                readonly property bool chosen: root.pin === index
+                objectName: "launcherPin-" + index
                 readonly property bool group: modelData.type === "folder"
                 readonly property var app: root.byId[modelData.id]
                 width: 44; height: 44; hoverEnabled: true
                 Accessible.name: group ? modelData.name : app?.name ?? ""
                 background: Rectangle {
-                    color: pin.hovered || pin.visualFocus ? Ink.line : "transparent"
+                    color: pin.hovered || pin.visualFocus || pin.chosen ? Ink.line : "transparent"
+                    border.width: pin.visualFocus || pin.chosen ? Ink.focusRingWidth : 0
+                    border.color: Ink.focusColor
                     Behavior on color { enabled: Ink.motion > 0; ColorAnimation { duration: Ink.motionHover } }
                 }
                 contentItem: Item {
@@ -197,11 +248,8 @@ FocusScope {
                     }
                     Rectangle { visible: pin.group; width: 14; height: 4; color: Ink.accent; x: 4; y: 39 }
                 }
-                onClicked: {
-                    if (group) { root.folder = modelData; root.select(0); root.focusSearch() }
-                    else root.open(app)
-                }
-                TapHandler { acceptedButtons: Qt.RightButton; onTapped: if (pin.group) root.overlay = "pins"; else root.menu(pin.app) }
+                onClicked: root.openPin(modelData)
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.pinMenu(pin.modelData) }
             }
         }
         Tap {
@@ -267,7 +315,7 @@ FocusScope {
                 required property int index
                 width: view.width; height: root.rowHeight
                 hoverEnabled: true; focusPolicy: Qt.NoFocus
-                readonly property bool marked: ListView.isCurrentItem
+                readonly property bool marked: ListView.isCurrentItem && root.pin < 0
                 Accessible.name: modelData.name
                 background: Rectangle {
                     color: row.hovered || row.marked ? Ink.tile : "transparent"
@@ -318,18 +366,19 @@ FocusScope {
                 }
             }
             TextField {
-                id: input; objectName: "launcherQuery"; x: 28; width: parent.width-100; height: parent.height
+                id: input; objectName: "launcherQuery"; x: 28; width: parent.width-56-status.implicitWidth; height: parent.height
                 focus: true; color: Ink.ink; font.family: Ink.regular.name; font.pixelSize: 15
                 placeholderText: qsTr("Buscar aplicaciones o escribir >"); placeholderTextColor: "#494845"
                 Accessible.name: placeholderText; background: null
                 Keys.onPressed: event => { root.keyboard(event) }
-                onTextChanged: if (root.query) matchesView.currentIndex = 0
+                onTextChanged: { root.pin = -1; if (root.query) matchesView.currentIndex = 0 }
                 onTextEdited: root.error = ""
             }
             LabelText {
+                id: status
                 anchors.right: parent.right; anchors.rightMargin: 12; height: parent.height
-                font.family: Ink.mono.name; color: Ink.ink
-                text: root.command || !root.list ? "" : (root.list.count ? root.list.currentIndex+1 : 0) + "/" + root.list.count
+                font.family: Ink.mono.name; font.pixelSize: 12; color: Ink.ink
+                text: root.command || !root.list ? "" : (root.commands ? "" : qsTr("Ctrl+↵ opciones  ·  ")) + (root.list.count ? root.list.currentIndex+1 : 0) + "/" + root.list.count
             }
         }
         Loader {
