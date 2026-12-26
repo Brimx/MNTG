@@ -10,11 +10,11 @@
 <h1 align="center">MNTG</h1>
 
 <p align="center"><strong>Shell de escritorio en papel y tinta para Hyprland</strong><br>
-QML sobre Quickshell + supervisor y auxiliares en Python · versión 0.2.0</p>
+QML sobre Quickshell + supervisor en Python y daemon en Rust · versión 0.3.0</p>
 
 <p align="center"><a href="README.md">English</a></p>
 
-![Vista previa de MNTG sobre el fondo de la galería](assets/screenshots/preview.png?v=0.2.0)
+![Vista previa de MNTG sobre el fondo de la galería](assets/screenshots/preview.png?v=0.3.0)
 
 MNTG es una shell completa y autocontenida para Hyprland. Incluye barra,
 superficies acopladas, paneles, lanzador, centro de control, notificaciones,
@@ -48,8 +48,9 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
   portada, módulo DIMM de RAM, batería tipo AA con tiempo restante y consumo
   en watts.
 - **Rendimiento:** texturas PNG compartidas con carga diferida, selector de
-  fondos en socket `asyncio`, paleta ANSI dinámica en `foot` y daemon Rust
-  (`bin/mntg-daemon`) por eventos para monitor, audio y sesión.
+  fondos bajo demanda, paneles que se crean al abrirse, paleta ANSI dinámica en
+  `foot` y daemon Rust (`bin/mntg-daemon`) por eventos para grabación, gestos,
+  energía, monitor y audio.
 - **Bloqueo y energía:** `hypridle`/`hyprlock` con confirmación PAM,
   180 s de bloqueo, 210 s de salida y 300 s de suspensión; vigilia manual de
   30 min/1 h/hasta desactivar e inhibición con audio activo.
@@ -114,7 +115,7 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 
 | Comando | Qué hace |
 | --- | --- |
-| `mntg version` | Muestra la versión (`0.2.0`). |
+| `mntg version` | Muestra la versión (`0.3.0`). |
 | `mntg doctor` | Comprueba dependencias, rutas y valida Lua con Hyprland. |
 | `mntg shell [restart]` / `mntg shell -r` | Reinicia la shell en ejecución recargando todo el QML (también `Super+Ctrl+R`). |
 | `mntg session` | Arranca la sesión MNTG desde una TTY. |
@@ -128,8 +129,7 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 - **Comunes:** UPower/sysfs, PipeWire/WirePlumber, NetworkManager, BlueZ y Power
   Profiles Daemon.
 - **Opcionales por capacidad:** límite de carga ASUS (`asusctl`), lectura
-  PPD/ASUS/EPP/turbo/LAVD, RGB (`vrgb`) y gestos del touchpad físico ASCP1200
-  (`python-libevdev`). Se desactivan con
+  PPD/ASUS/EPP/turbo/LAVD, RGB (`vrgb`) y gestos del touchpad físico ASCP1200. Se desactivan con
   `MNTG_DISABLE_ADAPTERS=charge,rgb,power,gestures`.
 
 ## Vistas y galería
@@ -204,4 +204,4 @@ Santiago Montenegro (Brimx). Consulta [LICENSE](LICENSE); las fuentes, iconos,
 fondo de la galería y datos de demostración tienen sus notas en
 [docs/licencias.es.md](docs/licencias.es.md).
 
-Versión **0.2.0** en desarrollo activo.
+Versión **0.3.0** en desarrollo activo.

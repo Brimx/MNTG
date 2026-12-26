@@ -54,7 +54,7 @@ capability:
 | `charge.py` | Battery charge limit | ASUS Vivobook S5406SA + `asusctl` |
 | `power_status.py` | Read-only PPD/ASUS/EPP/turbo/LAVD readings | Power Profiles Daemon; `asusctl`/`scxctl` optional |
 | `rgb.py` | Color, brightness, and rainbow | `vrgb` or `MNTG_RGB` |
-| `gestures.py` | Physical touchpad taps and gestures | ASCP1200 touchpad + `python-libevdev` |
+| `gestures.py` | Physical touchpad taps and gestures | ASCP1200 touchpad; `python-libevdev` only for the fallback |
 
 They can be disabled by name with `MNTG_DISABLE_ADAPTERS=charge,rgb,gestures,power`.
 The rest of the backend uses common APIs: PipeWire/WirePlumber,
@@ -62,6 +62,15 @@ NetworkManager, BlueZ, UPower/sysfs, and Power Profiles Daemon.
 
 ## Services and helpers
 
+- `mntg-daemon serve` replaces `recording.py serve`, `gestures.py`,
+  `monitor_watch.py`, and `audio_inhibit.py`, and `mntg-daemon energy` replaces
+  `energy.py daemon`. The `.py` files remain as clients and as a fallback if the
+  binary does not start. `hosts.py` supervises them and starts `pickers.py` on
+  demand.
+- Volume, mute, and brightness run `wpctl` and `brightnessctl` directly
+  (`hypr/commands.lua`); media keys use `mntg-daemon media`.
+- To rebuild: `cargo build --release` in `daemon/` and copy
+  `target/release/mntg-daemon` to `bin/`.
 - The normal session reuses the user's D-Bus bus and updates the activation
   environment with MNTG's graphics variables. In `lab`, a private bus is
   created.

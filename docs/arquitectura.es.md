@@ -30,8 +30,12 @@ como no disponibles. Se pueden desactivar por nombre con
   `~/.config/mntg`, `~/.cache/mntg`, `~/.local/share/mntg`,
   `~/.local/state/mntg` y sockets propios del runtime (`mntg.sock`,
   `services.sock`, `mntg-energy.sock`, `mntg-pickers.sock`). `bin/mntg-daemon`
-  (Rust, fuente en `daemon/`) atiende por eventos las vigilancias de monitor,
-  audio y sesión sin sondeo periódico.
+  (Rust, fuente en `daemon/`) trabaja por eventos en dos procesos: `serve` reúne
+  grabación, gestos, monitor y audio; `energy` lleva inactividad y bloqueo
+  aparte, para que un fallo de los demás no lo afecte. Si el binario falta o no
+  arranca, se usan los módulos Python equivalentes.
+- El supervisor conserva `mntg-pickers.sock` y lanza `pickers.py` solo cuando
+  llega una consulta; sale tras 60 s sin uso.
 - `--profiles` es opcional y copia una sola vez los perfiles de hyprmoncfg a
   `~/.config/mntg/hyprmoncfg`; no edita `~/.config/hyprmoncfg`.
 - Otras sesiones instaladas siguen disponibles en el selector de SDDM. SDDM

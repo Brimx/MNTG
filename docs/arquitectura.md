@@ -32,8 +32,12 @@ remain unavailable. They can be disabled by name with
   only writes to `~/.config/mntg`, `~/.cache/mntg`, `~/.local/share/mntg`,
   `~/.local/state/mntg`, and its own runtime sockets (`mntg.sock`,
   `services.sock`, `mntg-energy.sock`, `mntg-pickers.sock`). `bin/mntg-daemon`
-  (Rust, source in `daemon/`) handles monitor, audio, and session watches by
-  events without periodic polling.
+  (Rust, source in `daemon/`) is event-driven and runs as two processes: `serve`
+  hosts recording, gestures, monitor, and audio; `energy` keeps idle and lock
+  separate so a failure elsewhere cannot affect it. If the binary is missing or
+  does not start, the equivalent Python modules are used.
+- The supervisor holds `mntg-pickers.sock` and starts `pickers.py` only when a
+  request arrives; it exits after 60 s without use.
 - `--profiles` is optional and copies hyprmoncfg profiles once to
   `~/.config/mntg/hyprmoncfg`; it does not edit `~/.config/hyprmoncfg`.
 - Other installed sessions remain available in the SDDM selector. SDDM

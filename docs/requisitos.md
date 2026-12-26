@@ -12,7 +12,7 @@ project's local memory; the functional requirements are listed here.
 | --- | --- |
 | Session | `hyprland` (`start-hyprland`, `hyprctl`), `systemd`, `dbus`, `polkit`, `polkit-gnome` |
 | Shell | `quickshell` (`qs`), `qt6-base`, `qt6-declarative`, `qt6-wayland`, `qt6-svg`, `qt6-imageformats` |
-| Python | `python`, `python-pillow`, `python-libevdev` (gestures), `python-gobject` (energy) |
+| Python | `python`, `python-pillow`, `python-libevdev` and `python-gobject` (only for the fallback without `mntg-daemon`) |
 | Terminal | `foot`, `fish`, `fastfetch`, `starship`, `btop`, `imagemagick` (optional for tinting the greeting) |
 | Clipboard/emojis | `wl-clipboard`, `cliphist`, `noto-fonts-emoji` |
 | Capture | `grim`, `slurp`, `hyprpicker`, `tesseract`, `tesseract-data-eng`, `tesseract-data-spa`, `swappy` (editing), `gpu-screen-recorder` (recording) |
@@ -32,7 +32,7 @@ sessions.
 - **ASUS charge:** `asusctl` and a Vivobook S5406SA; without them the battery
   panel still works and the limit appears unavailable.
 - **RGB:** installed `vrgb` or an absolute path in `MNTG_RGB`.
-- **Gestures:** ASCP1200 physical touchpad and `python-libevdev`; if the device
+- **Gestures:** ASCP1200 physical touchpad; if the device
   is missing the adapter is not used.
 - **Display profiles:** `--profiles` and `hyprmoncfg` are optional; by default
   Hyprland uses preferred/automatic mode.

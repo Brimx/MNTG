@@ -10,11 +10,11 @@
 <h1 align="center">MNTG</h1>
 
 <p align="center"><strong>Paper-and-ink desktop shell for Hyprland</strong><br>
-QML over Quickshell + Python supervisor and helpers · version 0.2.0</p>
+QML over Quickshell + Python supervisor and Rust daemon · version 0.3.0</p>
 
 <p align="center"><a href="README.es.md">Español</a></p>
 
-![MNTG preview over the gallery wallpaper](assets/screenshots/preview.png?v=0.2.0)
+![MNTG preview over the gallery wallpaper](assets/screenshots/preview.png?v=0.3.0)
 
 MNTG is a complete, self-contained shell for Hyprland. It includes a bar,
 docked surfaces, panels, launcher, control center, notifications, dynamic
@@ -48,8 +48,9 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
   cover art, RAM DIMM module, AA-style battery with remaining time and power
   draw in watts.
 - **Performance:** shared PNG textures with lazy loading, wallpaper selector
-  over an `asyncio` socket, dynamic ANSI palette in `foot`, and event-driven
-  Rust daemon (`bin/mntg-daemon`) for monitor, audio, and session.
+  started on demand, panels created when opened, dynamic ANSI palette in
+  `foot`, and event-driven Rust daemon (`bin/mntg-daemon`) for recording,
+  gestures, energy, monitor, and audio.
 - **Lock and energy:** `hypridle`/`hyprlock` with PAM confirmation, 180 s lock,
   210 s display off, and 300 s suspend; manual keep-awake for 30 min/1 h/until
   disabled and inhibition while audio is active.
@@ -114,7 +115,7 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
 
 | Command | What it does |
 | --- | --- |
-| `mntg version` | Prints the version (`0.2.0`). |
+| `mntg version` | Prints the version (`0.3.0`). |
 | `mntg doctor` | Checks dependencies, paths, and validates Lua with Hyprland. |
 | `mntg shell [restart]` / `mntg shell -r` | Restarts the running shell by reloading all QML (also `Super+Ctrl+R`). |
 | `mntg session` | Starts the MNTG session from a TTY. |
@@ -128,8 +129,8 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
 - **Shared:** UPower/sysfs, PipeWire/WirePlumber, NetworkManager, BlueZ, and
   Power Profiles Daemon.
 - **Capability-based optional:** ASUS charge limit (`asusctl`), PPD/ASUS/EPP/
-  turbo/LAVD readings, RGB (`vrgb`), and ASCP1200 physical touchpad gestures
-  (`python-libevdev`). Disabled with
+  turbo/LAVD readings, RGB (`vrgb`), and ASCP1200 physical touchpad gestures.
+  Disabled with
   `MNTG_DISABLE_ADAPTERS=charge,rgb,power,gestures`.
 
 ## Views and gallery
@@ -204,4 +205,4 @@ Code under the **GNU General Public License v3.0** (GPL-3.0). Copyright (C)
 wallpapers, and demo data have their notices in
 [docs/licencias.md](docs/licencias.md).
 
-Version **0.2.0** under active development.
+Version **0.3.0** under active development.

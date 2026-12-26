@@ -12,7 +12,7 @@ la memoria local del proyecto; aquí quedan los requisitos funcionales.
 | --- | --- |
 | Sesión | `hyprland` (`start-hyprland`, `hyprctl`), `systemd`, `dbus`, `polkit`, `polkit-gnome` |
 | Shell | `quickshell` (`qs`), `qt6-base`, `qt6-declarative`, `qt6-wayland`, `qt6-svg`, `qt6-imageformats` |
-| Python | `python`, `python-pillow`, `python-libevdev` (gestos), `python-gobject` (energía) |
+| Python | `python`, `python-pillow`, `python-libevdev` y `python-gobject` (solo para el respaldo sin `mntg-daemon`) |
 | Terminal | `foot`, `fish`, `fastfetch`, `starship`, `btop`, `imagemagick` (opcional para tintar el saludo) |
 | Portapapeles/emojis | `wl-clipboard`, `cliphist`, `noto-fonts-emoji` |
 | Captura | `grim`, `slurp`, `hyprpicker`, `tesseract`, `tesseract-data-eng`, `tesseract-data-spa`, `swappy` (edición), `gpu-screen-recorder` (grabación) |
@@ -31,7 +31,7 @@ Arch/CachyOS. No instala aplicaciones opcionales ni toca otras sesiones.
 - **Carga ASUS:** `asusctl` y un Vivobook S5406SA; sin ellos el panel de batería
   sigue funcionando y el límite aparece no disponible.
 - **RGB:** `vrgb` instalado o ruta absoluta en `MNTG_RGB`.
-- **Gestos:** touchpad físico ASCP1200 y `python-libevdev`; si no existe el
+- **Gestos:** touchpad físico ASCP1200; si no existe el
   dispositivo el adaptador no se usa.
 - **Perfiles de pantalla:** `--profiles` y `hyprmoncfg` son opcionales; por
   defecto Hyprland usa el modo preferido/automático.
