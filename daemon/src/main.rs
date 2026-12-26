@@ -4,6 +4,7 @@ mod dbus;
 mod energy;
 mod gestures;
 mod json;
+mod lyrics;
 mod monitor;
 mod recording;
 mod serve;
@@ -16,7 +17,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str = "Uso: mntg-daemon <serve|energy|energy-call ACCIÓN [DURACIÓN]|record ACCIÓN [PID]|\
-media ACCIÓN|monitor-watch|audio-inhibit|gestures|session> [--once]";
+media ACCIÓN|lyrics|monitor-watch|audio-inhibit|gestures|session> [--once]";
 
 fn run(args: &[String]) -> Result<i32, (&'static str, String)> {
     let env = sys::environment();
@@ -29,6 +30,7 @@ fn run(args: &[String]) -> Result<i32, (&'static str, String)> {
             println!("mntg-daemon {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
+        ["lyrics"] => lyrics::run(&env).map_err(tag("Letras")),
         ["serve", ..] => serve::run(env, &args[1..]).map_err(tag("MNTG serve")),
         ["monitor-watch"] => serve::standalone(env, &["monitor-watch"], once).map_err(tag("monitor-watch")),
         ["audio-inhibit"] => serve::standalone(env, &["audio-inhibit"], once).map_err(tag("audio-inhibit")),

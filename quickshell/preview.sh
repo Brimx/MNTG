@@ -19,3 +19,4 @@ run tst_connectivity.qml
 run tst_displays.qml
 run tst_fixes.qml
 run tst_lazy.qml
+run tst_lyrics.qml

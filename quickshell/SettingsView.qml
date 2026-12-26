@@ -40,7 +40,7 @@ FocusScope {
         ["keyboard",qsTr("Teclado y RGB"),"distribucion idiomas repeticion touchpad panel tactil iluminacion brillo color",qsTr("Equipo")],
         ["apps",qsTr("Apps e inicio"),"aplicaciones arranque autoinicio fijados carpetas",qsTr("Sistema")],
         ["services",qsTr("Servicios"),"servicios procesos agentes hyprmoncfgd",qsTr("Sistema")],
-        ["privacy",qsTr("Privacidad"),"portapapeles historial copias captura grabacion vista previa emoji",qsTr("Sistema")],
+        ["privacy",qsTr("Privacidad"),"portapapeles historial copias captura grabacion vista previa emoji letras canciones lrclib netease",qsTr("Sistema")],
         ["diagnostics",qsTr("Diagnóstico"),"versiones memoria rendimiento kernel sistema equipo",qsTr("Sistema")],
         ["performance",qsTr("Rendimiento"),"cpu ram memoria red temperaturas gpu bateria procesos uptime",qsTr("Sistema")],
         ["storage",qsTr("Almacenamiento"),"discos particiones sistemas archivos montaje ventoy",qsTr("Sistema")]

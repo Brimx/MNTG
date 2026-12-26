@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import "."
 
 Item {
     id: root
@@ -45,6 +46,10 @@ Item {
     readonly property string dbusName: root.available ? root.selected.dbusName : ""
     readonly property string title: root.available ? root.selected.trackTitle : ""
     readonly property string artist: root.available ? root.selected.trackArtist : ""
+    readonly property string album: root.available ? root.selected.trackAlbum : ""
+    // Con el binario nativo, Letras busca también en línea.
+    readonly property Component lyricsService: Quickshell.env("MNTG_DAEMON") ? lyricsProcess : null
+    Component { id: lyricsProcess; LyricsProcess {} }
     readonly property string cover: {
         const url = root.available ? root.selected.trackArtUrl : ""
         return /^(file:\/\/\/[^/\\]|https?:\/\/)/i.test(url) ? url : ""

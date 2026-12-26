@@ -4,6 +4,7 @@ QtObject {
     property bool clipboardPreview: true
     property bool emojiPreview: false
     property bool reduceMotion: false
+    property string lyricsProvider: "auto"
     readonly property int motion: reduceMotion || Qt.application.arguments.includes("--reduced-motion") ? 0 : 150
     property var committed: ({})
     property var wallpaperPreview: null

@@ -287,6 +287,23 @@ FocusScope {
                     Toggle { accessibleName: qsTr("Vista previa de emojis"); active: Ink.emojiPreview; onClicked: Ink.emojiPreview = !active }
                 }
             }
+            SettingsSection {
+                visible: info.privatePage
+                title: qsTr("Letras de canciones")
+                note: qsTr("Al abrir Letras se envían el título, el artista, el álbum y la duración de la canción.")
+                SettingsRow {
+                    title: qsTr("Buscar en")
+                    Repeater {
+                        model: [["auto",qsTr("Automático")],["lrclib","LRCLIB"],["netease","NetEase"],["local",qsTr("Solo archivos locales")]]
+                        Tap {
+                            required property var modelData
+                            objectName: "lyrics-" + modelData[0]; compact: true; outlined: true
+                            selected: Ink.lyricsProvider === modelData[0]
+                            text: modelData[1]; onClicked: Ink.lyricsProvider = modelData[0]
+                        }
+                    }
+                }
+            }
             Row {
                 visible: info.shortcuts; width: parent.width; spacing: 8
                 Tap {

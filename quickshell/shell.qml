@@ -36,6 +36,7 @@ ShellRoot {
         if (typeof cfg.glassOpacity === "number") Ink.glassOpacity = Math.max(0.4, Math.min(1, cfg.glassOpacity))
         if (typeof cfg.textureIntensity === "string" && ["subtle", "normal", "vivid"].includes(cfg.textureIntensity))
             Ink.textureIntensity = cfg.textureIntensity
+        if (["auto", "lrclib", "netease", "local"].includes(cfg.lyricsProvider)) Ink.lyricsProvider = cfg.lyricsProvider
         notices.restore(cfg)
         shellConfigHydrating = false
     }
@@ -71,7 +72,8 @@ ShellRoot {
                 toastDuration: root.toastDuration,
                 reduceMotion: Ink.reduceMotion,
                 glassOpacity: Number(Ink.glassOpacity.toFixed(2)),
-                textureIntensity: Ink.textureIntensity
+                textureIntensity: Ink.textureIntensity,
+                lyricsProvider: Ink.lyricsProvider
             }), null, 2) + "\n"
             Quickshell.execDetached([
                 "/usr/bin/python3", "-c",
@@ -92,6 +94,7 @@ ShellRoot {
         function onReduceMotionChanged() { root.scheduleShellSave() }
         function onGlassOpacityChanged() { root.scheduleShellSave() }
         function onTextureIntensityChanged() { root.scheduleShellSave() }
+        function onLyricsProviderChanged() { root.scheduleShellSave() }
     }
     onToastDurationChanged: scheduleShellSave()
     property alias page: screenState.page

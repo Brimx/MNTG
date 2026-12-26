@@ -7,10 +7,18 @@ Item {
     objectName: "lyricsPane"
     required property var music
     required property var sound
-    readonly property string identity: JSON.stringify([music.player,music.title,music.artist,music.trackUrl])
+    // Sin binario nativo solo quedan los archivos locales, por el servicio de selectores.
+    readonly property Component backend: music.lyricsService ?? null
+    readonly property bool online: backend !== null
+    readonly property string identity: JSON.stringify([music.player,music.title,music.artist,
+        music.album ?? "",music.trackUrl,Ink.lyricsProvider])
     property string stateName: "loading"
     property var lines: []
     property bool synced: false
+    property string source: ""
+    property string reason: ""
+    property bool instrumental: false
+    property real askedDuration: 0
     readonly property int current: {
         if (!synced) return -1
         let lo = 0, hi = lines.length
@@ -21,35 +29,75 @@ Item {
         }
         return lo - 1
     }
-    onIdentityChanged: {
+    function reload() {
+        loader.item?.cancel?.()
         stateName = "loading"
         lines = []
         synced = false
+        source = ""
         change.restart()
     }
-    Component.onCompleted: change.restart()
-    Timer {
-        id: change; interval: 80
-        onTriggered: loader.item.send({kind:"lyrics",action:"lyrics",identity:pane.identity,
-            title:pane.music.title,artist:pane.music.artist,url:pane.music.trackUrl})
+    onIdentityChanged: reload()
+    // Los navegadores publican la duración tarde, o aún la de la pista anterior.
+    Connections {
+        target: pane.music
+        ignoreUnknownSignals: true
+        function onDurationChanged() {
+            if (pane.online && !change.running && pane.music.duration > 0
+                    && Math.abs(pane.music.duration - pane.askedDuration) > 3) pane.reload()
+        }
     }
-    Loader { id: loader; sourceComponent: pane.sound.service }
+    Component.onCompleted: change.restart()
+    Component.onDestruction: loader.item?.cancel?.()
+    Timer {
+        id: change; interval: pane.online ? 400 : 80
+        onTriggered: {
+            pane.askedDuration = pane.music.duration ?? 0
+            loader.item.send({kind:"lyrics",action:"lyrics",identity:pane.identity,
+                title:pane.music.title,artist:pane.music.artist,album:pane.music.album ?? "",
+                duration:pane.askedDuration,url:pane.music.trackUrl,provider:Ink.lyricsProvider})
+        }
+    }
+    Loader { id: loader; sourceComponent: pane.backend ?? pane.sound.service }
     Connections {
         target: loader.item
         function onResult(req,data) {
             if (req.identity !== pane.identity) return
             pane.lines = data?.lines ?? []
             pane.synced = data?.synced ?? false
+            pane.source = data?.source ?? ""
+            pane.instrumental = !!data?.instrumental
+            pane.reason = data?.reason ?? (!data && pane.online ? "network" : "")
             pane.stateName = data?.state ?? "error"
         }
     }
+    Column {
+        anchors.centerIn: parent; spacing: 8; visible: pane.stateName !== "ready"
+        z: 1 // por encima de la lista vacía, que se quedaría con el clic
+        LabelText {
+            objectName: "lyricsMessage"
+            anchors.horizontalCenter: parent.horizontalCenter; color: Ink.muted
+            text: pane.stateName === "loading" ? qsTr("Buscando letra…") :
+                pane.stateName === "empty" ? (pane.instrumental ? qsTr("Pista instrumental") : qsTr("Sin letra para esta pista")) :
+                pane.reason === "network" ? qsTr("Sin conexión con el servicio de letras") : qsTr("No se pudo leer la letra")
+        }
+        Tap {
+            objectName: "lyricsRetry"; compact: true; outlined: true
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: pane.stateName === "error" && pane.reason === "network"
+            text: qsTr("Reintentar"); onClicked: pane.reload()
+        }
+    }
     LabelText {
-        anchors.centerIn: parent; color: Ink.muted; visible: pane.stateName !== "ready"
-        text: pane.stateName === "loading" ? qsTr("Buscando letra local…") :
-            pane.stateName === "empty" ? qsTr("Sin letra local para esta pista") : qsTr("No se pudo leer la letra")
+        id: origin
+        objectName: "lyricsSource"
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 9 }
+        visible: pane.stateName === "ready"
+        text: pane.source === "lrclib" ? "LRCLIB" : pane.source === "netease" ? "NetEase" : qsTr("Archivo local")
+        color: Ink.muted; font.family: Ink.mono.name; font.pixelSize: 11
     }
     ListView {
-        id: lyrics; anchors.fill: parent; clip: true; spacing: 3
+        id: lyrics; anchors.fill: parent; anchors.bottomMargin: origin.height; clip: true; spacing: 3
         model: pane.lines; currentIndex: pane.current
         preferredHighlightBegin: height * .34; preferredHighlightEnd: height * .65
         highlightRangeMode: pane.synced ? ListView.ApplyRange : ListView.NoHighlightRange

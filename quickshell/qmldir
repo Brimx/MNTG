@@ -72,6 +72,7 @@ PipePeak 1.0 PipePeak.qml
 DemoAudio 1.0 DemoAudio.qml
 SeekBand 1.0 SeekBand.qml
 LyricsPane 1.0 LyricsPane.qml
+LyricsProcess 1.0 LyricsProcess.qml
 Equalizer 1.0 Equalizer.qml
 MixerPane 1.0 MixerPane.qml
 AudioSlider 1.0 AudioSlider.qml

@@ -101,6 +101,17 @@ TestCase {
         view.content.toggleHistory()
         verify(!view.content.privacy.enabled)
     }
+    function test_lyricsProvider() {
+        view.go("privacy")
+        tryVerify(() => !!findChild(view.content,"lyrics-local"))
+        verify(findChild(view.content,"lyrics-auto").selected)
+        wait(180)
+        mouseClick(findChild(view.content,"lyrics-local"))
+        compare(Ink.lyricsProvider,"local")
+        verify(findChild(view.content,"lyrics-local").selected)
+        mouseClick(findChild(view.content,"lyrics-auto"))
+        compare(Ink.lyricsProvider,"auto")
+    }
     function test_serviceAndStartupPages() {
         view.go("services")
         tryVerify(() => !!findChild(view.content,"service-action-mpris"))

@@ -56,6 +56,7 @@ pub fn parse(input: &str) -> Result<Value, String> {
     let mut p = Parser {
         bytes: input.as_bytes(),
         pos: 0,
+        depth: 0,
     };
     let val = p.parse_value()?;
     p.skip_ws();
@@ -65,6 +66,7 @@ pub fn parse(input: &str) -> Result<Value, String> {
 struct Parser<'a> {
     bytes: &'a [u8],
     pos: usize,
+    depth: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -81,8 +83,16 @@ impl<'a> Parser<'a> {
     fn parse_value(&mut self) -> Result<Value, String> {
         self.skip_ws();
         match self.peek() {
-            Some(b'{') => self.parse_object(),
-            Some(b'[') => self.parse_array(),
+            Some(c @ (b'{' | b'[')) => {
+                // Las respuestas de red no pueden agotar la pila anidando sin fin.
+                self.depth += 1;
+                if self.depth > 64 {
+                    return Err("too deeply nested".into());
+                }
+                let value = if c == b'{' { self.parse_object() } else { self.parse_array() };
+                self.depth -= 1;
+                value
+            }
             Some(b'"') => self.parse_string().map(Value::Str),
             Some(b't') => self.expect(b"true").map(|_| Value::Bool(true)),
             Some(b'f') => self.expect(b"false").map(|_| Value::Bool(false)),
@@ -125,14 +135,14 @@ impl<'a> Parser<'a> {
                         b'r' => out.push('\r'),
                         b't' => out.push('\t'),
                         b'u' => {
-                            if self.pos + 4 > self.bytes.len() {
-                                return Err("short unicode escape".into());
+                            let mut code = self.hex4()?;
+                            if (0xd800..0xdc00).contains(&code) && self.bytes[self.pos..].starts_with(b"\\u") {
+                                self.pos += 2;
+                                let low = self.hex4()?;
+                                if (0xdc00..0xe000).contains(&low) {
+                                    code = 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00);
+                                }
                             }
-                            let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
-                                .map_err(|_| "invalid utf8 in unicode escape".to_string())?;
-                            self.pos += 4;
-                            let code = u32::from_str_radix(hex, 16)
-                                .map_err(|_| "invalid hex in unicode escape".to_string())?;
                             if let Some(ch) = char::from_u32(code) {
                                 out.push(ch);
                             }
@@ -155,6 +165,13 @@ impl<'a> Parser<'a> {
             }
         }
         Err("unterminated string".into())
+    }
+
+    fn hex4(&mut self) -> Result<u32, String> {
+        let digits = self.bytes.get(self.pos..self.pos + 4).ok_or("short unicode escape")?;
+        let hex = std::str::from_utf8(digits).map_err(|_| "invalid utf8 in unicode escape".to_string())?;
+        self.pos += 4;
+        u32::from_str_radix(hex, 16).map_err(|_| "invalid hex in unicode escape".to_string())
     }
 
     fn parse_number(&mut self) -> Result<Value, String> {
