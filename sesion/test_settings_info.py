@@ -184,6 +184,28 @@ class SettingsSourcesTest(unittest.TestCase):
                 reload_result = "ok\n"
                 self.assertEqual(change(), {"ok": True})
                 self.assertEqual(path.read_bytes(), b"")
+
+                def move(default, key=None):
+                    fields = {"action": "shortcut", "default": default}
+                    return settings_info.handle(fields if key is None else dict(fields, key=key), env)
+
+                # F12 y SUPER + Tab no cumplen la regla general, pero se pueden mover y recuperar.
+                self.assertEqual(move("F12", "F9"), {"ok": True})
+                self.assertEqual(move("SUPER + TAB", "CTRL + ALT + U"), {"ok": True})
+                self.assertIn("Usa Ctrl", move("SUPER + I", "F8")["error"])
+                self.assertEqual(move("SUPER + TAB", "SUPER + TAB"), {"ok": True})
+                self.assertEqual(path.read_text(), "F12\tF9\n")
+                self.assertEqual(move("F12"), {"ok": True})
+                self.assertEqual(path.read_bytes(), b"")
+                move("F12", "F9")
+                move("SUPER + ALT + O", "CTRL + ALT + O")
+                reload_result = ""
+                restore = {"action": "shortcut", "all": True}
+                self.assertIn("anterior", settings_info.handle(restore, env)["error"])
+                self.assertEqual(path.read_text(), "F12\tF9\nSUPER + ALT + O\tCTRL + ALT + O\n")
+                reload_result = "ok\n"
+                self.assertEqual(settings_info.handle(restore, env), {"ok": True})
+                self.assertEqual(path.read_bytes(), b"")
             self.assertIn("privada", settings_info.handle(request, {})["error"])
 
     def test_test_mode_does_not_contact_host(self):

@@ -1,4 +1,4 @@
-"""Acciones del fondo y preferencias privadas de ventanas del laboratorio."""
+"""Acciones del fondo y preferencias privadas de ventanas de la sesión."""
 import os
 from pathlib import Path
 import subprocess
@@ -63,7 +63,7 @@ def handle(request, env=None):
         return {"values": _read(path), "defaults": DEFAULTS}
     if (env.get("MNTG_TEST") or not env.get("HYPRLAND_INSTANCE_SIGNATURE")
             or not path.is_absolute()):
-        raise ValueError("Fuera del laboratorio")
+        raise ValueError("Fuera de la sesión")
     if action == "apply":
         values = request["values"]
         if not isinstance(values, dict) or values.keys() != OPTIONS.keys() or any(

@@ -171,10 +171,16 @@ class AtajosTest(unittest.TestCase):
     def test_every_editable_shortcut_applies_its_override(self):
         import tempfile
         import settings_info
+        editable = ["F12", "SUPER + A", "SUPER + ALT + O", "SUPER + I", "SUPER + P", "SUPER + PERIOD",
+                    "SUPER + SHIFT + ALT + S", "SUPER + SHIFT + C", "SUPER + SHIFT + S", "SUPER + TAB",
+                    "SUPER + V"]
+        # Ajustes lee la lista de keybinds.lua: no mantiene otra que pueda quedarse atrás.
+        _, _, declared = settings_info._shortcut_config(
+            {"MNTG_LAB": "1", "MNTG_SHELL": "/tmp/mntg/quickshell", "MNTG_FREEZE": "1"})
+        self.assertEqual(declared, set(editable))
         with tempfile.TemporaryDirectory() as tmp:
             prefs = Path(tmp) / "shortcuts.tsv"
-            keys = {original: f"CTRL + ALT + F{index}"
-                    for index, original in enumerate(settings_info.EDITABLE_BINDS, 1)}
+            keys = {original: f"CTRL + ALT + F{index}" for index, original in enumerate(editable, 1)}
             prefs.write_text("".join(f"{original}\t{key}\n" for original, key in keys.items()))
             script = """
 local bound = {}
@@ -189,7 +195,29 @@ for key in (os.getenv("EXPECTED")):gmatch("[^;]+") do assert(bound[key], "Sin ap
                 ["/usr/bin/lua", "-"], input=script, text=True, capture_output=True, timeout=5,
                 cwd=Path(__file__).resolve().parent,
                 env={"XDG_CONFIG_HOME": tmp, "MNTG_SHORTCUT_PREFS": str(prefs), "MNTG_LAB": "1",
-                     "MNTG_SHELL": "/tmp/mntg/quickshell", "EXPECTED": ";".join(keys.values())})
+                     "MNTG_SHELL": "/tmp/mntg/quickshell", "MNTG_FREEZE": "1",
+                     "EXPECTED": ";".join(keys.values())})
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_bare_function_key_only_replaces_another_one(self):
+        import tempfile
+        script = """
+local bound = {}
+hl = {bind = function(key) bound[key:upper()] = true end}
+local function node() return setmetatable({}, {__index = node, __call = node}) end
+hl.dsp = node()
+package.path = "hypr/?.lua"
+require("keybinds")
+assert(bound["F9"] and not bound["F12"], "F12 no se movió a F9")
+assert(bound["SUPER + ALT + O"] and not bound["F8"], "F8 sola reemplazó a una combinación")
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            prefs = Path(tmp) / "shortcuts.tsv"
+            prefs.write_text("F12\tF9\nSUPER + ALT + O\tF8\n")
+            result = subprocess.run(
+                ["/usr/bin/lua", "-"], input=script, text=True, capture_output=True, timeout=5,
+                cwd=Path(__file__).resolve().parent,
+                env={"XDG_CONFIG_HOME": tmp, "MNTG_SHORTCUT_PREFS": str(prefs), "MNTG_LAB": "1"})
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def run_lua(self, **variables):

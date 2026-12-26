@@ -18,6 +18,7 @@ Item {
     QtObject {
         id: fakeDrawers
         property bool bar: true
+        property bool barAutoHide: false
     }
 
     QtObject {
@@ -95,6 +96,13 @@ Item {
         function test_panelsAndStartup() {
             const bar = findChild(pane, "settingsAppsBar")
             verify(bar.visible)
+            const autoHide = findChild(pane, "settingsAppsBarAutoHide")
+            verify(autoHide.visible)
+            const hidden = !!fakeDrawers.barAutoHide
+            mouseClick(autoHide)
+            compare(fakeDrawers.barAutoHide, !hidden)
+            mouseClick(autoHide)
+            grabImage(pane).save("settings-apps-panels.png")
             mouseClick(bar)
             compare(fakeDrawers.bar, false)
             compare(fixture.requests, [{kind: "launcher", action: "list"}])

@@ -183,19 +183,27 @@ FocusScope {
                 spacing: 2
 
                 SectionTitle { visible: root.page === "panels"; title: qsTr("Barra superior") }
-                SettingRow {
-                    objectName: "settingsAppsBar"
+                SettingsRow {
+                    Layout.fillWidth: true; inset: 14
                     visible: root.page === "panels"
                     title: qsTr("Barra")
-                    value: root.session.drawers.bar ? qsTr("Visible") : qsTr("Oculta")
-                    onClicked: root.session.toggle("bar")
+                    Toggle {
+                        objectName: "settingsAppsBar"
+                        accessibleName: qsTr("Barra")
+                        active: !!root.session.drawers.bar
+                        onClicked: root.session.toggle("bar")
+                    }
                 }
-                SettingRow {
-                    objectName: "settingsAppsBarAutoHide"
+                SettingsRow {
+                    Layout.fillWidth: true; inset: 14
                     visible: root.page === "panels" && root.session.drawers.bar
                     title: qsTr("Auto-ocultar barra")
-                    value: root.session.drawers.barAutoHide ? qsTr("Activado") : qsTr("Desactivado")
-                    onClicked: root.session.drawers.barAutoHide = !root.session.drawers.barAutoHide
+                    Toggle {
+                        objectName: "settingsAppsBarAutoHide"
+                        accessibleName: qsTr("Auto-ocultar barra")
+                        active: !!root.session.drawers.barAutoHide
+                        onClicked: root.session.drawers.barAutoHide = !active
+                    }
                 }
                 SettingRow {
                     objectName: "settingsAppsBarThreshold"

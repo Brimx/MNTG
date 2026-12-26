@@ -147,6 +147,14 @@ Item {
             verify(!demo.sampleData.awake)
             keyClick(Qt.Key_Space)
             verify(demo.sampleData.awake)
+            const suspend = control("settingsSuspend")
+            verify(suspend.enabled)
+            demo.sampleData.recording = true
+            verify(!suspend.enabled)
+            demo.sampleData.recording = false
+            demo.sampleData.page = "control"
+            mouseClick(suspend)
+            compare(demo.sampleData.page, "")
         }
     }
 }

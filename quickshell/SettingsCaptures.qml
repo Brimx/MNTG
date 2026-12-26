@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 import "."
 
 // Ajustes de capturas y grabaciones; los aplican actions.py y recording.py.
@@ -74,7 +75,7 @@ FocusScope {
             width: parent.width; spacing: 8
             TextField {
                 id: input; objectName: folderRow.key
-                width: parent.width - save.width - parent.spacing; height: 38
+                width: parent.width - choose.width - save.width - parent.spacing * 2; height: 38
                 enabled: !folderRow.locked && !!captures.values
                 text: folderRow.saved
                 placeholderText: qsTr("Carpeta predeterminada"); placeholderTextColor: Ink.muted
@@ -89,6 +90,17 @@ FocusScope {
                 onAccepted: captures.set(folderRow.key, text)
             }
             Tap {
+                id: choose; width: 96; outlined: true; text: qsTr("Elegir…")
+                objectName: folderRow.key + "Choose"
+                hint: qsTr("Elegir %1").arg(folderRow.title.toLowerCase())
+                enabled: !folderRow.locked && !!captures.values && !captures.pending
+                onClicked: {
+                    if (folderRow.resolved) dialog.currentFolder = "file://"
+                        + encodeURI(folderRow.resolved).replace(/#/g, "%23").replace(/\?/g, "%3F")
+                    dialog.open()
+                }
+            }
+            Tap {
                 id: save; width: 96; outlined: true; text: qsTr("Guardar")
                 objectName: folderRow.key + "Save"
                 hint: qsTr("Guardar %1").arg(folderRow.title.toLowerCase())
@@ -100,6 +112,15 @@ FocusScope {
             width: parent.width; visible: captures.errorKey === folderRow.key && !!captures.error
             text: captures.error; color: Ink.alert; wrapMode: Text.Wrap
             Accessible.role: Accessible.AlertMessage
+        }
+        FolderDialog {
+            id: dialog
+            objectName: folderRow.key + "Dialog"
+            title: folderRow.title
+            onAccepted: {
+                input.text = decodeURIComponent(String(selectedFolder).replace(/^file:\/\//, ""))
+                captures.set(folderRow.key, input.text)
+            }
         }
         Rectangle { width: parent.width; height: Ink.rowDividerWidth; color: Ink.rowDivider }
     }

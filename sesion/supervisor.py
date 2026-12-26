@@ -271,7 +271,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["check", "admit", "lab", "session"], nargs="?", default="check")
     parser.add_argument("--profiles", action="store_true", help="Activar los perfiles privados de hyprmoncfg")
-    parser.add_argument("--energy", action="store_true", help="Habilitar hypridle y hyprlock en laboratorio")
+    parser.add_argument("--energy", action="store_true", help="Habilitar hypridle y hyprlock en la sesión")
     parser.add_argument("--no-shell", action="store_true", help="Solo compositor y servicios")
     parser.add_argument("--record-dir", type=Path, help="Carpeta persistente para MP4, grabación manual")
     parser.add_argument("--sddm", action="store_true", help="Aceptar arranque desde una sesión SDDM")

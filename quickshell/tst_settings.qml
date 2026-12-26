@@ -283,6 +283,87 @@ TestCase {
         session.allowApp("Chat", false)
         session.quiet(0)
     }
+    function test_recordingElapsed() {
+        win.finish()
+        demo.sampleData.recording = true
+        demo.sampleData.recordingElapsed = "1:23:45"
+        demo.currentPage = "control"
+        demo.controls.detail = ""
+        wait(240)
+        grabImage(demo.view).save("recording-control.png")
+        demo.currentPage = "gamebar"
+        tryVerify(() => !!demo.gameSource.config && !demo.gameSource.busy)
+        wait(300)
+        const button = findChild(demo.view, "gameRecord")
+        compare(button.text, "Detener 1:23:45")
+        verify(button.contentItem.implicitWidth <= button.width)
+        grabImage(demo.view).save("recording-gamebar.png")
+        demo.currentPage = ""
+        demo.sampleData.recording = false
+        demo.sampleData.recordingElapsed = ""
+    }
+    function test_restoreShortcuts() {
+        view.go("shortcuts")
+        const content = view.content
+        tryVerify(() => content.rows.length > 0)
+        const restore = findChild(content, "restoreShortcuts")
+        verify(!restore.visible)
+        const shot = content.rows.find(row => row.default === "F12")
+        content.beginShortcut(shot)
+        keyClick(Qt.Key_F9)
+        compare(findChild(content, "shortcutCombination").text, "F9")
+        content.saveShortcut(false)
+        verify(!content.editing)
+        tryVerify(() => restore.visible)
+        // Una tecla de función sola no vale para las demás acciones.
+        content.beginShortcut(content.rows.find(row => row.default === "SUPER + I"))
+        keyClick(Qt.Key_F8)
+        verify(content.shortcutError.length > 0)
+        content.back()
+        wait(100)
+        restore.clicked()
+        verify(content.confirmingRestore)
+        compare(content.rows.find(row => row.default === "F12").title, "F9")
+        capture("settings-shortcuts-restore")
+        findChild(content, "cancelRestore").clicked()
+        verify(!content.confirmingRestore)
+        restore.clicked()
+        restore.clicked()
+        compare(content.rows.find(row => row.default === "F12").title, "F12")
+        verify(!restore.visible)
+    }
+    function test_toastDurationFits() {
+        view.go("notifications")
+        wait(120)
+        for (const width of [1920, 620, 450]) {
+            win.width = width
+            wait(150)
+            const button = findAll(view.content, item => item.text === "12 s")[0]
+            const right = button.mapToItem(view.content, button.width, 0).x
+            // Deja sitio a la sombra del botón seleccionado.
+            verify(right <= view.content.width - 2 * button.lift, width + ": " + right + " / " + view.content.width)
+        }
+        demo.sampleData.toastDuration = 12
+        win.width = 960
+        wait(150)
+        capture("settings-notifications-selected")
+        demo.sampleData.toastDuration = 5
+        win.width = 1920
+    }
+    function findAll(item, matches) {
+        let found = matches(item) ? [item] : []
+        for (const child of item.children ?? []) found = found.concat(findAll(child, matches))
+        return found
+    }
+    // Aceptar el diálogo no se puede simular: offscreen ignora selectedFolder.
+    function test_captureFolderDialog() {
+        view.go("captures")
+        tryVerify(() => !!view.content?.values)
+        verify(findChild(view, "screenshotDirChoose").enabled)
+        verify(findChild(view, "recordDirChoose").enabled)
+        verify(!!findChild(view, "screenshotDirDialog"))
+        capture("settings-captures")
+    }
     function test_captures() {
         view.go("captures")
         tryVerify(() => !!view.content?.values)

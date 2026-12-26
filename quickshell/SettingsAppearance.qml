@@ -73,12 +73,11 @@ FocusScope {
                 Flow {
                     width: Math.min(350, textureControls.width); spacing: 8
                     LabelText { height: 32; width: 210; text: qsTr("Reducir movimiento en MNTG"); elide: Text.ElideRight }
-                    Tap {
-                        id: motion; objectName: "reduceMotion"; compact: true; outlined: true
-                        selected: Ink.motion === 0
+                    Toggle {
+                        id: motion; objectName: "reduceMotion"; height: 32
+                        active: Ink.motion === 0
                         enabled: !Qt.application.arguments.includes("--reduced-motion")
-                        text: selected ? qsTr("Activado") : qsTr("Desactivado")
-                        hint: qsTr("Reducir movimiento en MNTG: %1").arg(text)
+                        accessibleName: qsTr("Reducir movimiento en MNTG")
                         onClicked: Ink.reduceMotion = !Ink.reduceMotion
                     }
                 }

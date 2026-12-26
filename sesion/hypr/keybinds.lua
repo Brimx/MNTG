@@ -225,12 +225,12 @@ bind("CTRL + SHIFT + Escape", function()
 end)
 
 if os.getenv("MNTG_FREEZE") == "1" then
-    bind("SUPER + SHIFT + S", action("freeze"))
+    customizable("SUPER + SHIFT + S", action("freeze"))
 end
 
 local shell = os.getenv("MNTG_SHELL")
 if shell and shell ~= "" then
-    bind("SUPER + Tab", action("overview"))
+    customizable("SUPER + Tab", action("overview"))
     bind("CTRL + SUPER + R", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop restartShell]]))
     bind("CTRL + ALT + Delete", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop session]]))
     customizable("SUPER + P", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop project]]))
@@ -241,11 +241,12 @@ if shell and shell ~= "" then
     customizable("SUPER + Period", d.exec_cmd(drawer .. "emoji"))
 end
 
+customizable("F12", action("screenshot"))
+customizable("SUPER + SHIFT + ALT + S", action("region"))
+customizable("SUPER + ALT + O", action("ocr"))
+customizable("SUPER + SHIFT + C", action("picker"))
+
 for name, keys in pairs({
-    screenshot = { "F12" },
-    region = { "SUPER + SHIFT + ALT + S" },
-    ocr = { "SUPER + ALT + O" },
-    picker = { "SUPER + SHIFT + C" },
     next = { "CTRL + SUPER + Equal", "XF86AudioNext" },
     previous = { "CTRL + SUPER + Minus", "XF86AudioPrev" },
     ["play-pause"] = { "CTRL + SUPER + Space", "XF86AudioPlay", "XF86AudioPause" },
@@ -298,7 +299,10 @@ local function binding_id(key)
     return trigger and table.concat(parts, "+") .. ":" .. trigger
 end
 
-local function valid_override(key)
+local function valid_override(original, key)
+    -- Una tecla de función sola solo puede reemplazar a otra (F12, captura de pantalla).
+    local number = tonumber(key:match("^F(%d+)$"))
+    if number then return original:match("^F%d+$") ~= nil and number >= 1 and number <= 12 end
     local modifiers, trigger = key:match("^(.*) %+ ([A-Z0-9]+)$")
     if not trigger or not (trigger:match("^[A-Z0-9]$") or trigger == "PERIOD"
         or trigger:match("^F[1-9]$") or trigger:match("^F1[012]$")) then return false end
@@ -320,7 +324,7 @@ end
 for _, override in ipairs(overrides) do
     local binding = editable[override[1]]
     local id = binding_id(override[2])
-    if binding and valid_override(override[2]) and not binding.replacement and not defaults[id] and not active[id] then
+    if binding and valid_override(override[1], override[2]) and not binding.replacement and not defaults[id] and not active[id] then
         active[id] = true
         binding.replacement = override[2]
     end
@@ -328,3 +332,9 @@ end
 for _, binding in ipairs(bindings) do
     hl.bind(binding.replacement or binding.key, binding.callback, binding.flags)
 end
+
+-- Ajustes lee de aquí qué atajos se pueden cambiar.
+local editable_keys = {}
+for key in pairs(editable) do editable_keys[#editable_keys + 1] = key end
+table.sort(editable_keys)
+return editable_keys

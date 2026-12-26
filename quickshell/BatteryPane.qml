@@ -7,6 +7,8 @@ Column {
     required property var backend
     required property var charge
     property int draft: charge.limit
+    // En Ajustes el límite es una sección más; en Control, un rótulo compacto.
+    property bool sectioned: false
     spacing: 15
     function reset() { draft = charge.limit }
     onVisibleChanged: reset()
@@ -30,7 +32,8 @@ Column {
         LabelText { anchors.right: parent.right; anchors.rightMargin: 16; y: 18; color: Ink.ink; text: pane.backend.profile }
         LabelText { anchors.right: parent.right; anchors.rightMargin: 16; y: 52; color: Ink.ink; text: pane.charge.limit > 0 ? qsTr("Límite actual  ") + pane.charge.limit+"%" : qsTr("Sin límite detectable") }
     }
-    LabelText { text: qsTr("Límite de carga"); font.pixelSize: 17; font.bold: true }
+    SettingsSection { visible: pane.sectioned; title: qsTr("Límite de carga") }
+    LabelText { visible: !pane.sectioned; text: qsTr("Límite de carga"); font.pixelSize: 17; font.bold: true }
     Row {
         spacing: 6; enabled: pane.charge.available && !pane.charge.busy
         Repeater {

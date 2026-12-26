@@ -25,6 +25,9 @@ FocusScope {
     property bool capturing: false
     property bool savingShortcut: false
     property string shortcutError: ""
+    property bool confirmingRestore: false
+    onPageChanged: confirmingRestore = false
+    readonly property bool customized: rows.some(row => !!row.customized)
     readonly property bool notices: page === "notifications"
     readonly property bool privatePage: page === "privacy"
     readonly property bool shortcuts: page === "shortcuts"
@@ -61,6 +64,7 @@ FocusScope {
     }
     function beginShortcut(row) {
         editing = row
+        confirmingRestore = false
         shortcutError = ""
         capturing = true
         combination.text = row.title
@@ -83,6 +87,14 @@ FocusScope {
             .map(part => part === "." ? "PERIOD" : part).join(" + ")
         worker.send(request)
     }
+    function restoreShortcuts() {
+        if (savingShortcut) return
+        if (!confirmingRestore) { confirmingRestore = true; return }
+        confirmingRestore = false
+        savingShortcut = true
+        error = ""
+        worker.send({kind:"settings",action:"shortcut",all:true})
+    }
     function capture(event) {
         const key = event.key
         if (key === Qt.Key_Escape) {
@@ -101,7 +113,8 @@ FocusScope {
         const trigger = key >= Qt.Key_A && key <= Qt.Key_Z || key >= Qt.Key_0 && key <= Qt.Key_9
             ? String.fromCharCode(key) : key >= Qt.Key_F1 && key <= Qt.Key_F12
             ? "F" + (key - Qt.Key_F1 + 1) : key === Qt.Key_Period ? "PERIOD" : ""
-        if (!trigger || !mods.some(mod => mod !== "SHIFT")) {
+        const bare = !mods.length && /^F\d+$/.test(trigger) && /^F\d+$/.test(editing?.default ?? "")
+        if (!trigger || !bare && !mods.some(mod => mod !== "SHIFT")) {
             shortcutError = qsTr("Usa Ctrl, Alt o Super con una letra, número, F1–F12 o punto.")
             return
         }
@@ -158,6 +171,8 @@ FocusScope {
                 if (data?.ok) {
                     info.back()
                     info.refresh()
+                } else if (req.all) {
+                    info.error = data?.error ?? qsTr("No se pudieron restaurar los atajos.")
                 } else {
                     info.shortcutError = data?.error ?? qsTr("No se pudo aplicar el atajo.")
                 }
@@ -187,9 +202,11 @@ FocusScope {
         Column {
             width: area.availableWidth; spacing: 10
             Column {
-                visible: info.notices; width: parent.width; spacing: 14
+                // Margen para la sombra del botón elegido: la vista recorta en su borde.
+                visible: info.notices; width: parent.width - Ink.paperLiftSmall * 2; spacing: 14
                 SettingsSection {
                     title: qsTr("No molestar")
+                    note: qsTr("Los avisos críticos se muestran aunque No molestar esté activo y no se cierran solos.")
                     SettingsRow {
                         title: qsTr("No molestar")
                         detail: !info.session.dnd ? qsTr("Las notificaciones siguen en la bandeja y el indicador de grabación permanece visible.")
@@ -254,10 +271,10 @@ FocusScope {
                 note: qsTr("Pausar conserva las copias anteriores. Ocultar la vista previa solo cambia lo que se muestra.")
                 SettingsRow {
                     title: qsTr("Guardar nuevas copias")
-                    Tap {
-                        id: history; objectName: "history"; width: 114; enabled: !!info.privacy && !info.writing
-                        selected: !!info.privacy?.enabled; outlined: true
-                        text: !info.privacy ? "—" : selected ? qsTr("Activado") : qsTr("En pausa")
+                    Toggle {
+                        id: history; objectName: "history"; enabled: !!info.privacy && !info.writing
+                        active: !!info.privacy?.enabled
+                        accessibleName: qsTr("Guardar nuevas copias")
                         onClicked: info.toggleHistory()
                     }
                 }
@@ -309,6 +326,21 @@ FocusScope {
                 text: info.rows.some(row => !!row.default)
                     ? qsTr("Puedes cambiar las acciones marcadas en esta sesión de MNTG.")
                     : qsTr("Para cambiar los atajos, abre Ajustes en la sesión privada de MNTG.")
+            }
+            Flow {
+                visible: info.shortcuts && !info.gestures && !info.editing && info.customized
+                width: parent.width; spacing: 8
+                Tap {
+                    objectName: "restoreShortcuts"; compact: true; outlined: true; enabled: !info.savingShortcut
+                    text: info.confirmingRestore ? qsTr("Confirmar restauración") : qsTr("Restaurar todo")
+                    tint: info.confirmingRestore ? Ink.alert : Ink.paper
+                    onClicked: info.restoreShortcuts()
+                }
+                Tap {
+                    objectName: "cancelRestore"; compact: true; outlined: true
+                    visible: info.confirmingRestore; text: qsTr("Cancelar")
+                    onClicked: info.confirmingRestore = false
+                }
             }
             Column {
                 visible: info.page === "keyboard"; width: parent.width; spacing: 8

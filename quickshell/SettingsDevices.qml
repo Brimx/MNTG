@@ -304,6 +304,7 @@ FocusScope {
                 active: !!settings.charge
                 sourceComponent: BatteryPane {
                     objectName: "settingsBattery"
+                    sectioned: true
                     backend: settings.desktop
                     charge: settings.charge
                 }
@@ -318,7 +319,7 @@ FocusScope {
                 Tap {
                     id: awake
                     objectName: "settingsAwake"
-                    width: (parent.width - 6) / 2
+                    width: (parent.width - 12) / 3
                     outlined: true
                     enabled: !!settings.session?.canAwake
                     selected: !!settings.session?.awake
@@ -333,10 +334,19 @@ FocusScope {
                     text: qsTr("Bloquear")
                     onClicked: settings.session.lock()
                 }
+                Tap {
+                    objectName: "settingsSuspend"
+                    width: awake.width
+                    outlined: true
+                    enabled: !!settings.session?.canLock && !settings.session?.recording
+                    text: qsTr("Suspender")
+                    hint: qsTr("Suspender el equipo")
+                    onClicked: settings.session.suspend()
+                }
             }
             Detail {
                 visible: !awake.enabled || !lock.enabled
-                text: qsTr("La vigilia y el bloqueo requieren el servicio de energía de la sesión.")
+                text: qsTr("La vigilia, el bloqueo y la suspensión requieren el servicio de energía de la sesión.")
             }
         }
     }

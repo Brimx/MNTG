@@ -17,6 +17,12 @@ Item {
         {title:"SUPER + V", group:"Paneles de MNTG", default:"SUPER + V", value:"Historial del portapapeles", customized:false},
         {title:"SUPER + PERIOD", group:"Paneles de MNTG", default:"SUPER + PERIOD", value:"Selector de emojis", customized:false},
         {title:"SUPER + A", group:"Paneles de MNTG", default:"SUPER + A", value:"Centro de control", customized:false},
+        {title:"SUPER + Tab", group:"Paneles de MNTG", default:"SUPER + TAB", value:"Vista general", customized:false},
+        {title:"F12", group:"Capturas y grabación", default:"F12", value:"Captura de pantalla", customized:false},
+        {title:"SUPER + SHIFT + S", group:"Capturas y grabación", default:"SUPER + SHIFT + S", value:"Congelar captura", customized:false},
+        {title:"SUPER + SHIFT + ALT + S", group:"Capturas y grabación", default:"SUPER + SHIFT + ALT + S", value:"Capturar una región", customized:false},
+        {title:"SUPER + ALT + O", group:"Capturas y grabación", default:"SUPER + ALT + O", value:"Reconocer texto", customized:false},
+        {title:"SUPER + SHIFT + C", group:"Capturas y grabación", default:"SUPER + SHIFT + C", value:"Selector de color", customized:false},
         {title:"SUPER + Q", group:"Ventanas", value:"Cerrar ventana"},
         {gesture:true,title:"3 dedos · Izquierda", value:"Pista anterior"},
         {gesture:true,title:"3 dedos · Derecha", value:"Siguiente pista"},
@@ -172,12 +178,19 @@ Item {
                 return
             }
             if (req.action === "shortcut") {
+                if (req.all) {
+                    settingsState.demoBindings = settingsState.demoBindings.map(row => !row.default ? row :
+                        Object.assign({},row,{title:row.default,customized:false}))
+                    result(req,{ok:true})
+                    return
+                }
                 const key = req.key ?? req.default
                 const canonical = combo => combo.split(" + ").sort().join(" + ")
                 const collision = settingsState.demoBindings.find(row => row.default !== req.default &&
                     (canonical(row.title) === canonical(key) || row.default && canonical(row.default) === canonical(key)))
                 if (collision) { result(req,{error:qsTr("Ya está reservado para «%1».").arg(collision.value)}); return }
-                if (!/^(?=.*(?:CTRL|ALT|SUPER) \+ )(?:(?:CTRL|ALT|SHIFT|SUPER) \+ )*(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|PERIOD)$/.test(key)) {
+                const bare = /^F\d+$/.test(key) && /^F\d+$/.test(req.default)
+                if (key !== req.default && !bare && !/^(?=.*(?:CTRL|ALT|SUPER) \+ )(?:(?:CTRL|ALT|SHIFT|SUPER) \+ )*(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|PERIOD)$/.test(key)) {
                     result(req,{error:qsTr("Usa Ctrl, Alt o Super con una letra, número, F1–F12 o punto.")})
                     return
                 }

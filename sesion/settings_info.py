@@ -21,13 +21,8 @@ import storage
 
 DEFAULT_SIZE = {"width": 960, "height": 660}
 TEXTURE_LEVELS = {"subtle", "normal", "vivid"}
-EDITABLE_BINDS = {
-    "SUPER + P": "Proyectar", "SUPER + I": "Abrir Ajustes",
-    "SUPER + V": "Historial del portapapeles",
-    "SUPER + PERIOD": "Selector de emojis",
-    "SUPER + A": "Centro de control",
-}
 KEY_PATTERN = re.compile(r"(?:(?:CTRL|ALT|SHIFT|SUPER) \+ )*(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|PERIOD)")
+FUNCTION_KEY = re.compile(r"F(?:[1-9]|1[0-2])")
 UNKNOWN = "Desconocido"
 HYPR_DIR = Path(__file__).resolve().parent / "hypr"
 # Carga únicamente los módulos de entrada del proyecto. Los despachadores
@@ -85,8 +80,11 @@ hl = {
         end
     end,
 }
-require(arg[1])
-if arg[1] == "keybinds" then require("gestures") end
+local editable = require(arg[1])
+if arg[1] == "keybinds" then
+    for _, key in ipairs(editable) do print("editable", key, "-") end
+    require("gestures")
+end
 """
 BIND_ACTIONS = {
     ".exit": "Salir de Hyprland", ".window.close": "Cerrar ventana",
@@ -228,7 +226,14 @@ def _shortcut_path(env):
     return durable if durable.is_absolute() else staged.with_name("shortcuts.tsv")
 
 
-def _shortcut_edits(path, binds):
+def _shortcut_config(env):
+    """Atajos, gestos y teclas que keybinds.lua declara personalizables."""
+    entries = _input_config(env, "keybinds")
+    binds = [(key, action) for kind, key, action in entries if kind == "bind"]
+    return entries, binds, {key for kind, key, _ in entries if kind == "editable"}
+
+
+def _shortcut_edits(path, binds, editable):
     if path is None:
         return {}
     try:
@@ -239,8 +244,8 @@ def _shortcut_edits(path, binds):
     defaults = {original.upper() for original, _ in binds}
     for line in lines:
         default, _, key = line.partition("\t")
-        if (default in EDITABLE_BINDS and default in defaults and default not in edits
-                and _valid_shortcut(key) and _key_id(key) != _key_id(default)
+        if (default in editable and default in defaults and default not in edits
+                and _valid_shortcut(key, default) and _key_id(key) != _key_id(default)
                 and not _shortcut_conflict(binds, edits, default, key)):
             edits[default] = key
     return edits
@@ -257,21 +262,28 @@ def _shortcut_conflict(binds, edits, default, candidate):
     return None
 
 
-def _valid_shortcut(key):
-    return (isinstance(key, str) and KEY_PATTERN.fullmatch(key)
-            and len(key.split("+")) == len(_key_id(key))
-            and any(mod in _key_id(key)[:-1] for mod in ("CTRL", "ALT", "SUPER")))
+def _valid_shortcut(key, default):
+    """El valor original siempre vale; una tecla de función sola solo reemplaza a otra."""
+    if key == default:
+        return True
+    if not (isinstance(key, str) and KEY_PATTERN.fullmatch(key)
+            and len(key.split("+")) == len(_key_id(key))):
+        return False
+    if any(mod in _key_id(key)[:-1] for mod in ("CTRL", "ALT", "SUPER")):
+        return True
+    return bool(FUNCTION_KEY.fullmatch(key) and FUNCTION_KEY.fullmatch(default))
 
 
 def _change_shortcut(request, env):
     path = _shortcut_path(env)
     if path is None or _test_mode(env) or not env.get("HYPRLAND_INSTANCE_SIGNATURE"):
         return {"error": "Los atajos solo se aplican en la sesión privada de MNTG."}
+    restore_all = request.get("all") is True
     default = request.get("default")
-    if not isinstance(default, str) or default not in EDITABLE_BINDS:
+    if not restore_all and not isinstance(default, str):
         raise ValueError("Acción de atajo inválida")
     key = request.get("key", default)
-    if not _valid_shortcut(key):
+    if not restore_all and not _valid_shortcut(key, default):
         return {"error": "Usa Ctrl, Alt o Super con una letra, número, F1–F12 o punto."}
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with open(path.with_suffix(".lock"), "a", opener=lambda name, flags: os.open(
@@ -279,19 +291,22 @@ def _change_shortcut(request, env):
         fcntl.flock(lock, fcntl.LOCK_EX)
         if _display_transaction(env) == "En prueba":
             return {"error": "Finaliza la prueba de pantallas antes de cambiar un atajo."}
-        entries = _input_config(env, "keybinds")
-        binds = [(original, action) for kind, original, action in entries if kind == "bind"]
-        if not any(original.upper() == default for original, _ in binds):
-            return {"error": "No se pudo comprobar la configuración de atajos."}
-        edits = _shortcut_edits(path, binds)
-        conflict = _shortcut_conflict(binds, edits, default, key)
-        if conflict:
-            return {"error": f"Ya está reservado para «{conflict}»."}
         previous = path.read_bytes() if path.exists() else None
-        if _key_id(default) == _key_id(key):
-            edits.pop(default, None)
-        else:
-            edits[default] = key
+        edits = {}
+        if not restore_all:
+            _, binds, editable = _shortcut_config(env)
+            if not binds:
+                return {"error": "No se pudo comprobar la configuración de atajos."}
+            if default not in editable:
+                raise ValueError("Acción de atajo inválida")
+            edits = _shortcut_edits(path, binds, editable)
+            conflict = _shortcut_conflict(binds, edits, default, key)
+            if conflict:
+                return {"error": f"Ya está reservado para «{conflict}»."}
+            if _key_id(default) == _key_id(key):
+                edits.pop(default, None)
+            else:
+                edits[default] = key
         current = "".join(f"{original}\t{value}\n" for original, value in edits.items()).encode()
         if (previous or b"") != current:
             _write_private(path, current)
@@ -306,10 +321,9 @@ def _change_shortcut(request, env):
 
 
 def _shortcuts(env):
-    entries = _input_config(env, "keybinds")
-    binds = [(key, action) for kind, key, action in entries if kind == "bind"]
+    entries, binds, editable = _shortcut_config(env)
     path = _shortcut_path(env)
-    edits = _shortcut_edits(path, binds)
+    edits = _shortcut_edits(path, binds, editable)
     counts = {}
     for key, _action in binds:
         normalized = _key_id(edits.get(key.upper(), key))
@@ -319,7 +333,7 @@ def _shortcuts(env):
         active = edits.get(key.upper(), key)
         row = _row(active, _binding_label(key, action),
                    "Colisión en Lua" if counts[_key_id(active)] > 1 else None)
-        if path is not None and key.upper() in EDITABLE_BINDS:
+        if path is not None and key.upper() in editable:
             row.update(default=key.upper(), customized=key.upper() in edits)
         row["group"] = _shortcut_group(row["value"])
         rows.append(row)
@@ -486,7 +500,7 @@ def _apps(env):
         preferences = None
     count = sum(1 if item["type"] == "app" else len(item["apps"]) for item in preferences["order"]) if preferences else UNKNOWN
     rows = [_row("Fijados del lanzador", count), _row("Terminal de MNTG", "foot"),
-            _row("Inicio XDG", "Omitido en el laboratorio" if lab else "Inventario de entradas aplicables")]
+            _row("Inicio XDG", "Omitido en esta sesión" if lab else "Inventario de entradas aplicables")]
     return rows + ([] if test else _autostart(env))
 
 

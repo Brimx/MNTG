@@ -73,8 +73,8 @@ Column {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: panel.atStartup
-                    ? qsTr("Las preferencias se aplican la próxima vez que abras el laboratorio.")
-                    : qsTr("Inicia o detén auxiliares durante esta sesión del laboratorio.")
+                    ? qsTr("Las preferencias se aplican la próxima vez que abras la sesión.")
+                    : qsTr("Inicia o detén auxiliares durante esta sesión.")
             }
         }
     }
@@ -92,7 +92,7 @@ Column {
         width: parent.width
         visible: !panel.entries.length && !panel.error
         text: panel.pending ? qsTr("Consultando auxiliares…") : panel.available
-              ? qsTr("Sin auxiliares configurados.") : qsTr("Disponible al iniciar el laboratorio de MNTG.")
+              ? qsTr("Sin auxiliares configurados.") : qsTr("Disponible al iniciar la sesión de MNTG.")
         color: Ink.muted
         wrapMode: Text.Wrap
     }
