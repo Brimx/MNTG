@@ -88,6 +88,112 @@ TestCase {
         compare(edited, 1)
         compare(demo.sampleData.page, "")
     }
+    function test_default_action_is_the_body() {
+        let opened = 0, edited = 0
+        const item = add(41, "MNTG", "Captura copiada", "Guardada en Capturas")
+        item.actions = [{identifier:"default", text:"Abrir", invoke:() => opened++},
+                        {identifier:"edit", text:"Editar", invoke:() => edited++}]
+        add(42, "Correo", "Sin acción", "Nada que abrir")
+        demo.sampleData.page = "alerts"
+        wait(240)
+        const body = findChild(demo.view, "open-41")
+        verify(body.visible)
+        verify(!findChild(demo.view, "open-42").visible)
+        verify(!findChild(demo.view, "action-41-default"))
+        mouseClick(findChild(demo.view, "action-41-edit"))
+        compare(edited, 1)
+        compare(opened, 0)
+        mouseClick(body, 20, body.height - 12)
+        compare(opened, 1)
+        grabImage(demo.view).save("notices-default.png")
+        mouseClick(findChild(demo.view, "dismiss-41"))
+        compare(opened, 1)
+        compare(store.count, 1)
+        store.clear()
+        // Como en Quickshell, el aviso llega ya con sus acciones.
+        store.receive({id:43, appName:"MNTG", summary:"Grabación guardada", body:"Vídeos",
+                       actions:[{identifier:"default", text:"Abrir", invoke:() => opened++}],
+                       closed:{connect:() => {}}, dismiss:() => {}, expire:() => {}}, new Date())
+        demo.sampleData.page = "toast"
+        wait(240)
+        mouseClick(findChild(demo.view, "toast-open-43"))
+        compare(opened, 2)
+        compare(demo.sampleData.page, "")
+    }
+    function test_default_action_keyboard() {
+        let opened = 0
+        const item = add(44, "MNTG", "Captura copiada")
+        item.actions = [{identifier:"default", text:"Abrir", invoke:() => opened++}]
+        demo.requestActivate()
+        tryCompare(demo, "active", true)
+        demo.sampleData.page = "alerts"
+        wait(240)
+        const body = findChild(demo.view, "open-44")
+        body.forceActiveFocus(Qt.TabFocusReason)
+        verify(body.visualFocus)
+        keyClick(Qt.Key_Return)
+        compare(opened, 1)
+        keyClick(Qt.Key_Space)
+        compare(opened, 2)
+    }
+    function test_critical_notice_passes_quiet_and_has_its_own_close() {
+        const policy = demo.sampleData.notices
+        demo.sampleData.quiet(-1)
+        verify(!policy.shows({appName:"Sistema", urgency:1}))
+        verify(policy.shows({appName:"Sistema", urgency:2}))
+        const item = {id:51, appName:"Energía", summary:"Batería crítica", body:"Conecta el cargador.",
+                      urgency:2, actions:[], dismiss:() => store.remove(51), expire:() => {},
+                      closed:{connect:() => {}}}
+        store.receive(item, new Date(2026,11,21,14,0))
+        demo.sampleData.page = "toast"
+        wait(240)
+        const close = findChild(demo.view, "toast-dismiss-51")
+        verify(close && close.visible)
+        grabImage(demo.view).save("notices-critical-toast.png")
+        // Un aviso posterior no tapa el crítico en pantalla.
+        demo.sampleData.pinnedNotice = item
+        demo.sampleData.quiet(0)
+        add(52, "Chat", "Mensaje")
+        verify(findChild(demo.view, "toast-dismiss-51"))
+        demo.sampleData.page = "alerts"
+        wait(240)
+        grabImage(demo.view).save("notices-critical.png")
+        demo.sampleData.pinnedNotice = null
+        mouseClick(findChild(demo.view, "dismiss-51"))
+        compare(store.count, 1)
+    }
+    function test_critical_toast_ignores_the_timer() {
+        const notice = {}
+        toastTimer.fired = 0
+        toastTimer.arm(notice)
+        toastTimer.arm()
+        toastTimer.held = true
+        toastTimer.held = false
+        wait(120)
+        compare(toastTimer.fired, 0)
+        toastTimer.release()
+        toastTimer.arm()
+        tryCompare(toastTimer, "fired", 1)
+        toastTimer.fired = 0
+    }
+    Component { id: recordingClock; RecordingClock {} }
+    function test_recording_clock() {
+        const clock = createTemporaryObject(recordingClock, suite)
+        compare(clock.format(5.9), "0:05")
+        compare(clock.format(754), "12:34")
+        compare(clock.format(3600), "1:00:00")
+        compare(clock.format(-3), "0:00")
+        clock.started = Date.now() / 1000 - 65
+        compare(clock.elapsed, "")
+        clock.active = true
+        verify(clock.running)
+        compare(clock.elapsed, "1:05")
+        tryCompare(clock, "elapsed", "1:06", 2000)
+        // Daemon antiguo sin instante de inicio: no hay tiempo que mostrar.
+        clock.started = 0
+        compare(clock.elapsed, "")
+        verify(!clock.running)
+    }
     Component {
         id: thumbCard
         NoticeCard { width: 340; toast: true }
@@ -162,6 +268,7 @@ TestCase {
         id: recSession
         QtObject {
             property bool recording: true
+            property string recordingElapsed: ""
             property bool testMode: false
             property var drawers: ({locked:false, fullscreen:false, bar:true, barEffective:false})
             property int stops: 0
@@ -180,7 +287,17 @@ TestCase {
         pill.z = 100  // por encima de la barra simulada
         verify(pill.needed)
         wait(50)
-        mouseClick(findChild(pill, "recStop"))
+        const button = findChild(pill, "recStop")
+        compare(button.text, "REC")
+        mouseClick(button)
         compare(pill.session.stops, 1)
+        pill.session.recordingElapsed = "0:07"
+        compare(button.text, "REC  0:07")
+        wait(20)
+        const width = pill.implicitWidth
+        pill.session.recordingElapsed = "12:34"
+        wait(20)
+        compare(pill.implicitWidth, width)
+        grabImage(pill).save("rec-pill.png")
     }
 }

@@ -96,7 +96,7 @@ ShellRoot {
     onToastDurationChanged: scheduleShellSave()
     property alias page: screenState.page
     readonly property alias drawers: screenState
-    NoticePolicy { id: notices; onChanged: root.scheduleShellSave() }
+    NoticePolicy { id: notices; criticalUrgency: NotificationUrgency.Critical; onChanged: root.scheduleShellSave() }
     property alias dnd: notices.dnd
     readonly property alias quietMinutes: notices.quietMinutes
     readonly property alias quietUntil: notices.quietUntil
@@ -106,11 +106,19 @@ ShellRoot {
     NoticeStore {
         id: history
         onCountChanged: if (!count && root.page === "toast") root.page = ""
+        // Al descartar el crítico en pantalla se cierra su toast, que no tiene temporizador.
+        onItemsChanged: {
+            if (!dismiss.pinned || items.some(entry => entry.notice === dismiss.pinned)) return
+            dismiss.release()
+            if (root.page === "toast") root.page = ""
+        }
     }
     property int toastDuration: 5
     function quiet(minutes) { notices.quiet(minutes) }
     function allowApp(name, on) { notices.allow(name, on) }
-    onDndChanged: if (dnd && page === "toast") page = ""
+    function critical(notice): bool { return notices.critical(notice) }
+    readonly property var pinnedNotice: dismiss.pinned
+    onDndChanged: if (dnd && page === "toast" && !dismiss.pinned) page = ""
     function openSettings(name = "") {
         if (screenState.locked) return
         screenState.closeAll()
@@ -129,6 +137,8 @@ ShellRoot {
     property bool registered: false
     readonly property bool recording: recordInfo.state.active === true
     readonly property bool awake: powerInfo.state.awake === true
+    readonly property alias recordingElapsed: recordClock.elapsed
+    RecordingClock { id: recordClock; active: root.recording; started: recordInfo.state.started ?? 0 }
     readonly property string error: recordInfo.state.error || powerInfo.state.error || ""
     readonly property alias appearance: appearanceState
     AppearanceState { id: appearanceState; service: Component { PickerProcess {} } }
@@ -254,13 +264,13 @@ ShellRoot {
             if (notices.shows(notification) && (root.testMode || root.shellConfigLoaded)
                     && (!root.page || root.page === "toast") && !screenState.blocked) {
                 root.page = "toast"
-                dismiss.arm()
+                dismiss.arm(notices.critical(notification) ? notification : null)
             }
         }
     }
     ToastTimer { id: dismiss; interval: root.toastDuration * 1000; onTriggered: if (root.page === "toast") root.page = "" }
     function holdToast(hovered) { dismiss.held = hovered }
-    onPageChanged: if (page !== "toast") dismiss.held = false
+    onPageChanged: if (page !== "toast") dismiss.release()
     PowerToast { session: root; store: history }
     property bool barVisible: false
     Loader { id: mediaProbe; active: root.testMode; source: "Players.qml" }

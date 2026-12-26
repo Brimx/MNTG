@@ -138,11 +138,11 @@ class Actions(unittest.TestCase):
         del os.environ["MNTG_SCREENSHOT_DIR"]
         self.assertEqual(a.screenshot_directory(), Path(chosen))
 
-    def notice(self, reply, clock=(0, 1), image="/tmp/Imágenes/a.png"):
+    def notice(self, reply, clock=(0, 1), image="/tmp/Imágenes/a.png", target=""):
         done = subprocess.CompletedProcess([], 0, stdout=reply)
         with patch.object(a.subprocess, "run", return_value=done) as run, \
                 patch.object(a.time, "monotonic", side_effect=list(clock)):
-            a.notice("Título", "Cuerpo", "/tmp/Imágenes", image)
+            a.notice("Título", "Cuerpo", "/tmp/Imágenes", image, target)
         return run
 
     def test_notice_buttons_run_their_action(self):
@@ -154,6 +154,26 @@ class Actions(unittest.TestCase):
         self.assertEqual(self.popen.call_args.args[0], ("swappy", "-f", "/tmp/Imágenes/a.png"))
         self.notice("7\nfolder\n")
         self.assertEqual(self.popen.call_args.args[0], ("xdg-open", "/tmp/Imágenes"))
+
+    def test_notice_default_action_opens_capture_or_video(self):
+        run = self.notice("7\ndefault\n")
+        argv = run.call_args_list[0].args[0]
+        self.assertIn("default=Abrir", argv)
+        self.assertEqual(self.popen.call_args.args[0], ("xdg-open", "/tmp/Imágenes/a.png"))
+        run = self.notice("7\ndefault\n", image="", target="/tmp/Vídeos/a.mp4")
+        argv = run.call_args_list[0].args[0]
+        self.assertIn("default=Abrir", argv)
+        self.assertIn("folder=Abrir carpeta", argv)
+        self.assertNotIn("edit=Editar", argv)
+        self.assertEqual(self.popen.call_args.args[0], ("xdg-open", "/tmp/Vídeos/a.mp4"))
+        # Sin archivo no hay acción principal.
+        run = self.notice("7\n", image="")
+        self.assertNotIn("default=Abrir", run.call_args_list[0].args[0])
+
+    def test_send_notice_passes_the_target_to_the_waiting_process(self):
+        a.send_notice("Título", "Cuerpo", "/tmp", target="/tmp/a.mp4")
+        argv = self.popen.call_args.args[0]
+        self.assertEqual(argv[3:], ["notice", "Título", "Cuerpo", "/tmp", "", "/tmp/a.mp4"])
 
     def test_notice_removes_dead_buttons_only_after_timeout(self):
         dismissed = self.notice("7\n")

@@ -9,9 +9,13 @@ FocusScope {
     required property var store
     required property var session
     required property bool toast
-    // En No molestar el toast solo puede mostrar apps exceptuadas.
-    readonly property var latest: store.items.find(entry => !toast || !session.dnd
-        || (session.dndAllow ?? []).includes(entry.notice?.appName?.trim() || qsTr("Sistema"))) ?? null
+    function critical(entry): bool { return !!entry && !!session.critical?.(entry.notice) }
+    // Un crítico en pantalla no lo tapa el siguiente aviso. En No molestar el toast
+    // solo puede mostrar críticos y apps exceptuadas.
+    readonly property var latest: (toast && session.pinnedNotice
+            ? store.items.find(entry => entry.notice === session.pinnedNotice) : null)
+        ?? store.items.find(entry => !toast || !session.dnd || critical(entry)
+            || (session.dndAllow ?? []).includes(entry.notice?.appName?.trim() || qsTr("Sistema"))) ?? null
     property var folded: []
     property bool confirming: false
     implicitHeight: toast ? popup.implicitHeight + 28 : Math.min(516, Math.max(206, list.contentHeight + 112))
@@ -47,12 +51,15 @@ FocusScope {
             }
             LabelText {
                 width: parent.width - 28; height: 22
-                text: center.latest?.notice?.appName || qsTr("Sistema")
-                color: Ink.accent; font.family: Ink.mono.name; font.pixelSize: 13
+                text: (center.latest?.notice?.appName || qsTr("Sistema"))
+                    + (center.critical(center.latest) ? qsTr(" · Crítico") : "")
+                color: center.critical(center.latest) ? Ink.alert : Ink.accent
+                font.family: Ink.mono.name; font.pixelSize: 13
             }
         }
         NoticeCard {
             width: parent.width; entry: center.latest; toast: true
+            critical: center.critical(center.latest)
             // Sin esto, el toast pasaría a mostrar el aviso anterior.
             onActionInvoked: center.session.drawers?.closePage
                 ? center.session.drawers.closePage("toast") : center.session.page = ""
@@ -173,6 +180,7 @@ FocusScope {
                         }
                         NoticeCard {
                             entry: entryBox.modelData; width: parent.width
+                            critical: center.critical(entryBox.modelData)
                         }
                     }
                 }

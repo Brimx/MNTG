@@ -10,7 +10,11 @@ QtObject {
     property double quietUntil: 0
     property var allowed: []
     property var seen: []
+    // NotificationUrgency.Critical; lo fija shell.qml para no depender aquí de Quickshell.
+    property int criticalUrgency: 2
     signal changed()
+
+    function critical(notice): bool { return notice?.urgency === criticalUrgency }
 
     function appName(notice): string { return notice?.appName?.trim() || qsTr("Sistema") }
 
@@ -39,7 +43,7 @@ QtObject {
             changed()
         }
         expire()
-        return !dnd || allowed.includes(name)
+        return !dnd || critical(notice) || allowed.includes(name)
     }
 
     function state() {

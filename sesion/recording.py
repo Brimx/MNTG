@@ -12,6 +12,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 from uuid import uuid4
 
 import actions
@@ -40,9 +41,9 @@ def start_child(argv, env, **kwargs):
                             preexec_fn=stop_if_parent_dies, **kwargs)
 
 
-def notify(env, title, body, folder):
+def notify(env, title, body, folder, target=""):
     try:
-        actions.send_notice(title, body, folder, env=env)
+        actions.send_notice(title, body, folder, env=env, target=target)
     except OSError as error:
         print(f"Grabación: no se pudo avisar ({error})", file=sys.stderr)
 
@@ -97,6 +98,7 @@ class Recording:
         self.output = None
         self.error = None
         self.folder = None
+        self.started = None
 
     def directory(self):
         """MNTG_RECORD_DIR manda; si es el valor por defecto, manda Ajustes."""
@@ -116,6 +118,7 @@ class Recording:
             "active": self.phase in {"recording", "stopping"},
             "phase": self.phase,
             "audio": self.audio,
+            "started": self.started,
             "output": str(self.output) if self.output else None,
             "error": self.error,
         }
@@ -162,6 +165,7 @@ class Recording:
         if self.audio:
             arguments += ["-a", "default_output"]
         self.phase = "recording"
+        self.started = time.time()
         self.publish()
         self.process = start_child([*arguments, "-o", str(self.pending)], self.env)
 
@@ -173,6 +177,7 @@ class Recording:
         self.process = None
         self.phase = "idle"
         self.audio = False
+        self.started = None
         self.error = error
         self.publish()
         self.announce(attempted)
@@ -186,9 +191,13 @@ class Recording:
             title, body = "Grabación guardada", str(self.output)
         else:
             return
+        video = ""
         if self.output:
             folder = str(self.output.parent)
-        notify(self.env, title, body, folder if folder and Path(folder).is_dir() else "")
+            # Un parcial que no se pudo renombrar no se ofrece para abrir.
+            if self.output.suffix == ".mp4" and self.output.is_file():
+                video = str(self.output)
+        notify(self.env, title, body, folder if folder and Path(folder).is_dir() else "", video)
 
     def keep(self, error):
         """Publica el archivo parcial; nunca elimina una grabación con contenido."""

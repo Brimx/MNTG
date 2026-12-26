@@ -97,7 +97,8 @@ InkSurface {
             }
             QuickTile {
                 width: box.unit; title: box.s.recording ? qsTr("Detener") : qsTr("Grabar"); glyph: "\ue3ee"; active: box.s.recording
-                subtitle: !box.s.canRecord ? qsTr("No disponible") : active ? qsTr("En curso") : qsTr("Pantalla activa")
+                subtitle: !box.s.canRecord ? qsTr("No disponible") : !active ? qsTr("Pantalla activa")
+                    : box.s.recordingElapsed ? qsTr("En curso · %1").arg(box.s.recordingElapsed) : qsTr("En curso")
                 enabled: box.s.canRecord; onRun: box.s.record()
             }
             QuickTile {

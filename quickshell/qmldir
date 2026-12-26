@@ -28,6 +28,7 @@ PowerToast 1.0 PowerToast.qml
 PowerNotice 1.0 PowerNotice.qml
 ToastTimer 1.0 ToastTimer.qml
 RecPill 1.0 RecPill.qml
+RecordingClock 1.0 RecordingClock.qml
 RecIndicator 1.0 RecIndicator.qml
 DesktopMenu 1.0 DesktopMenu.qml
 WindowPreferences 1.0 WindowPreferences.qml

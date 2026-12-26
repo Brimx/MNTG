@@ -20,7 +20,8 @@ Rectangle {
         objectName: "recStop"
         anchors.centerIn: parent
         compact: true; showTooltip: false
-        text: "REC"; symbol: "\ue3ee"; tint: Ink.alert
+        symbol: "\ue3ee"; tint: Ink.alert
+        text: pill.session.recordingElapsed ? "REC " + pill.session.recordingElapsed.padStart(5) : "REC"
         hint: qsTr("Detener grabación")
         onClicked: pill.session.record()
     }

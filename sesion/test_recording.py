@@ -98,6 +98,21 @@ class RecordingTests(unittest.TestCase):
         self.assertFalse(self.state()["audio"])
         self.monitor.assert_not_called()
 
+    def test_status_publishes_the_capture_start_only_while_recording(self):
+        selector = MagicMock()
+        selector.poll.return_value = None
+        self.child.side_effect = [selector, self.process]
+        self.recording.handle(["toggle-region"])
+        self.assertIsNone(self.state()["started"])
+        selector.poll.return_value = 0
+        selector.communicate.return_value = ("0,0 800x600\n", None)
+        with patch.object(recording.time, "time", return_value=1234.5):
+            self.recording.tick()
+        self.assertEqual(self.state()["started"], 1234.5)
+        self.recording.pending.write_bytes(b"video")
+        self.recording.handle(["stop"])
+        self.assertIsNone(self.state()["started"])
+
     def test_cancelling_region_does_not_launch_recorder(self):
         self.recording.handle(["toggle-region"])
         self.process.poll.return_value = 1
@@ -155,20 +170,22 @@ class RecordingTests(unittest.TestCase):
         self.notify.assert_not_called()
         self.recording.pending.write_bytes(b"video")
         self.recording.handle(["stop"])
-        self.assertEqual(self.notice(), ("Grabación guardada", self.state()["output"], str(self.root)))
+        output = self.state()["output"]
+        self.assertEqual(self.notice(), ("Grabación guardada", output, str(self.root), output))
 
     def test_incomplete_and_failed_recordings_notify_the_reason(self):
         self.recording.handle(["toggle"])
         self.recording.pending.write_bytes(b"video")
         self.process.poll.return_value = 1
         self.recording.tick()
-        title, body, folder = self.notice()
+        title, body, folder, video = self.notice()
         self.assertEqual((title, folder), ("Grabación incompleta", str(self.root)))
+        self.assertEqual(video, self.state()["output"])
         self.assertIn(self.state()["output"], body)
         self.monitor.side_effect = RuntimeError("sin monitor")
         with self.assertRaises(RuntimeError):
             self.recording.handle(["toggle"])
-        self.assertEqual(self.notice(), ("La grabación falló", "sin monitor", str(self.root)))
+        self.assertEqual(self.notice(), ("La grabación falló", "sin monitor", str(self.root), ""))
 
     def test_cancelled_region_stays_silent(self):
         self.recording.handle(["toggle-region"])

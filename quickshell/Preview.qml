@@ -187,6 +187,7 @@ Window {
         function link(kind,key,secret) { stopScan(); linkMessage="Simulación completada" }
         function power(action) { page="" }
         property bool recording: false
+        property string recordingElapsed: ""
         property int toastDuration: 5
         property bool toastHeld: false
         function holdToast(hovered) { toastHeld = hovered }
@@ -196,6 +197,8 @@ Window {
         readonly property alias quietUntil: quietPolicy.quietUntil
         readonly property alias dndAllow: quietPolicy.allowed
         readonly property alias seenApps: quietPolicy.seen
+        property var pinnedNotice: null
+        function critical(notice) { return quietPolicy.critical(notice) }
         function quiet(minutes) { quietPolicy.quiet(minutes) }
         function allowApp(name, on) { quietPolicy.allow(name, on) }
         property bool awake: false

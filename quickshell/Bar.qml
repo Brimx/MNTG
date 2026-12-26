@@ -116,7 +116,9 @@ Rectangle {
                 - status.width - notices.width - lockButton.width
                 - (recordButton.visible ? recordButton.width : 0)
         }
-        Tap { id: recordButton; visible: bar.session.recording; compact: true; showTooltip: false; text: "REC"; tint: Ink.alert; symbol: "\ue3ee"; hint: qsTr("Detener grabación"); onClicked: bar.session.record() }
+        Tap { id: recordButton; visible: bar.session.recording; compact: true; showTooltip: false; tint: Ink.alert; symbol: "\ue3ee"; hint: qsTr("Detener grabación"); onClicked: bar.session.record()
+            // Cifras monoespaciadas y relleno a 5 caracteres: la barra no se mueve al avanzar.
+            text: bar.session.recordingElapsed ? "REC " + bar.session.recordingElapsed.padStart(5) : "REC" }
         Row {
             id: status
             readonly property bool controlOpen: bar.session.page === "control"

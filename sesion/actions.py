@@ -134,19 +134,23 @@ def edit_image(path, image):
     editor.stdin.close()
 
 
-def send_notice(title, body, folder="", image="", env=None):
+def send_notice(title, body, folder="", image="", env=None, target=""):
     """Lanza en segundo plano un aviso con botones; no bloquea a quien lo pide."""
     subprocess.Popen([sys.executable, "-I", str(Path(__file__).resolve()), "notice",
-                      title, body, str(folder), str(image)], env=env,
+                      title, body, str(folder), str(image), *([str(target)] if target else [])], env=env,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
 
 
-def notice(title, body, folder="", image=""):
+def notice(title, body, folder="", image="", target=""):
     """Publica el aviso, espera su botón (con plazo) y ejecuta la acción."""
     base = ["notify-send", "-a", "MNTG"]
     if image:
         base += ["-h", f"string:image-path:{Path(image).as_uri()}"]
     buttons = []
+    opened = target or image
+    if opened:
+        # "default" es la acción al pulsar el cuerpo del aviso; no se pinta como botón.
+        buttons += ["-A", "default=Abrir"]
     if image:
         buttons += ["-A", "edit=Editar"]
     if folder:
@@ -159,7 +163,9 @@ def notice(title, body, folder="", image=""):
                              *buttons, title, body],
                             stdout=subprocess.PIPE, text=True, check=True, timeout=NOTICE_TIMEOUT + 15)
     reply = result.stdout.split()
-    if "edit" in reply[1:]:
+    if "default" in reply[1:]:
+        launch("xdg-open", opened)
+    elif "edit" in reply[1:]:
         launch("swappy", "-f", image)
     elif "folder" in reply[1:]:
         launch("xdg-open", folder)
@@ -256,7 +262,7 @@ def perform(action):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if not args or (len(args) != 1 and not (args[0] == "notice" and len(args) == 5)):
+    if not args or (len(args) != 1 and not (args[0] == "notice" and len(args) in (5, 6))):
         sys.exit(2)
     try:
         if args[0] == "notice":

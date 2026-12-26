@@ -132,7 +132,8 @@ FocusScope {
                 width: (parent.width-12)/3; outlined: true
                 enabled: panel.session.canRecord || panel.session.recording
                 symbol: "\ue3ee"
-                text: panel.session.recording ? qsTr("Detener") : qsTr("Grabar")
+                text: !panel.session.recording ? qsTr("Grabar")
+                    : panel.session.recordingElapsed ? qsTr("Detener %1").arg(panel.session.recordingElapsed) : qsTr("Detener")
                 tint: panel.session.recording ? Ink.alert : Ink.paper
                 onClicked: panel.session.record()
             }
