@@ -14,12 +14,16 @@ import subprocess
 import sys
 from uuid import uuid4
 
+import actions
+import capture_prefs
+
 ENDPOINT = "mntg-recording.sock"
 STATE = "mntg-recording.json"
 RECORDER = "/usr/bin/gpu-screen-recorder"
 SLURP = "/usr/bin/slurp"
 HYPRCTL = "/usr/bin/hyprctl"
-STOP_TIMEOUT = 4
+# cycle.child() espera 18 s a los procesos "serve": debe superar este plazo.
+STOP_TIMEOUT = 15
 ACTIONS = ("serve", "status", "toggle", "toggle-audio", "toggle-region", "stop", "bar-ready")
 PR_SET_PDEATHSIG = 1
 LIBC = ctypes.CDLL(None, use_errno=True)
@@ -34,6 +38,13 @@ def start_child(argv, env, **kwargs):
 
     return subprocess.Popen(argv, env=env, start_new_session=True, umask=0o077,
                             preexec_fn=stop_if_parent_dies, **kwargs)
+
+
+def notify(env, title, body, folder):
+    try:
+        actions.send_notice(title, body, folder, env=env)
+    except OSError as error:
+        print(f"Grabación: no se pudo avisar ({error})", file=sys.stderr)
 
 
 def focused_monitor(env):
@@ -85,6 +96,20 @@ class Recording:
         self.pending = None
         self.output = None
         self.error = None
+        self.folder = None
+
+    def directory(self):
+        """MNTG_RECORD_DIR manda; si es el valor por defecto, manda Ajustes."""
+        location = self.env.get("MNTG_RECORD_DIR")
+        if location and location == self.env.get("MNTG_RECORD_DIR_DEFAULT"):
+            chosen = capture_prefs.folder(self.env, capture_prefs.load(self.env)["recordDir"])
+            if chosen:
+                try:
+                    chosen.mkdir(parents=True, exist_ok=True)
+                except OSError as error:
+                    raise RuntimeError(f"La carpeta de grabaciones de Ajustes no sirve: {error}")
+                return str(chosen)
+        return location
 
     def status(self):
         return {
@@ -112,9 +137,10 @@ class Recording:
     def start(self, action):
         if not self.bar_alive():
             raise RuntimeError("La barra de MNTG no está disponible")
-        location = self.env.get("MNTG_RECORD_DIR")
+        location = self.directory()
         if not location or not Path(location).is_dir():
             raise RuntimeError("MNTG no tiene un directorio de grabación configurado")
+        self.folder = Path(location)
         self.error = None
         self.output = None
         self.audio = action == "toggle-audio"
@@ -129,7 +155,7 @@ class Recording:
         if not self.bar_alive():
             raise RuntimeError("La barra de MNTG dejó de estar disponible")
         name = f"Grabación {datetime.now():%Y-%m-%d %H.%M.%S} {uuid4().hex}"
-        directory = Path(self.env["MNTG_RECORD_DIR"])
+        directory = self.folder
         self.output = directory / f"{name}.mp4"
         self.pending = directory / f".{name}.partial"
         arguments = [RECORDER, *source, "-c", "mp4"]
@@ -140,26 +166,54 @@ class Recording:
         self.process = start_child([*arguments, "-o", str(self.pending)], self.env)
 
     def complete(self, error=None):
-        if self.pending is not None:
-            if error is None:
-                try:
-                    if self.pending.stat().st_size == 0:
-                        raise RuntimeError("GPU Screen Recorder devolvió un archivo vacío")
-                    self.pending.rename(self.output)
-                except (OSError, RuntimeError) as failure:
-                    error = str(failure)
-            if error is not None:
-                try:
-                    self.pending.unlink(missing_ok=True)
-                except OSError as failure:
-                    error = f"{error}. No se pudo retirar el archivo incompleto ({failure})"
-                self.output = None
+        attempted = self.pending is not None
+        if attempted:
+            error = self.keep(error)
         self.pending = None
         self.process = None
         self.phase = "idle"
         self.audio = False
         self.error = error
         self.publish()
+        self.announce(attempted)
+
+    def announce(self, attempted):
+        folder = str(self.folder or "")
+        if self.error is not None:
+            title = "Grabación incompleta" if self.output else "La grabación falló"
+            body = self.error
+        elif attempted and self.output and capture_prefs.load(self.env)["notify"]:
+            title, body = "Grabación guardada", str(self.output)
+        else:
+            return
+        if self.output:
+            folder = str(self.output.parent)
+        notify(self.env, title, body, folder if folder and Path(folder).is_dir() else "")
+
+    def keep(self, error):
+        """Publica el archivo parcial; nunca elimina una grabación con contenido."""
+        target, self.output = self.output, None
+        try:
+            size = self.pending.stat().st_size
+        except FileNotFoundError:
+            return error or "GPU Screen Recorder no creó el archivo"
+        except OSError as failure:
+            return f"{error or failure}. Revise {self.pending}"
+        if size == 0:
+            try:
+                self.pending.unlink()
+            except OSError as failure:
+                print(f"Grabación: {failure}", file=sys.stderr)
+            return error or "GPU Screen Recorder devolvió un archivo vacío"
+        if error is not None:
+            target = target.with_name(f"{target.stem} (incompleta){target.suffix}")
+        try:
+            self.pending.rename(target)
+        except OSError as failure:
+            target = self.pending
+            error = f"{error + '. ' if error else ''}No se pudo renombrar ({failure})"
+        self.output = target
+        return None if error is None else f"{error}. Grabación conservada en {target}"
 
     def tick(self):
         if self.process is None:
@@ -304,7 +358,7 @@ def main(argv=None):
                 print(json.dumps(Recording(os.environ).status()))
         else:
             with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
-                client.settimeout(STOP_TIMEOUT + 2)
+                client.settimeout(STOP_TIMEOUT + 5)
                 client.connect(str(root / ENDPOINT))
                 command = args.action if args.pid is None else f"{args.action} {args.pid}"
                 client.send(command.encode())

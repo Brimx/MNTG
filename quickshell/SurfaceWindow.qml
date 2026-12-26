@@ -31,7 +31,7 @@ PanelWindow {
 
     readonly property bool reducedMotion: Ink.motion === 0
     readonly property bool barShown: !session.testMode && !session.drawers.locked
-        && ((session.drawers.barEffective ?? session.drawers.bar) || session.recording)
+        && (session.drawers.barEffective ?? session.drawers.bar)
     property real barProgress: barShown ? 1 : 0
     Behavior on barProgress {
         enabled: !win.reducedMotion
@@ -104,7 +104,7 @@ PanelWindow {
             minWidth: Math.min(width, 360),
             minHeight: page === "control" || page === "clock" ? height : Math.min(height, bottom ? 280 : 200),
             priority: id === "bottom" ? 2 : 1,
-            input: page !== "toast",
+            input: true,
             focus: (page === "clipboard" || page === "emoji" || page === "launcher")
                 ? "search" : (page === "toast" ? null : "panel"),
             model: page
@@ -245,6 +245,8 @@ PanelWindow {
         osdTimeout.stop()
         osdOpen = false
         osdClosing = false
+        // Si sobrevive a un bloqueo o cambio de monitor, el OSD reaparece sin temporizador.
+        osdAuto = false
         osdHoverMode = false
         win.session.drawers.osdHovered = false
         osdProgress = 0

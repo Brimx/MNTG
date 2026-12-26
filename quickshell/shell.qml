@@ -36,6 +36,7 @@ ShellRoot {
         if (typeof cfg.glassOpacity === "number") Ink.glassOpacity = Math.max(0.4, Math.min(1, cfg.glassOpacity))
         if (typeof cfg.textureIntensity === "string" && ["subtle", "normal", "vivid"].includes(cfg.textureIntensity))
             Ink.textureIntensity = cfg.textureIntensity
+        notices.restore(cfg)
         shellConfigHydrating = false
     }
     function scheduleShellSave() {
@@ -62,7 +63,7 @@ ShellRoot {
         interval: 220
         onTriggered: {
             if (root.testMode || !root.shellConfigPath) return
-            const payload = JSON.stringify({
+            const payload = JSON.stringify(Object.assign(notices.state(), {
                 bar: screenState.bar,
                 barAutoHide: screenState.barAutoHide,
                 barThreshold: screenState.barThreshold,
@@ -71,7 +72,7 @@ ShellRoot {
                 reduceMotion: Ink.reduceMotion,
                 glassOpacity: Number(Ink.glassOpacity.toFixed(2)),
                 textureIntensity: Ink.textureIntensity
-            }, null, 2) + "\n"
+            }), null, 2) + "\n"
             Quickshell.execDetached([
                 "/usr/bin/python3", "-c",
                 "import pathlib, sys, tempfile, os; p = pathlib.Path(sys.argv[1]); p.parent.mkdir(mode=0o700, parents=True, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=p.parent, prefix='.shell.json.'); os.write(fd, sys.argv[2].encode()); os.close(fd); os.replace(tmp, p)",
@@ -95,25 +96,21 @@ ShellRoot {
     onToastDurationChanged: scheduleShellSave()
     property alias page: screenState.page
     readonly property alias drawers: screenState
-    property bool dnd: false
+    NoticePolicy { id: notices; onChanged: root.scheduleShellSave() }
+    property alias dnd: notices.dnd
+    readonly property alias quietMinutes: notices.quietMinutes
+    readonly property alias quietUntil: notices.quietUntil
+    readonly property alias dndAllow: notices.allowed
+    readonly property alias seenApps: notices.seen
     readonly property int noticeCount: history.count
     NoticeStore {
         id: history
         onCountChanged: if (!count && root.page === "toast") root.page = ""
     }
     property int toastDuration: 5
-    property int quietMinutes: 0
-    function quiet(minutes) {
-        quietTimer.stop()
-        quietMinutes = minutes
-        dnd = minutes !== 0
-        if (minutes > 0) quietTimer.restart()
-    }
-    onDndChanged: {
-        if (!dnd) { quietTimer.stop(); quietMinutes = 0 }
-        else if (page === "toast") page = ""
-    }
-    Timer { id: quietTimer; interval: Math.max(1,root.quietMinutes)*60000; onTriggered: root.quiet(0) }
+    function quiet(minutes) { notices.quiet(minutes) }
+    function allowApp(name, on) { notices.allow(name, on) }
+    onDndChanged: if (dnd && page === "toast") page = ""
     function openSettings(name = "") {
         if (screenState.locked) return
         screenState.closeAll()
@@ -172,6 +169,7 @@ ShellRoot {
         if (script && !testMode) Quickshell.execDetached(["/usr/bin/python3","-B","-E","-s",script,action])
     }
     function lock() { page = ""; invoke(powerScript, "lock") }
+    function suspend() { page = ""; invoke(powerScript, "lock-suspend") }
     function wake() { invoke(powerScript, "awake") }
     function record() { page = ""; invoke(recorder, recording ? "stop" : "toggle") }
     component StateFile: FileView {
@@ -247,19 +245,23 @@ ShellRoot {
         actionsSupported: true
         bodySupported: true
         bodyMarkupSupported: false
-        imageSupported: false
+        imageSupported: true
         persistenceSupported: true
         onNotification: notification => {
             notification.tracked = true
             history.receive(notification)
-            if (!root.dnd && (!root.page || root.page === "toast") && !screenState.blocked) {
+            // Sin la configuración cargada no se sabe si hay No molestar.
+            if (notices.shows(notification) && (root.testMode || root.shellConfigLoaded)
+                    && (!root.page || root.page === "toast") && !screenState.blocked) {
                 root.page = "toast"
-                dismiss.restart()
+                dismiss.arm()
             }
         }
     }
-    Timer { id: dismiss; interval: root.toastDuration * 1000; onTriggered: if (root.page === "toast") root.page = "" }
-    PowerToast { session: root }
+    ToastTimer { id: dismiss; interval: root.toastDuration * 1000; onTriggered: if (root.page === "toast") root.page = "" }
+    function holdToast(hovered) { dismiss.held = hovered }
+    onPageChanged: if (page !== "toast") dismiss.held = false
+    PowerToast { session: root; store: history }
     property bool barVisible: false
     Loader { id: mediaProbe; active: root.testMode; source: "Players.qml" }
     Loader {

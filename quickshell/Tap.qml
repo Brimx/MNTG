@@ -12,6 +12,7 @@ AbstractButton {
     property bool showTooltip: false
     property bool surfaceJoined: false
     property bool outlined: false
+    property bool alignLeft: false
     readonly property bool raised: enabled && (hovered || visualFocus)
     readonly property bool light: !surfaceJoined && (selected || down)
     readonly property color pen: light ? Ink.ink : (surfaceJoined && selected ? Ink.accent : tint)
@@ -94,7 +95,8 @@ AbstractButton {
         implicitWidth: row.width
         Row {
             id: row
-            anchors.centerIn: parent
+            x: button.alignLeft ? 10 : (parent.width - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: button.down ? 1 : 0
             spacing: 7
             LabelText {

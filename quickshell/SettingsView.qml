@@ -30,6 +30,7 @@ FocusScope {
         ["panels",qsTr("Paneles"),"barra lanzador filas densidad recientes favoritos carpetas fijados",qsTr("Personal")],
         ["notifications",qsTr("Notificaciones"),"avisos silencio no molestar duracion dnd",qsTr("Personal")],
         ["shortcuts",qsTr("Atajos y gestos"),"teclas super combinaciones keyd espacios dedos touchpad",qsTr("Personal")],
+        ["captures",qsTr("Capturas"),"captura pantalla grabaciones grabacion video carpeta guardar copiar portapapeles editar swappy aviso",qsTr("Personal")],
         ["apps_theme",qsTr("Aplicaciones"),"firefox thunar gtk qt tema privado perfil iconos fuentes",qsTr("Personal")],
         ["displays",qsTr("Pantallas"),"monitores resolucion escala hz salidas perfil proyectar disposicion giro duplicar",qsTr("Equipo")],
         ["network",qsTr("Red y VPN"),"wifi wi-fi ethernet conexion internet direccion ip contraseña",qsTr("Equipo")],
@@ -221,23 +222,28 @@ FocusScope {
             x: root.narrow ? 0 : sidebar.width
             y: header.height; width: parent.width-x; height: parent.height-y; clip: true
             InkSurface { anchors.fill: parent; baseColor: Ink.ink; pattern: "seigaiha"; textureIntensity: Ink.textureOpacity * 0.65; canto: false }
+            // Columna centrada común; las páginas con planos o gráficas usan más ancho.
+            readonly property real column: Math.max(0, Math.min(width - 36,
+                ["appearance","displays","performance","storage"].includes(root.page) ? 1280 : 900))
+            readonly property real margin: (width - column) / 2
             LabelText {
-                x: 22; height: 58; text: root.current[1]
+                x: right.margin + 4; height: 58; text: root.current[1]
                 font.family: Ink.notch.name; font.pixelSize: 23
             }
             LabelText {
-                anchors.right: parent.right; anchors.rightMargin: 20; height: 58; color: Ink.muted
+                anchors.right: parent.right; anchors.rightMargin: right.margin + 2; height: 58; color: Ink.muted
                 text: root.dirty ? qsTr("Sin guardar") : root.current[3]; font.family: Ink.mono.name; font.pixelSize: 12
             }
             Loader {
                 id: holder
                 active: false
-                x: 18; y: 58; width: parent.width-36; height: parent.height-y-14; focus: true
+                x: right.margin; y: 58; width: right.column; height: parent.height-y-14; focus: true
                 sourceComponent: ["panels","apps"].includes(root.page) ? appComponent :
                     ["audio","energy","network","bluetooth"].includes(root.page) ? deviceComponent :
                     ["performance","storage"].includes(root.page) ? performanceComponent :
                     root.page === "displays" ? displaysComponent :
                     root.page === "apps_theme" ? appThemeComponent :
+                    root.page === "captures" ? capturesComponent :
                     root.page === "appearance" ? appearanceComponent : infoComponent
                 onLoaded: root.reveal()
             }
@@ -268,6 +274,10 @@ FocusScope {
     Component {
         id: appThemeComponent
         SettingsAppTheme { desktop: root.desktop }
+    }
+    Component {
+        id: capturesComponent
+        SettingsCaptures { desktop: root.desktop }
     }
     Component {
         id: displaysComponent

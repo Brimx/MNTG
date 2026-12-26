@@ -32,6 +32,9 @@ class SettingsBridgeTest(PickerWorkerTest):
                     if page == "shortcuts" and "dedos ·" in row["title"]:
                         self.assertIs(row["gesture"], True)
                         fields.add("gesture")
+                    elif page == "shortcuts":
+                        self.assertIn(row["group"], settings_info.SHORTCUT_GROUPS)
+                        fields.add("group")
                     self.assertLessEqual(set(row), fields)
                     self.assertIsInstance(row["title"], str)
                     self.assertIsInstance(row["value"], str)
@@ -101,6 +104,31 @@ class SettingsBridgeTest(PickerWorkerTest):
 
 
 class SettingsSourcesTest(unittest.TestCase):
+    def test_capture_preferences_persist_and_respect_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {"MNTG_TEST": "1", "HOME": tmp, "XDG_CONFIG_HOME": str(root / "config"),
+                   "MNTG_RECORD_DIR": str(root / "videos"), "MNTG_RECORD_DIR_DEFAULT": str(root / "videos")}
+
+            def request(**fields):
+                return settings_info.handle(dict(action="captures", **fields), env)
+
+            self.assertTrue(request()["captures"]["save"])
+            self.assertFalse(request(key="save", value=False)["captures"]["save"])
+            state = request(key="recordDir", value="~/grabado")["captures"]
+            self.assertEqual(state["recordResolved"], str(root / "grabado"))
+            self.assertTrue((root / "grabado").is_dir())
+            self.assertFalse(state["recordLocked"])
+            self.assertIn("error", request(key="screenshotDir", value="relativa"))
+            (root / "archivo").write_text("x")
+            self.assertIn("error", request(key="screenshotDir", value=str(root / "archivo")))
+            env.update(MNTG_SCREENSHOT_DIR="/srv/fotos", MNTG_RECORD_DIR="/srv/videos")
+            state = request()["captures"]
+            self.assertEqual((state["screenshotResolved"], state["recordResolved"]), ("/srv/fotos", "/srv/videos"))
+            self.assertTrue(state["screenshotLocked"] and state["recordLocked"])
+            with self.assertRaises(ValueError):
+                request(key="save", value="no")
+
     def test_texture_uses_durable_lab_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

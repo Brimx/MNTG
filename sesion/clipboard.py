@@ -16,6 +16,7 @@ import fuzzy
 CLIPHIST = "/usr/bin/cliphist"
 WL_COPY = "/usr/bin/wl-copy"
 XDG_OPEN = "/usr/bin/xdg-open"
+SWAPPY = "/usr/bin/swappy"
 DEFAULT_LIMIT = 150
 CLIPHIST_MAX_ITEMS = 750
 MAX_PREVIEW_TEXT = 4000
@@ -348,6 +349,17 @@ def _open_entry(entry, env):
     _launch(target)
 
 
+def _edit_image(entry, env):
+    if not entry.get("image"):
+        raise ValueError("La entrada no es una imagen")
+    data = decode(entry, env, runner=_run)
+    # Por stdin: no deja copias de la imagen en disco.
+    editor = subprocess.Popen([SWAPPY, "-f", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, start_new_session=True)
+    with editor.stdin:
+        editor.stdin.write(data)
+
+
 def _preview(entry, env):
     data = decode(entry, env, runner=_run)
     if not entry["image"]:
@@ -386,7 +398,7 @@ def handle(request, env=None):
     if action == "wipe":
         wipe(env, runner=_run)
         return {}
-    if action not in ("copy", "delete", "open", "preview"):
+    if action not in ("copy", "delete", "edit", "open", "preview"):
         raise ValueError("Acción de portapapeles desconocida")
     identifier = _identifier(request.get("id"))
     entries = list_entries(env, limit=CLIPHIST_MAX_ITEMS, runner=_run)
@@ -399,6 +411,8 @@ def handle(request, env=None):
         copy(entry, env, runner=_run)
     elif action == "delete":
         delete(entry, env, runner=_run)
+    elif action == "edit":
+        _edit_image(entry, env)
     else:
         _open_entry(entry, env)
     return {}

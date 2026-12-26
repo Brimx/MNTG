@@ -151,6 +151,17 @@ class PortapapelesTest(unittest.TestCase):
         self.assertTrue((self.root / ".config/mntg/clipboard.json").is_file())
         self.assertEqual(clipboard.db_path(env), self.root / ".cache/mntg/cliphist/db")
 
+    def test_edit_pipes_image_to_swappy_without_files(self):
+        with patch.object(clipboard, "_run", self.runner), \
+                patch.object(clipboard.subprocess, "Popen") as popen:
+            self.assertEqual(clipboard.handle({"action": "edit", "id": 43}, self.env), {})
+            with self.assertRaisesRegex(ValueError, "no es una imagen"):
+                clipboard.handle({"action": "edit", "id": 41}, self.env)
+        popen.assert_called_once()
+        self.assertEqual(popen.call_args.args[0], [clipboard.SWAPPY, "-f", "-"])
+        popen.return_value.stdin.write.assert_called_once_with(self.runner.payloads["43"])
+        self.assertFalse((self.root / "cache").exists())
+
     def test_handle_requires_current_id_and_confirmation(self):
         with patch.object(clipboard, "_run", self.runner):
             for request in (

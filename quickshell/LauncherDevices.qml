@@ -63,7 +63,7 @@ Item {
         if (monitors) { refresh(); return }
         if (!selected || (audio && selected.active)) return
         if (audio) {
-            if (!sound.busy) sound.send(selected.action,{target:selected.target})
+            sound.send(selected.action,{target:selected.target})
         } else desktop.selectPower(selected.name)
     }
     function refresh() {
@@ -76,6 +76,12 @@ Item {
         id: worker; active: pane.monitors
         sourceComponent: pane.desktop.displayService ?? pane.desktop.pickerService
         onLoaded: pane.refresh()
+        // Al salir de "> monitors" la respuesta se pierde junto con el servicio.
+        onActiveChanged: if (!active) { pane.reading = false; pane.failure = "" }
+    }
+    Timer {
+        interval: 10000; running: pane.reading
+        onTriggered: { pane.reading = false; pane.failure = qsTr("No se pudieron consultar las pantallas") }
     }
     Connections {
         target: worker.item

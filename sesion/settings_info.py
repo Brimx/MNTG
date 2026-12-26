@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 import time
 
+import actions
+import capture_prefs
 import clipboard
 import connectivity
 import display
@@ -135,6 +137,24 @@ GESTURES = {
     "left": ("Izquierda", "Pista anterior"),
     "right": ("Derecha", "Siguiente pista"),
 }
+# Categorías de Atajos, en el orden en que se muestran. Cada etiqueta de acción
+# cae en la primera cuyo patrón coincide; el resto son aplicaciones.
+SHORTCUT_GROUPS = ("Paneles de MNTG", "Aplicaciones", "Ventanas", "Espacios de trabajo",
+                   "Capturas y grabación", "Multimedia y brillo", "Sesión y teclado", "Otros")
+GROUP_PATTERNS = (
+    ("Capturas y grabación", r"[Cc]aptur|grabación|Reconocer texto|Selector de color"),
+    ("Sesión y teclado", r"sesión|Sesión|Salir de Hyprland|Bloquear y suspender|distribución|Reiniciar shell"),
+    ("Paneles de MNTG", r"Centro de control|Gamebar|Notificaciones|Abrir Ajustes|portapapeles|emojis"
+                        r"|Vista general|[Ll]anzador|Proyectar"),
+    ("Multimedia y brillo", r"volumen|Silenciar|[Pp]ista|[Rr]eproduc|brillo"),
+    ("Espacios de trabajo", r"espacio|decena|sin seguirla"),
+    ("Ventanas", r"[Vv]entana|grupo|foco|pantalla|flotante|Agrupar"),
+    ("Aplicaciones", r"Abrir|Monitor"),
+)
+
+
+def _shortcut_group(label):
+    return next((group for group, pattern in GROUP_PATTERNS if re.search(pattern, label)), "Otros")
 
 
 def _row(title, value, detail=None):
@@ -301,7 +321,10 @@ def _shortcuts(env):
                    "Colisión en Lua" if counts[_key_id(active)] > 1 else None)
         if path is not None and key.upper() in EDITABLE_BINDS:
             row.update(default=key.upper(), customized=key.upper() in edits)
+        row["group"] = _shortcut_group(row["value"])
         rows.append(row)
+    # Orden estable: dentro de cada categoría se conserva el orden por tecla.
+    rows.sort(key=lambda item: SHORTCUT_GROUPS.index(item["group"]))
     for kind, key, action in sorted(entries):
         if kind == "gesture":
             fingers, _, direction = key.partition(":")
@@ -609,6 +632,48 @@ def _texture(request, env):
     return {"level": "normal"}
 
 
+def _captures(request, env):
+    writable = not _test_mode(env) or bool(env.get("XDG_CONFIG_HOME"))
+    values = capture_prefs.load(env) if writable else dict(capture_prefs.DEFAULTS)
+    key = request.get("key")
+    if key is not None:
+        value = request.get("value")
+        if key not in capture_prefs.DEFAULTS or type(value) is not type(capture_prefs.DEFAULTS[key]):
+            raise ValueError("Ajuste de captura inválido")
+        if key.endswith("Dir") and value.strip():
+            chosen = capture_prefs.folder(env, value)
+            if chosen is None:
+                return {"error": "Escribe una ruta completa, por ejemplo ~/Imágenes/Capturas.", "key": key}
+            try:
+                chosen.mkdir(parents=True, exist_ok=True)
+            except OSError as error:
+                return {"error": f"No se pudo usar la carpeta: {error.strerror or error}.", "key": key}
+            if not os.access(chosen, os.W_OK):
+                return {"error": "No tienes permiso para escribir en esa carpeta.", "key": key}
+            value = str(chosen)
+        values[key] = value.strip() if isinstance(value, str) else value
+        if writable:
+            _write_private(capture_prefs.path(env), (json.dumps(values, ensure_ascii=False) + "\n").encode())
+    record_env = env.get("MNTG_RECORD_DIR") or ""
+    record_default = env.get("MNTG_RECORD_DIR_DEFAULT") or ""
+    screenshot_override = env.get("MNTG_SCREENSHOT_DIR") or ""
+    record_locked = bool(record_env) and record_env != record_default
+    try:
+        screenshot_resolved = screenshot_override or str(
+            capture_prefs.folder(env, values["screenshotDir"]) or actions.default_screenshot_directory())
+    except (OSError, RuntimeError):
+        screenshot_resolved = ""
+    chosen = capture_prefs.folder(env, values["recordDir"])
+    return {"captures": dict(
+        values,
+        screenshotResolved=screenshot_resolved,
+        recordResolved=record_env if record_locked else str(chosen or record_default),
+        screenshotLocked=bool(screenshot_override),
+        recordLocked=record_locked,
+        recorder=bool(env.get("MNTG_RECORDER")),
+    )}
+
+
 def handle(request, env=None):
     env = os.environ if env is None else env
     action = request["action"]
@@ -616,6 +681,8 @@ def handle(request, env=None):
         return _tool(request, env)
     if action == "geometry":
         return _geometry(request, env)
+    if action == "captures":
+        return _captures(request, env)
     if action == "texture":
         return _texture(request, env)
     if action == "shortcut":

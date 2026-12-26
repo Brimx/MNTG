@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import launcher
 
@@ -241,6 +242,21 @@ Exec=/usr/bin/rara "$(touch /tmp/x)" "a\"b" 'c d'
         launcher.save_preferences(preferences, self.env)
         launcher.launch("firefox", self.env, runner=calls.append)
         self.assertEqual(launcher.load_recents(self.env), ["musica", "firefox"])
+
+    def test_damaged_preferences_do_not_block_launching(self):
+        self.base_catalog()
+        path = launcher.preferences_path(self.env)
+        path.parent.mkdir(parents=True)
+        for damaged in ("{roto", '{"version": 2, "order": []}'):
+            path.write_text(damaged)
+            calls = []
+            with patch.object(launcher.sys, "stderr"):
+                launcher.launch("firefox", self.env, runner=calls.append)
+            self.assertEqual(len(calls), 1)
+            self.assertFalse(path.exists())
+            kept = list(path.parent.glob("launcher.json.corrupto-*"))
+            self.assertEqual([item.read_text() for item in kept], [damaged])
+            kept[0].unlink()
 
     def test_preferences_validation_and_atomic_private_files(self):
         self.base_catalog()

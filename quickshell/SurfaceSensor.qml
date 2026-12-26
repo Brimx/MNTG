@@ -11,7 +11,7 @@ PanelWindow {
         ? Math.max(2, Math.min(24, session.drawers.barThreshold ?? 6)) : 2
     readonly property bool barEffective: session.drawers.barEffective ?? session.drawers.bar
     readonly property bool armed: !session.testMode && !session.drawers.locked
-        && !session.drawers.blocked && !session.recording
+        && !session.drawers.blocked
         && (!session.drawers.bar || (autoHideMode && !barEffective))
     visible: armed
     anchors { top: true; left: true; right: true }

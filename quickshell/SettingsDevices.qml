@@ -93,6 +93,7 @@ FocusScope {
         clip: true
         contentWidth: availableWidth
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        FocusFollow { view: contentItem as Flickable }
         function showControl(control: Item): void {
             control.forceActiveFocus()
             const viewport = contentItem as Flickable
@@ -150,7 +151,7 @@ FocusScope {
             onBtOnChanged: if (!radio.wireless && !btOn) radio.stopScan()
             function toggleWifi() { settings.desktop.toggleWifi() }
             function toggleBt() { settings.desktop.toggleBt() }
-            function link(kind, key, secret) { settings.desktop.link(kind, key, secret) }
+            function link(kind, key, secret) { return settings.desktop.link(kind, key, secret) }
             function scan(kind) {
                 if (scanning) return
                 const desktop = settings.desktop
@@ -159,8 +160,10 @@ FocusScope {
             }
         }
 
+        SettingsSection { id: heading; title: radio.wireless ? qsTr("Wi-Fi") : qsTr("Bluetooth") }
         Detail {
             id: status
+            anchors.top: heading.bottom; anchors.topMargin: 8
             text: radio.available
                 ? (radio.wireless ? settings.desktop.wifi : settings.desktop.bluetooth)
                 : (radio.wireless ? qsTr("No se detectó un adaptador Wi-Fi.") : qsTr("No se detectó un adaptador Bluetooth."))
@@ -250,6 +253,7 @@ FocusScope {
         Column {
             width: audioPage.availableWidth
             spacing: 12
+            SettingsSection { title: qsTr("Mezclador") }
             Detail {
                 id: audioStatus
                 visible: !!text
@@ -286,6 +290,7 @@ FocusScope {
         Column {
             width: energyPage.availableWidth
             spacing: 12
+            SettingsSection { title: qsTr("Batería y sesión") }
             LabelText {
                 id: profile
                 width: parent.width

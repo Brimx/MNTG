@@ -25,7 +25,143 @@ LOGIN = ["org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.l
 SCREENSAVER = "org.freedesktop.ScreenSaver"
 IDLE_ACTIONS = ("idle-lock", "idle-off", "idle-suspend")
 CALLBACKS = (*IDLE_ACTIONS, "external-lock", "lock-changed", "resume")
+LOCK_ACTIONS = ("lock", "lock-suspend", "external-lock", "idle-lock", "idle-suspend")
+LOCK_SETTLE = 0.5
+LOCK_RESTARTS, LOCK_WINDOW = 3, 60
 ERRORS = (OSError, RuntimeError, subprocess.SubprocessError, ValueError)
+
+
+LOCK_DAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+LOCK_MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+               "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def lock_date(now=None):
+    now = now or time.localtime()
+    return f"{LOCK_DAYS[now.tm_wday]}, {now.tm_mday} de {LOCK_MONTHS[now.tm_mon - 1]}"
+
+
+def lock_appearance(env):
+    """Fondo y colores actuales. Ningún fallo aquí puede impedir el bloqueo."""
+    colors = {"primary": "77a5ff", "surfaceContainer": "121316", "onSurfaceVariant": "aab1c0"}
+    wallpaper = None
+    try:
+        import appearance
+        try:
+            document = appearance.load_manifest(env)
+            if document:
+                colors = appearance.validate_theme(document["theme"])
+                wallpaper = (document.get("metadata") or {}).get("path")
+        except Exception as error:
+            print(f"Bloqueo sin paleta: {error}", file=sys.stderr, flush=True)
+        if not wallpaper or not Path(wallpaper).is_file():
+            import wallpapers
+            wallpaper = (wallpapers.default_entry(env) or {}).get("path")
+        if wallpaper and (not Path(wallpaper).is_file() or "\n" in wallpaper or "{{" in wallpaper):
+            wallpaper = None
+    except Exception as error:
+        print(f"Bloqueo sin fondo: {error}", file=sys.stderr, flush=True)
+        wallpaper = None
+    return wallpaper, colors
+
+
+def lock_config(env):
+    """hyprlock.conf: fondo desenfocado y una hoja marfil como la del calendario."""
+    wallpaper, colors = lock_appearance(env)
+    accent, surface = colors["primary"], colors["surfaceContainer"]
+    muted = colors["onSurfaceVariant"]
+    # En hyprlang "#" abre un comentario y "##" es el carácter literal.
+    image = f"    path = {wallpaper.replace('#', '##')}\n" if wallpaper else ""
+    date = shlex.join([*PYTHON, str(SCRIPT), "lock-date"]).replace("#", "##")
+
+    def shape(width, height, color, y, zindex):
+        return f"""shape {{
+    monitor =
+    size = {width}, {height}
+    color = rgb({color})
+    rounding = {3 if height > 8 else 0}
+    position = 0, {y}
+    halign = center
+    valign = center
+    zindex = {zindex}
+}}
+"""
+
+    def label(text, family, size, color, y):
+        return f"""label {{
+    monitor =
+    text = {text}
+    font_family = {family}
+    font_size = {size}
+    color = rgb({color})
+    position = 0, {y}
+    halign = center
+    valign = center
+    zindex = 3
+}}
+"""
+
+    return f"""general {{
+    hide_cursor = false
+    fail_timeout = 5000
+}}
+auth {{
+    pam {{
+        enabled = true
+        module = hyprlock
+    }}
+    fingerprint {{
+        enabled = false
+    }}
+}}
+background {{
+    monitor =
+{image}    color = rgb({surface})
+    blur_passes = 3
+    blur_size = 7
+    brightness = 0.55
+}}
+""" + "".join((
+        shape(340, 300, "e9e2d0", 90, 1),
+        shape(340, 8, "b33625", 236, 2),
+        shape(292, 1, "c9c0ad", 30, 2),
+        label("MNTG", "IBM Plex Mono", 12, "0b0c0e", 204),
+        label("$TIME", "Stack Sans Notch", 68, "0b0c0e", 115),
+        label(f"cmd[update:60000] {date}", "Stack Sans Headline", 16, "b33625", -8),
+        f"""input-field {{
+    monitor =
+    size = 340, 48
+    position = 0, -100
+    halign = center
+    valign = center
+    zindex = 3
+    outline_thickness = 2
+    inner_color = rgb(0b0c0e)
+    outer_color = rgb({accent})
+    check_color = rgb({accent})
+    fail_color = rgb(ff766b)
+    capslock_color = rgb(e5b567)
+    font_color = rgb(f2ede4)
+    font_family = Stack Sans Text
+    placeholder_text = Contraseña
+    fail_text = $FAIL · intentos: $ATTEMPTS
+    fade_on_empty = false
+    rounding = 3
+}}
+""",
+        label("cmd[update:500] grep -qs 1 /sys/class/leds/*capslock/brightness "
+              "&& echo 'Bloq Mayús activado' || true", "Stack Sans Text", 13, "e5b567", -144),
+        label("Teclado: $LAYOUT", "IBM Plex Mono", 11, muted, -172),
+    ))
+
+
+def write_lock_config(folder, env):
+    try:
+        temporary = folder / f".hyprlock.conf.{os.getpid()}"
+        temporary.write_text(lock_config(env))
+        temporary.replace(folder / "hyprlock.conf")
+    except (OSError, ValueError) as error:
+        print(f"Bloqueo: se conserva la configuración anterior ({error})", file=sys.stderr, flush=True)
 
 
 def stage(env):
@@ -65,47 +201,7 @@ listener {{
     on-timeout = {cmd} idle-suspend
 }}
 """)
-    (folder / "hyprlock.conf").write_text("""
-general {
-    hide_cursor = false
-}
-auth {
-    pam {
-        enabled = true
-        module = hyprlock
-    }
-    fingerprint {
-        enabled = false
-    }
-}
-background {
-    monitor =
-    color = rgb(080808)
-}
-input-field {
-    monitor =
-    size = 320, 52
-    position = 0, 0
-    outline_thickness = 2
-    inner_color = rgb(111118)
-    outer_color = rgb(e9e2d0)
-    font_color = rgb(f2ede4)
-    font_family = monospace
-    placeholder_text = Contraseña
-    fail_text = Contraseña incorrecta
-    rounding = 3
-}
-label {
-    monitor =
-    text = MNTG
-    font_size = 22
-    font_family = monospace
-    color = rgb(e9e2d0)
-    position = 0, 70
-    halign = center
-    valign = center
-}
-""")
+    write_lock_config(folder, env)
 
 
 def optional(env):
@@ -139,6 +235,53 @@ def active_audio(query_streams=query):
         if any(not row.get("corked", True) and not row.get("mute", False) for row in rows):
             return True
     return False
+
+
+def stop_recording(env):
+    if recorder := env.get("MNTG_RECORDER"):
+        try:
+            query([*PYTHON, recorder, "stop"])
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"Grabación antes del bloqueo: {error}", file=sys.stderr, flush=True)
+
+
+class Locker:
+    """hyprlock en su propia sesión: la caída del daemon no lo arrastra."""
+    def __init__(self, config, clock=time.monotonic, prepare=None):
+        self.config, self.clock, self.prepare = config, clock, prepare
+        self.process = None
+        self.restarts = []
+
+    def running(self):
+        return self.process is not None and self.process.poll() is None
+
+    def start(self):
+        if self.prepare:
+            self.prepare()
+        process = subprocess.Popen([HYPRLOCK, "-c", str(self.config)], start_new_session=True)
+        try:
+            code = process.wait(timeout=LOCK_SETTLE)
+        except subprocess.TimeoutExpired:
+            self.process = process
+        else:
+            raise RuntimeError(f"hyprlock terminó al arrancar (código {code})")
+
+    def check(self):
+        """Código 0 es un desbloqueo; otro deja la sesión bloqueada sin cliente."""
+        if self.process is None or (code := self.process.poll()) is None:
+            return
+        self.process = None
+        if code == 0:
+            return
+        now = self.clock()
+        self.restarts = [start for start in self.restarts if now - start < LOCK_WINDOW]
+        while len(self.restarts) < LOCK_RESTARTS:
+            self.restarts.append(now)
+            try:
+                return self.start()
+            except (OSError, RuntimeError) as error:
+                print(f"Relanzando hyprlock: {error}", file=sys.stderr, flush=True)
+        raise RuntimeError("hyprlock falla repetidamente; no se relanza más")
 
 
 class ScreenSaver:
@@ -303,18 +446,14 @@ def daemon(env):
             endpoint.unlink()
         server.bind(str(endpoint))
         server.listen()
-        locker = None
+        locker = Locker(folder / "hyprlock.conf",
+                        prepare=lambda: write_lock_config(folder, env))
 
         def lock():
-            nonlocal locker
-            if locker is not None and locker.poll() is None:
+            if locker.running():
                 return
-            if recorder := env.get("MNTG_RECORDER"):
-                try:
-                    query([*PYTHON, recorder, "stop"])
-                except (OSError, subprocess.SubprocessError) as error:
-                    print(f"Grabación antes del bloqueo: {error}", file=sys.stderr, flush=True)
-            locker = subprocess.Popen([HYPRLOCK, "-c", str(folder / "hyprlock.conf")])
+            stop_recording(env)
+            locker.start()
 
         def dpms(on):
             value = "on" if on else "off"
@@ -352,6 +491,7 @@ def daemon(env):
                             except ERRORS:
                                 policy.audio = False
                         policy.apply()
+                    locker.check()
                     policy.tick()
                 except ERRORS as error:
                     policy.error = str(error)
@@ -409,8 +549,8 @@ def daemon(env):
                     audio_sub.kill()
             if idle is not None and idle.poll() is None:
                 idle.terminate()
-            # El grupo de procesos de la sesión se encarga del locker al salir.
-            # Si solo cae hypridle, la pantalla debe permanecer bloqueada.
+            # hyprlock no se detiene aquí: la pantalla debe permanecer bloqueada.
+            # Termina solo si se cierra el compositor.
             endpoint.unlink(missing_ok=True)
             status_path.unlink(missing_ok=True)
 
@@ -525,14 +665,35 @@ def diagnose(sysfs=Path("/sys"), command=query):
             "scheduler": read(sysfs / "kernel/sched_ext/root/ops")}
 
 
+def request(env, message):
+    endpoint = Path(env["XDG_RUNTIME_DIR"]) / "mntg-energy.sock"
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.settimeout(5)
+        client.connect(str(endpoint))
+        client.sendall(message.encode())
+        return json.loads(client.recv(4096))
+
+
+def lock_without_daemon(env):
+    folder = env.get("MNTG_ENERGY_DIR")
+    if not folder:
+        raise RuntimeError("Sin configuración de bloqueo de MNTG")
+    stop_recording(env)
+    write_lock_config(Path(folder), env)
+    Locker(Path(folder) / "hyprlock.conf").start()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["daemon", "diagnose", "status", "lock", "lock-suspend",
-                                          "awake", *CALLBACKS])
+                                          "awake", "lock-date", *CALLBACKS])
     parser.add_argument("duration", nargs="?", choices=[*DURATIONS, "off"])
     args = parser.parse_args()
     if args.duration is not None and args.action != "awake":
         parser.error("La duración solo se acepta con awake")
+    if args.action == "lock-date":
+        print(lock_date())
+        return 0
     try:
         if args.action == "diagnose":
             print(json.dumps(diagnose()))
@@ -542,12 +703,17 @@ def main():
                 raise SystemExit(128 + signum)
             signal.signal(signal.SIGTERM, stop)
             return daemon(os.environ)
-        endpoint = Path(os.environ["XDG_RUNTIME_DIR"]) / "mntg-energy.sock"
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-            client.settimeout(5)
-            client.connect(str(endpoint))
-            client.sendall(" ".join(filter(None, (args.action, args.duration))).encode())
-            status = json.loads(client.recv(4096))
+        try:
+            status = request(os.environ, " ".join(filter(None, (args.action, args.duration))))
+        except (OSError, ValueError) as error:
+            # Bloquear nunca depende de que el daemon siga vivo.
+            if args.action not in LOCK_ACTIONS:
+                raise
+            print(f"MNTG energía: daemon sin respuesta ({error}); bloqueo directo", file=sys.stderr)
+            lock_without_daemon(os.environ)
+            if args.action in ("lock-suspend", "idle-suspend"):
+                raise RuntimeError("Bloqueado sin suspender: no hay daemon que confirme el bloqueo")
+            return 0
         if args.action == "status":
             print(json.dumps(status))
         elif status["error"]:

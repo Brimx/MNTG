@@ -233,18 +233,23 @@ def features(env, args):
         malorian = ROOT.parent.parent / "local" / "malorian"
         if malorian.is_dir():
             env["MNTG_MALORIAN_DIR"] = str(malorian)
+    env.pop("MNTG_RECORD_DIR_DEFAULT", None)
     if args.record_dir:
         if args.no_shell:
             raise RuntimeError("La grabación requiere la barra de MNTG")
         folder = record_directory(env, args.record_dir)
         env.update(MNTG_RECORD_DIR=str(folder), MNTG_RECORDER=str(ROOT.parent / "recording.py"))
     elif not args.no_shell:
+        chosen = env.get("MNTG_RECORD_DIR")
         try:
             folder = record_directory(env)
         except (OSError, RuntimeError) as error:
             print(f"Grabación no disponible: {error}", file=sys.stderr, flush=True)
         else:
             env.update(MNTG_RECORD_DIR=str(folder), MNTG_RECORDER=str(ROOT.parent / "recording.py"))
+            if not chosen:
+                # Marca la carpeta por defecto: Ajustes puede cambiarla en caliente.
+                env["MNTG_RECORD_DIR_DEFAULT"] = str(folder)
     if args.energy:
         env["MNTG_ENERGY"] = "1"
         energy.stage(env)

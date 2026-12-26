@@ -168,6 +168,30 @@ class AtajosTest(unittest.TestCase):
             (current / "shell.qml").write_text("")
             self.run_lua(MNTG_LAB="0", MNTG_SHELL="/tmp/mntg/versions/0.2.0/quickshell", XDG_DATA_HOME=tmp)
 
+    def test_every_editable_shortcut_applies_its_override(self):
+        import tempfile
+        import settings_info
+        with tempfile.TemporaryDirectory() as tmp:
+            prefs = Path(tmp) / "shortcuts.tsv"
+            keys = {original: f"CTRL + ALT + F{index}"
+                    for index, original in enumerate(settings_info.EDITABLE_BINDS, 1)}
+            prefs.write_text("".join(f"{original}\t{key}\n" for original, key in keys.items()))
+            script = """
+local bound = {}
+hl = {bind = function(key) bound[key:upper()] = true end}
+local function node() return setmetatable({}, {__index = node, __call = node}) end
+hl.dsp = node()
+package.path = "hypr/?.lua"
+require("keybinds")
+for key in (os.getenv("EXPECTED")):gmatch("[^;]+") do assert(bound[key], "Sin aplicar: " .. key) end
+"""
+            result = subprocess.run(
+                ["/usr/bin/lua", "-"], input=script, text=True, capture_output=True, timeout=5,
+                cwd=Path(__file__).resolve().parent,
+                env={"XDG_CONFIG_HOME": tmp, "MNTG_SHORTCUT_PREFS": str(prefs), "MNTG_LAB": "1",
+                     "MNTG_SHELL": "/tmp/mntg/quickshell", "EXPECTED": ";".join(keys.values())})
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def run_lua(self, **variables):
         env = {**os.environ, "MNTG_FREEZE": "", "MNTG_GAME": "",
                "XDG_DATA_HOME": "/nonexistent-mntg-test"}

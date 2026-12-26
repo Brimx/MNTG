@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 
 VERSION = 1
@@ -475,12 +476,20 @@ def _atomic_json(path, data):
 def load_preferences(env=None):
     path = preferences_path(env)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        return validate_preferences(json.loads(path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         return _empty_preferences()
-    except (OSError, ValueError) as error:
+    except OSError as error:
         raise ValueError(f"Preferencias inválidas: {error}") from error
-    return validate_preferences(data)
+    except ValueError as error:
+        # Un archivo dañado no debe impedir abrir apps: se aparta sin borrarlo.
+        damaged = path.with_name(f"{path.name}.corrupto-{time.time_ns()}")
+        try:
+            path.replace(damaged)
+        except OSError:
+            damaged = path
+        print(f"Lanzador: preferencias inválidas ({error}); se conservan en {damaged}", file=sys.stderr)
+        return _empty_preferences()
 
 
 def save_preferences(data, env=None):

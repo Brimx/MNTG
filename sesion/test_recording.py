@@ -22,6 +22,7 @@ class RecordingTests(unittest.TestCase):
         })
         self.bar_alive = self.enterContext(patch.object(self.recording, "bar_alive", return_value=True))
         self.monitor = self.enterContext(patch.object(recording, "focused_monitor", return_value="eDP-1"))
+        self.notify = self.enterContext(patch.object(recording, "notify"))
         self.child = self.enterContext(patch.object(recording, "start_child"))
         self.process = self.child.return_value
         self.process.poll.return_value = None
@@ -40,6 +41,20 @@ class RecordingTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "directorio"):
             self.recording.handle(["toggle"])
         self.child.assert_not_called()
+
+    def test_settings_folder_only_replaces_the_default_one(self):
+        chosen = self.root / "elegida"
+        config = self.root / "config" / "mntg"
+        config.mkdir(parents=True)
+        (config / "capture.json").write_text(json.dumps({"recordDir": str(chosen), "notify": False}))
+        self.recording.env["XDG_CONFIG_HOME"] = str(config.parent)
+        self.assertEqual(self.recording.directory(), str(self.root))
+        self.recording.env["MNTG_RECORD_DIR_DEFAULT"] = str(self.root)
+        self.recording.handle(["toggle"])
+        self.recording.pending.write_bytes(b"video")
+        self.recording.handle(["stop"])
+        self.assertEqual(Path(self.state()["output"]).parent, chosen)
+        self.notify.assert_not_called()
 
     def test_monitor_default_is_silent_and_file_published_on_stop(self):
         self.recording.handle(["toggle"])
@@ -92,26 +107,75 @@ class RecordingTests(unittest.TestCase):
         self.assertEqual(self.state()["phase"], "idle")
         self.assertIsNone(self.state()["error"])
 
-    def test_failure_discards_incomplete_file(self):
+    def test_failure_keeps_incomplete_file_visible(self):
         self.recording.handle(["toggle"])
         pending = self.recording.pending
         pending.write_bytes(b"video incompleto")
         self.process.poll.return_value = 1
         self.recording.tick()
         self.assertFalse(pending.exists())
-        self.assertIsNone(self.state()["output"])
+        output = Path(self.state()["output"])
+        self.assertFalse(output.name.startswith("."))
+        self.assertEqual(output.read_bytes(), b"video incompleto")
         self.assertIn("(1)", self.state()["error"])
+        self.assertIn(str(output), self.state()["error"])
 
-    def test_shutdown_kills_stuck_process_and_discards_output(self):
+    def test_empty_file_is_removed_and_rename_failure_keeps_partial(self):
+        self.recording.handle(["toggle"])
+        pending = self.recording.pending
+        pending.touch()
+        self.recording.handle(["stop"])
+        self.assertFalse(pending.exists())
+        self.assertIsNone(self.state()["output"])
+        self.assertIn("vacío", self.state()["error"])
+        self.recording.handle(["toggle"])
+        pending = self.recording.pending
+        pending.write_bytes(b"video")
+        with patch.object(Path, "rename", side_effect=OSError("sin permiso")):
+            self.recording.handle(["stop"])
+        self.assertEqual(pending.read_bytes(), b"video")
+        self.assertIn(str(pending), self.state()["error"])
+
+    def test_shutdown_kills_stuck_process_and_keeps_output(self):
         self.recording.handle(["toggle"])
         self.process.wait.side_effect = [subprocess.TimeoutExpired("simulado", 4), -9]
         pending = self.recording.pending
         pending.write_bytes(b"video incompleto")
         self.recording.close()
         self.process.kill.assert_called_once()
-        self.assertFalse(pending.exists())
+        self.assertEqual(Path(self.state()["output"]).read_bytes(), b"video incompleto")
         self.assertFalse(self.state()["active"])
         self.assertIn("plazo", self.state()["error"])
+
+    def notice(self):
+        return self.notify.call_args.args[1:]
+
+    def test_finish_notifies_path_and_folder(self):
+        self.recording.handle(["toggle"])
+        self.notify.assert_not_called()
+        self.recording.pending.write_bytes(b"video")
+        self.recording.handle(["stop"])
+        self.assertEqual(self.notice(), ("Grabación guardada", self.state()["output"], str(self.root)))
+
+    def test_incomplete_and_failed_recordings_notify_the_reason(self):
+        self.recording.handle(["toggle"])
+        self.recording.pending.write_bytes(b"video")
+        self.process.poll.return_value = 1
+        self.recording.tick()
+        title, body, folder = self.notice()
+        self.assertEqual((title, folder), ("Grabación incompleta", str(self.root)))
+        self.assertIn(self.state()["output"], body)
+        self.monitor.side_effect = RuntimeError("sin monitor")
+        with self.assertRaises(RuntimeError):
+            self.recording.handle(["toggle"])
+        self.assertEqual(self.notice(), ("La grabación falló", "sin monitor", str(self.root)))
+
+    def test_cancelled_region_stays_silent(self):
+        self.recording.handle(["toggle-region"])
+        self.process.poll.return_value = 1
+        self.process.communicate.return_value = ("", None)
+        self.recording.tick()
+        self.notify.assert_not_called()
 
     def test_bar_registration_replaces_old_process_reference(self):
         with patch.object(recording, "bar_pidfd", return_value=8) as verify:
@@ -127,7 +191,8 @@ class RecordingCliTests(unittest.TestCase):
     def test_private_ipc_reports_idle_and_refuses_capture_without_bar(self):
         temporary = self.enterContext(tempfile.TemporaryDirectory())
         root = Path(temporary)
-        env = {"XDG_RUNTIME_DIR": temporary, "MNTG_RECORD_DIR": temporary}
+        # PATH sin notify-send: el aviso del fallo no puede llegar a ningún bus.
+        env = {"XDG_RUNTIME_DIR": temporary, "MNTG_RECORD_DIR": temporary, "PATH": temporary}
         cli = [sys.executable, "-B", recording.__file__]
         controller = self.enterContext(subprocess.Popen([*cli, "serve"], env=env))
         try:

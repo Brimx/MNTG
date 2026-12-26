@@ -37,6 +37,13 @@ FocusScope {
         keyboard:qsTr("Configuración de entrada. La iluminación requiere un controlador compatible."),
         services:qsTr("Estado de los servicios. Las operaciones de monitor en curso están protegidas."),
         diagnostics:qsTr("Lectura puntual del equipo. Actualiza para volver a medir.")})
+    readonly property var noticeApps: Array.from(new Set((session.seenApps ?? []).concat(session.dndAllow ?? [])))
+        .sort((a, b) => a.localeCompare(b))
+    function sectionTitle(row) {
+        if (shortcuts) return gestures ? qsTr("Gestos disponibles") : row.group ?? qsTr("Atajos")
+        return page === "keyboard" ? qsTr("Entrada") : page === "diagnostics" ? qsTr("Equipo")
+            : page === "profiles" ? qsTr("Perfiles") : qsTr("Estado")
+    }
     function refresh() {
         if (notices || loading) return
         loading = true
@@ -176,61 +183,92 @@ FocusScope {
     ScrollView {
         id: area; anchors.fill: parent; clip: true; contentWidth: availableWidth
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        FocusFollow { view: area.contentItem as Flickable }
         Column {
             width: area.availableWidth; spacing: 10
             Column {
                 visible: info.notices; width: parent.width; spacing: 14
-                Row {
-                    width: parent.width
-                    LabelText { width: parent.width-126; height: 38; text: qsTr("No molestar"); font.pixelSize: 17 }
+                SettingsSection {
+                    title: qsTr("No molestar")
+                    SettingsRow {
+                        title: qsTr("No molestar")
+                        detail: !info.session.dnd ? qsTr("Las notificaciones siguen en la bandeja y el indicador de grabación permanece visible.")
+                            : info.session.quietUntil > 0
+                                ? qsTr("Activo hasta las %1.").arg(Qt.formatTime(new Date(info.session.quietUntil), "HH:mm"))
+                                : qsTr("Activo hasta que lo desactives.")
+                        Toggle {
+                            id: quiet; objectName: "quiet"; active: !!info.session.dnd
+                            accessibleName: qsTr("No molestar")
+                            onClicked: info.session.quiet(active ? 0 : -1)
+                        }
+                    }
+                    SettingsRow {
+                        title: qsTr("Activar durante")
+                        Repeater {
+                            model: [15,30,60,120]
+                            Tap { required property int modelData; compact: true; outlined: true
+                                selected: info.session.dnd && info.session.quietMinutes === modelData
+                                text: modelData + " min"; onClicked: info.session.quiet(modelData) }
+                        }
+                    }
+                }
+                SettingsSection {
+                    title: qsTr("Aviso en pantalla")
+                    SettingsRow {
+                        title: qsTr("Duración del aviso")
+                        Repeater {
+                            model: [3,5,8,12]
+                            Tap { required property int modelData; compact: true; outlined: true
+                                selected: info.session.toastDuration === modelData
+                                text: modelData + " s"; onClicked: info.session.toastDuration = modelData }
+                        }
+                    }
+                }
+                SettingsSection {
+                    title: qsTr("Excepciones de No molestar")
+                    note: qsTr("Estas apps muestran su aviso aunque No molestar esté activo. Con la pantalla bloqueada no se muestra ninguno.")
+                    LabelText {
+                        width: parent.width; visible: !info.noticeApps.length; color: Ink.muted; wrapMode: Text.Wrap
+                        topPadding: 9; bottomPadding: 9
+                        text: qsTr("Todavía no ha avisado ninguna app. Aparecerán aquí cuando envíen una notificación.")
+                    }
+                    Repeater {
+                        model: info.noticeApps
+                        SettingsRow {
+                            id: appRow
+                            required property string modelData
+                            title: modelData
+                            Toggle {
+                                objectName: "allow-" + appRow.modelData
+                                active: (info.session.dndAllow ?? []).includes(appRow.modelData)
+                                accessibleName: qsTr("Permitir a %1 en No molestar").arg(appRow.modelData)
+                                onClicked: info.session.allowApp(appRow.modelData, !active)
+                            }
+                        }
+                    }
+                }
+            }
+            SettingsSection {
+                visible: info.privatePage
+                title: qsTr("Historial del portapapeles")
+                note: qsTr("Pausar conserva las copias anteriores. Ocultar la vista previa solo cambia lo que se muestra.")
+                SettingsRow {
+                    title: qsTr("Guardar nuevas copias")
                     Tap {
-                        id: quiet; width: 126; objectName: "quiet"; selected: !!info.session.dnd; outlined: true
-                        text: selected ? qsTr("Activado") : qsTr("Desactivado")
-                        onClicked: info.session.quiet(selected ? 0 : -1)
+                        id: history; objectName: "history"; width: 114; enabled: !!info.privacy && !info.writing
+                        selected: !!info.privacy?.enabled; outlined: true
+                        text: !info.privacy ? "—" : selected ? qsTr("Activado") : qsTr("En pausa")
+                        onClicked: info.toggleHistory()
                     }
                 }
-                LabelText { width: parent.width; color: Ink.muted; wrapMode: Text.Wrap
-                    text: qsTr("Las notificaciones siguen disponibles en la bandeja. El indicador de grabación permanece visible.") }
-                Flow {
-                    width: parent.width; spacing: 6
-                    Repeater {
-                        model: [15,30,60,120]
-                        Tap { required property int modelData; compact: true; outlined: true
-                            selected: info.session.dnd && info.session.quietMinutes === modelData
-                            text: modelData + " min"; onClicked: info.session.quiet(modelData) }
-                    }
+                SettingsRow {
+                    title: qsTr("Vista previa de copias")
+                    Toggle { accessibleName: qsTr("Vista previa de copias"); active: Ink.clipboardPreview; onClicked: Ink.clipboardPreview = !active }
                 }
-                Rectangle { width: parent.width; height: 1; color: Ink.line }
-                LabelText { text: qsTr("Duración del aviso"); font.pixelSize: 17 }
-                Flow {
-                    width: parent.width; spacing: 6
-                    Repeater {
-                        model: [3,5,8,12]
-                        Tap { required property int modelData; compact: true; outlined: true
-                            selected: info.session.toastDuration === modelData
-                            text: modelData + " s"; onClicked: info.session.toastDuration = modelData }
-                    }
+                SettingsRow {
+                    title: qsTr("Vista previa de emojis")
+                    Toggle { accessibleName: qsTr("Vista previa de emojis"); active: Ink.emojiPreview; onClicked: Ink.emojiPreview = !active }
                 }
-                LabelText { color: Ink.muted; text: qsTr("Estos cambios duran hasta cerrar la sesión."); width: parent.width; wrapMode: Text.Wrap }
-            }
-            Row {
-                visible: info.privatePage; width: parent.width
-                LabelText { width: parent.width-114; height: 38; text: qsTr("Guardar nuevas copias") }
-                Tap {
-                    id: history; objectName: "history"; width: 114; enabled: !!info.privacy && !info.writing
-                    selected: !!info.privacy?.enabled; outlined: true
-                    text: !info.privacy ? "—" : selected ? qsTr("Activado") : qsTr("En pausa")
-                    onClicked: info.toggleHistory()
-                }
-            }
-            LabelText {
-                visible: info.privatePage; width: parent.width; wrapMode: Text.Wrap; color: Ink.muted
-                text: qsTr("Pausar conserva las copias anteriores. Ocultar la vista previa solo cambia lo que se muestra.")
-            }
-            Flow {
-                visible: info.privatePage; width: parent.width; spacing: 8
-                Tap { compact: true; outlined: true; text: qsTr("Vista previa de copias"); selected: Ink.clipboardPreview; onClicked: Ink.clipboardPreview = !selected }
-                Tap { compact: true; outlined: true; text: qsTr("Vista previa de emojis"); selected: Ink.emojiPreview; onClicked: Ink.emojiPreview = !selected }
             }
             Row {
                 visible: info.shortcuts; width: parent.width; spacing: 8
@@ -259,7 +297,7 @@ FocusScope {
                 }
                 LabelText {
                     width: parent.width-112; visible: !info.shortcuts; wrapMode: Text.Wrap; color: Ink.muted
-                    text: info.captions[info.page] ?? qsTr("Estado de la sesión")
+                    text: info.captions[info.page] ?? ""
                 }
                 Tap { id: refreshButton; width: 104; outlined: true; enabled: !info.loading
                     text: info.loading ? qsTr("Leyendo…") : qsTr("Actualizar"); onClicked: info.refresh() }
@@ -274,7 +312,7 @@ FocusScope {
             }
             Column {
                 visible: info.page === "keyboard"; width: parent.width; spacing: 8
-                LabelText { text: qsTr("Iluminación · valores guardados"); font.pixelSize: 17 }
+                SettingsSection { title: qsTr("Iluminación"); note: qsTr("Valores guardados por el controlador.") }
                 LabelText {
                     visible: !!info.rgbError || !!info.lighting?.model || info.rgbBusy
                     width: parent.width; wrapMode: Text.Wrap; color: info.rgbError ? Ink.alert : Ink.muted
@@ -380,25 +418,63 @@ FocusScope {
                 active: info.page === "services"
                 sourceComponent: SettingsServices { desktop: info.desktop }
             }
-            Repeater {
-                model: info.matches
-                delegate: Column {
-                    id: row
-                    required property var modelData
-                    width: area.availableWidth; spacing: 5
-                    Rectangle { height: 1; width: parent.width; color: Ink.line }
-                    Item {
-                        width: parent.width; height: Math.max(label.implicitHeight,value.implicitHeight,30)
-                        LabelText { id: label; width: parent.width*.45; height: parent.height; text: row.modelData.title; wrapMode: Text.Wrap }
-                        LabelText { id: value; width: parent.width*.52; height: parent.height; anchors.right: parent.right
-                            text: String(row.modelData.value); horizontalAlignment: Text.AlignRight; wrapMode: Text.Wrap; font.family: Ink.mono.name; font.pixelSize: 13 }
-                    }
-                    LabelText { width: parent.width; visible: !!text; wrapMode: Text.Wrap; text: row.modelData.detail ?? ""; color: Ink.muted; font.pixelSize: 13 }
-                    Tap {
-                        compact: true; outlined: true; visible: !!row.modelData.default
-                        enabled: !info.editing; text: qsTr("Cambiar")
-                        hint: qsTr("Cambiar atajo para %1").arg(row.modelData.value)
-                        onClicked: { (area.contentItem as Flickable).contentY = 0; info.beginShortcut(row.modelData) }
+            Column {
+                width: parent.width
+                Repeater {
+                    model: info.matches
+                    delegate: Column {
+                        id: row
+                        required property int index
+                        required property var modelData
+                        readonly property string heading: info.sectionTitle(modelData)
+                        readonly property bool narrow: width < 560
+                        width: area.availableWidth
+                        SettingsSection {
+                            visible: row.index === 0 || info.sectionTitle(info.matches[row.index-1] ?? row.modelData) !== row.heading
+                            title: row.heading
+                        }
+                        // Atajo: acción, teclas y Cambiar en la misma fila.
+                        Item {
+                            id: bind
+                            visible: info.shortcuts
+                            width: parent.width
+                            height: row.narrow ? action.height + keys.height + 14 : Math.max(44, action.height + 14, keys.height + 14)
+                            readonly property real side: info.gestures ? 0 : 96
+                            LabelText {
+                                id: action
+                                y: row.narrow ? 7 : (bind.height - height) / 2
+                                width: row.narrow ? bind.width - bind.side : bind.width - keys.width - bind.side - 12
+                                height: Math.max(30, implicitHeight)
+                                text: String(row.modelData.value); wrapMode: Text.Wrap
+                            }
+                            LabelText {
+                                id: keys
+                                x: row.narrow ? 0 : bind.width - bind.side - width
+                                y: row.narrow ? action.y + action.height : (bind.height - height) / 2
+                                width: row.narrow ? bind.width : Math.min(320, bind.width * .42)
+                                text: row.modelData.title; wrapMode: Text.Wrap; font.family: Ink.mono.name; font.pixelSize: 13
+                                color: row.modelData.customized ? Ink.accent : Ink.paper
+                            }
+                            Tap {
+                                x: bind.width - width; y: row.narrow ? 6 : (bind.height - height) / 2
+                                compact: true; outlined: true; visible: !!row.modelData.default
+                                enabled: !info.editing; text: qsTr("Cambiar")
+                                hint: qsTr("Cambiar atajo para %1").arg(row.modelData.value)
+                                onClicked: { (area.contentItem as Flickable).contentY = 0; info.beginShortcut(row.modelData) }
+                            }
+                        }
+                        Item {
+                            visible: !info.shortcuts
+                            width: parent.width; height: Math.max(label.implicitHeight, value.implicitHeight) + 18
+                            LabelText { id: label; y: 9; width: parent.width*.45; text: row.modelData.title; wrapMode: Text.Wrap }
+                            LabelText { id: value; y: 9; width: parent.width*.52; anchors.right: parent.right
+                                text: String(row.modelData.value); horizontalAlignment: Text.AlignRight; wrapMode: Text.Wrap; font.family: Ink.mono.name; font.pixelSize: 13 }
+                        }
+                        LabelText {
+                            width: parent.width; visible: !!text; wrapMode: Text.Wrap; text: row.modelData.detail ?? ""
+                            color: info.shortcuts ? Ink.alert : Ink.muted; font.pixelSize: 13; bottomPadding: 6
+                        }
+                        Rectangle { width: parent.width; height: Ink.rowDividerWidth; color: Ink.rowDivider }
                     }
                 }
             }

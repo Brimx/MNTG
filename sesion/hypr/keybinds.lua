@@ -233,7 +233,7 @@ if shell and shell ~= "" then
     bind("SUPER + Tab", action("overview"))
     bind("CTRL + SUPER + R", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop restartShell]]))
     bind("CTRL + ALT + Delete", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop session]]))
-    bind("SUPER + P", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop project]]))
+    customizable("SUPER + P", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop project]]))
     local drawer = [[/usr/bin/qs ipc -p "$MNTG_SHELL" call drawers toggle ]]
     customizable("SUPER + I", d.exec_cmd([[/usr/bin/qs ipc -p "$MNTG_SHELL" call desktop settings]]))
     bind("SUPER + SUPER_L", d.exec_cmd(drawer .. "launcher"), { release = true })

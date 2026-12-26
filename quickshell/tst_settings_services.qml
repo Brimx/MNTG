@@ -60,6 +60,8 @@ Rectangle {
             panel.mode = "services"
             panel.refresh()
             tryCompare(panel, "pending", "")
+            // init() puede recrear las filas: el clic necesita que ya estén colocadas.
+            waitForRendering(panel)
         }
 
         function test_runtime() {
