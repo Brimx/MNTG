@@ -34,6 +34,8 @@ como no disponibles. Se pueden desactivar por nombre con
   grabación, gestos, monitor y audio; `energy` lleva inactividad y bloqueo
   aparte, para que un fallo de los demás no lo afecte. Si el binario falta o no
   arranca, se usan los módulos Python equivalentes.
+- `mntg-daemon lyrics` es un proceso puntual: busca la letra en archivos locales,
+  caché (`~/.cache/mntg/lyrics`), LRCLIB y NetEase, y termina.
 - El supervisor conserva `mntg-pickers.sock` y lanza `pickers.py` solo cuando
   llega una consulta; sale tras 60 s sin uso.
 - `--profiles` es opcional y copia una sola vez los perfiles de hyprmoncfg a

@@ -16,6 +16,7 @@ la memoria local del proyecto; aquí quedan los requisitos funcionales.
 | Terminal | `foot`, `fish`, `fastfetch`, `starship`, `btop`, `imagemagick` (opcional para tintar el saludo) |
 | Portapapeles/emojis | `wl-clipboard`, `cliphist`, `noto-fonts-emoji` |
 | Captura | `grim`, `slurp`, `hyprpicker`, `tesseract`, `tesseract-data-eng`, `tesseract-data-spa`, `swappy` (edición), `gpu-screen-recorder` (grabación) |
+| Letras en línea | `curl` |
 | Sonido | `pipewire`, `pipewire-pulse`, `wireplumber`, `libpulse`, `playerctl` |
 | Red/energía | `networkmanager`, `bluez`, `bluez-utils`, `upower`, `power-profiles-daemon` |
 | Pantallas | `hyprmoncfg` (perfiles opcionales), `brightnessctl` |

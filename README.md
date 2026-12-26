@@ -10,7 +10,7 @@
 <h1 align="center">MNTG</h1>
 
 <p align="center"><strong>Paper-and-ink desktop shell for Hyprland</strong><br>
-QML over Quickshell + Python supervisor and Rust daemon · version 0.3.0</p>
+QML over Quickshell + Python supervisor and Rust daemon · version 0.3.1</p>
 
 <p align="center"><a href="README.es.md">Español</a></p>
 
@@ -78,7 +78,8 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
   gestures, Captures, Applications (private Firefox/Thunar profiles), Displays, Network
   and VPN, Bluetooth, Audio, Energy, Keyboard and RGB, Apps and startup,
   Services, Privacy, Diagnostics, Performance, and Storage.
-- **Activity and music:** MPRIS player with transport, LRC/TXT lyrics, 5-band
+- **Activity and music:** MPRIS player with transport, LRC/TXT or
+  online lyrics (LRCLIB and NetEase, can be turned off), 5-band
   equalizer, per-application mixer, peak meter, balance, mono, and sink/source
   selector.
 - **Tools:** private clipboard with history and preview, emoji and Nerd symbol
@@ -115,7 +116,7 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
 
 | Command | What it does |
 | --- | --- |
-| `mntg version` | Prints the version (`0.3.0`). |
+| `mntg version` | Prints the version (`0.3.1`). |
 | `mntg doctor` | Checks dependencies, paths, and validates Lua with Hyprland. |
 | `mntg shell [restart]` / `mntg shell -r` | Restarts the running shell by reloading all QML (also `Super+Ctrl+R`). |
 | `mntg session` | Starts the MNTG session from a TTY. |
@@ -205,4 +206,4 @@ Code under the **GNU General Public License v3.0** (GPL-3.0). Copyright (C)
 wallpapers, and demo data have their notices in
 [docs/licencias.md](docs/licencias.md).
 
-Version **0.3.0** under active development.
+Version **0.3.1** under active development.

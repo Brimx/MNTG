@@ -36,6 +36,8 @@ remain unavailable. They can be disabled by name with
   hosts recording, gestures, monitor, and audio; `energy` keeps idle and lock
   separate so a failure elsewhere cannot affect it. If the binary is missing or
   does not start, the equivalent Python modules are used.
+- `mntg-daemon lyrics` is a one-shot process: it looks for lyrics in local files,
+  the cache (`~/.cache/mntg/lyrics`), LRCLIB, and NetEase, then exits.
 - The supervisor holds `mntg-pickers.sock` and starts `pickers.py` only when a
   request arrives; it exits after 60 s without use.
 - `--profiles` is optional and copies hyprmoncfg profiles once to

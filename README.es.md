@@ -10,7 +10,7 @@
 <h1 align="center">MNTG</h1>
 
 <p align="center"><strong>Shell de escritorio en papel y tinta para Hyprland</strong><br>
-QML sobre Quickshell + supervisor en Python y daemon en Rust · versión 0.3.0</p>
+QML sobre Quickshell + supervisor en Python y daemon en Rust · versión 0.3.1</p>
 
 <p align="center"><a href="README.md">English</a></p>
 
@@ -78,7 +78,8 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
   gestos, Capturas, Aplicaciones (perfiles privados de Firefox/Thunar), Pantallas, Red y
   VPN, Bluetooth, Audio, Energía, Teclado y RGB, Apps e inicio, Servicios,
   Privacidad, Diagnóstico, Rendimiento y Almacenamiento.
-- **Actividad y música:** reproductor MPRIS con transporte, letras LRC/TXT,
+- **Actividad y música:** reproductor MPRIS con transporte, letras LRC/TXT
+  o en línea (LRCLIB y NetEase, se puede desactivar),
   ecualizador de 5 bandas, mezclador por aplicación, medidor de picos, balance,
   mono y selector de salidas/entradas.
 - **Herramientas:** portapapeles privado con historial y vista previa, selector
@@ -115,7 +116,7 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 
 | Comando | Qué hace |
 | --- | --- |
-| `mntg version` | Muestra la versión (`0.3.0`). |
+| `mntg version` | Muestra la versión (`0.3.1`). |
 | `mntg doctor` | Comprueba dependencias, rutas y valida Lua con Hyprland. |
 | `mntg shell [restart]` / `mntg shell -r` | Reinicia la shell en ejecución recargando todo el QML (también `Super+Ctrl+R`). |
 | `mntg session` | Arranca la sesión MNTG desde una TTY. |
@@ -204,4 +205,4 @@ Santiago Montenegro (Brimx). Consulta [LICENSE](LICENSE); las fuentes, iconos,
 fondo de la galería y datos de demostración tienen sus notas en
 [docs/licencias.es.md](docs/licencias.es.md).
 
-Versión **0.3.0** en desarrollo activo.
+Versión **0.3.1** en desarrollo activo.
