@@ -344,13 +344,13 @@ def update(args):
         if backup:
             print("Respaldo de configuración:", backup)
     migrate_config()
-    version, _ = install_version(source, sddm=bool(manifest.get("sddm")) or args.sddm,
+    version, previous = install_version(source, sddm=bool(manifest.get("sddm")) or args.sddm,
                                  install_deps=args.install_deps, force=args.force,
                                  previous=old if old != new else manifest.get("previous"))
     if args.sddm or manifest.get("sddm"):
         install_sddm()
     write_json(base / "install.json", {
-        "version": version, "previous": old, "source": str(source.resolve()),
+        "version": version, "previous": previous, "source": str(source.resolve()),
         "installRoot": str(default_root()), "sddm": bool(manifest.get("sddm") or args.sddm),
         "configSchema": CONFIG_SCHEMA,
     })

@@ -36,6 +36,22 @@ class RollbackTest(unittest.TestCase):
             saved = list((config / "backups").glob("pre-rollback-1-*/launcher.json"))
             self.assertEqual([item.read_text() for item in saved], ["actual"])
 
+    def test_forced_reinstall_keeps_the_rollback_target(self):
+        cli = load_cli()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {"XDG_CONFIG_HOME": str(root / "config"), "MNTG_INSTALL_ROOT": str(root / "share")}
+            config = root / "config/mntg"
+            config.mkdir(parents=True)
+            (config / "install.json").write_text(json.dumps({"version": "3", "previous": "2"}))
+            args = argparse.Namespace(source=tmp, force=True, sddm=False, install_deps=False)
+            with patch.dict(os.environ, env), patch("builtins.print"), \
+                    patch.object(cli, "version_of", return_value="3"), \
+                    patch.object(cli, "install_version", side_effect=lambda *a, **k: ("3", k["previous"])):
+                self.assertEqual(cli.update(args), 0)
+            saved = json.loads((config / "install.json").read_text())
+            self.assertEqual((saved["version"], saved["previous"]), ("3", "2"))
+
     def test_unchanged_sddm_entry_is_not_rewritten(self):
         cli = load_cli()
         with tempfile.TemporaryDirectory() as tmp, patch("builtins.print"), \
