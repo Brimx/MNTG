@@ -27,7 +27,9 @@ UNKNOWN = "Desconocido"
 HYPR_DIR = Path(__file__).resolve().parent / "hypr"
 # Carga únicamente los módulos de entrada del proyecto. Los despachadores
 # devuelven descripciones y los callbacks de los atajos nunca se ejecutan.
-INPUT_LUA = r"""
+# Audio y brillo se lanzan sin Python: se reconocen por su orden completa.
+INPUT_LUA = "local DIRECT = {%s}\n" % ", ".join(
+    f'[{json.dumps(" ".join(argv))}] = "{name}"' for name, argv in actions.COMMANDS.items()) + r"""
 package.path = "./?.lua"
 package.cpath = ""
 package.loaded.scheme = setmetatable({}, { __index = function() return "" end })
@@ -37,7 +39,9 @@ local function dispatcher(name)
         __index = function(_, key) return dispatcher(name .. "." .. key) end,
         __call = function(_, arg)
             if name == ".exec_cmd" and type(arg) == "string" then
-                return arg:match("^/usr/bin/python3 %-I .- (%S+)$")
+                return DIRECT[arg]
+                    or arg:match("^/usr/bin/python3 %-I .- (%S+)$")
+                    or arg:match('^"%$MNTG_DAEMON" media (%S+)$')
                     or arg:match("call drawers toggle (%w+)$")
                     or arg:match("call desktop (%w+)$")
                     or (arg:find("^hyprctl switchxkblayout") and "layout")
@@ -186,7 +190,8 @@ def _hypr(env, request):
 
 def _input_config(env, module):
     flags = {key: env[key] for key in ("MNTG_LAB", "MNTG_SHELL", "MNTG_FREEZE",
-                                       "MNTG_POWER", "MNTG_RECORDER", "MNTG_GAME") if key in env}
+                                       "MNTG_POWER", "MNTG_RECORDER", "MNTG_GAME",
+                                       "MNTG_DAEMON") if key in env}
     raw = _command(flags, "/usr/bin/lua", "-", module, stdin=INPUT_LUA, cwd=HYPR_DIR)
     return [fields for line in raw.splitlines() if len(fields := line.split("\t")) == 3]
 

@@ -24,7 +24,7 @@ def commands(env):
     matchers = (
         ("polkit", (services.POLKIT,)),
         ("mpris", (services.MPRIS,)),
-        ("gestures", (str(services.GESTOS),)),
+        ("gestures", (str(services.GESTOS), "gestures")),
         ("monitor_watch", (str(services.MONITOR_WATCH), "monitor-watch")),
         ("audio_inhibit", (str(services.AUDIO_INHIBIT), "audio-inhibit")),
     )

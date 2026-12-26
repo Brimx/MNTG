@@ -31,8 +31,12 @@ if config_home then
     end
 end
 
+local command = require("commands")
+local daemon = os.getenv("MNTG_DAEMON")
+if daemon == "" then daemon = nil end
+
 local function action(name)
-    return d.exec_cmd([[/usr/bin/python3 -I "$MNTG_ACTIONS" ]] .. name)
+    return d.exec_cmd(command(name))
 end
 
 bind("SUPER + T", d.exec_cmd(apps.terminal))
@@ -273,7 +277,8 @@ end
 
 -- Las acciones de sesión siguen disponibles si la interfaz se reinicia.
 if os.getenv("MNTG_POWER") then
-    local power = [[/usr/bin/python3 -B -E -s "$MNTG_POWER" ]]
+    local power = daemon and [["$MNTG_DAEMON" energy-call ]]
+        or [[/usr/bin/python3 -B -E -s "$MNTG_POWER" ]]
     bind("SUPER + L", d.exec_cmd(power .. "lock"))
     bind("SUPER + SHIFT + L", d.exec_cmd(power .. "lock-suspend"))
 end
@@ -283,7 +288,8 @@ if os.getenv("MNTG_SHELL") then
     bind("SUPER + N", d.exec_cmd(desktop .. "alerts"))
 end
 if os.getenv("MNTG_RECORDER") then
-    local recorder = [[/usr/bin/python3 -B -E -s "$MNTG_RECORDER" ]]
+    local recorder = daemon and [["$MNTG_DAEMON" record ]]
+        or [[/usr/bin/python3 -B -E -s "$MNTG_RECORDER" ]]
     bind("CTRL + ALT + R", d.exec_cmd(recorder .. "toggle"))
     bind("SUPER + ALT + R", d.exec_cmd(recorder .. "toggle-audio"))
     bind("SUPER + SHIFT + ALT + R", d.exec_cmd(recorder .. "toggle-region"))

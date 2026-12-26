@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import socket
 import subprocess
 import sys
 
@@ -87,15 +88,22 @@ def respond(line, env=None):
         return {"ok": False}
 
 
-async def serve(env=None):
-    path = socket_path(env)
-    if path is None:
-        raise RuntimeError("XDG_RUNTIME_DIR requerido para pickers serve")
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if os.path.lexists(path):
-        path.unlink()
+async def serve(env=None, fd=None, idle=60.0):
+    """Con `fd` hereda el socket del supervisor y sale tras `idle` segundos sin trabajo."""
+    path = None
+    if fd is None:
+        path = socket_path(env)
+        if path is None:
+            raise RuntimeError("XDG_RUNTIME_DIR requerido para pickers serve")
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if os.path.lexists(path):
+            path.unlink()
+    loop = asyncio.get_running_loop()
+    active, last = 0, loop.time()
 
     async def handle_client(reader, writer):
+        nonlocal active, last
+        active += 1
         try:
             line = await asyncio.wait_for(reader.readline(), timeout=5.0)
             if line:
@@ -134,14 +142,37 @@ async def serve(env=None):
                 await writer.wait_closed()
             except OSError:
                 pass
+            finally:
+                active, last = active - 1, loop.time()
 
     stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):
         try:
             loop.add_signal_handler(sig, stop.set)
         except NotImplementedError:
             pass
+
+    if fd is not None:
+        os.set_inheritable(fd, False)
+        # El socket es del supervisor: cerrar el servidor no debe borrar su ruta.
+        keep = {"cleanup_socket": False} if sys.version_info >= (3, 13) else {}
+        server = await asyncio.start_unix_server(
+            handle_client, sock=socket.socket(fileno=fd), limit=65536, **keep)
+        async with server:
+            while not stop.is_set():
+                left = idle if active else idle - (loop.time() - last)
+                if left <= 0:
+                    break
+                try:
+                    await asyncio.wait_for(stop.wait(), timeout=left)
+                except asyncio.TimeoutError:
+                    pass
+            # Deja de aceptar; lo que llegue queda en la cola para el relevo.
+            server.close()
+            await asyncio.sleep(.05)
+            while active:
+                await asyncio.sleep(.05)
+        return
 
     server = await asyncio.start_unix_server(handle_client, path=str(path), limit=65536)
     os.chmod(path, 0o600)
@@ -163,5 +194,8 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["serve"]:
         os.umask(0o077)
         asyncio.run(serve())
+    elif len(sys.argv) == 4 and sys.argv[1:3] == ["serve", "--fd"]:
+        os.umask(0o077)
+        asyncio.run(serve(fd=int(sys.argv[3]), idle=float(os.environ.get("MNTG_PICKERS_IDLE") or 60)))
     else:
         print(json.dumps(respond(sys.stdin.buffer.readline(65536)), ensure_ascii=True))

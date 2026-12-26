@@ -99,9 +99,13 @@ end
 local shot, shot_flags = press("F12")
 assert(shot.args == prefix .. "screenshot" and not shot_flags.locked)
 local volume, volume_flags = press("XF86AudioRaiseVolume")
-assert(volume.args == prefix .. "volume-up" and volume_flags.locked and volume_flags.repeating)
+assert(volume.args == "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+")
+assert(volume_flags.locked and volume_flags.repeating)
 local player, player_flags = press("XF86AudioPlay")
-assert(player.args == prefix .. "play-pause" and not player_flags.locked)
+local daemon = os.getenv("MNTG_DAEMON")
+if daemon == "" then daemon = nil end
+local media = daemon and [["$MNTG_DAEMON" media ]] or prefix
+assert(player.args == media .. "play-pause" and not player_flags.locked)
 
 assert(gestures["4:horizontal"].action == "workspace")
 assert(gestures["3:up"].action == "special")
@@ -110,10 +114,11 @@ special = { name = "special:music" }
 dispatched = {}
 gestures["3:down"].action()
 assert(#dispatched == 1 and dispatched[1].args == "music")
-for key, name in pairs({ ["4:down"] = "mute", ["3:left"] = "previous", ["3:right"] = "next" }) do
+for key, expected in pairs({ ["4:down"] = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+                             ["3:left"] = media .. "previous", ["3:right"] = media .. "next" }) do
     dispatched = {}
     gestures[key].action()
-    assert(#dispatched == 1 and dispatched[1].args == prefix .. name)
+    assert(#dispatched == 1 and dispatched[1].args == expected)
 end
 
 local lab = os.getenv("MNTG_LAB") == "1"
@@ -149,6 +154,34 @@ end
 
 
 class AtajosTest(unittest.TestCase):
+    def test_native_daemon_clients(self):
+        self.run_lua(MNTG_LAB="0", MNTG_SHELL="/tmp/mntg/quickshell", MNTG_DAEMON="/tmp/mntg-daemon")
+
+    def test_settings_labels_direct_and_native_commands(self):
+        import settings_info
+        for daemon in ({}, {"MNTG_DAEMON": "/tmp/mntg-daemon"}):
+            entries = settings_info._input_config(
+                {"MNTG_LAB": "1", "MNTG_SHELL": "/tmp/mntg/quickshell", **daemon}, "keybinds")
+            labels = {(kind, key): settings_info._binding_label(key, action)
+                      for kind, key, action in entries if kind == "bind"}
+            for key, label in (("XF86AudioRaiseVolume", "Subir volumen"), ("XF86AudioMute", "Silenciar audio"),
+                               ("XF86AudioMicMute", "Silenciar micrófono"), ("XF86MonBrightnessDown", "Bajar brillo"),
+                               ("XF86AudioPlay", "Reproducir o pausar"), ("SUPER + SHIFT + M", "Silenciar audio")):
+                self.assertEqual(labels["bind", key], label, (daemon, key))
+            gestures = {key: action for kind, key, action in entries if kind == "gesture"}
+            self.assertEqual((gestures["4:down"], gestures["3:left"]), ("mute", "previous"))
+
+    def test_direct_commands_match_actions(self):
+        import actions
+        script = 'package.path="hypr/?.lua"; local c=require("commands"); print(c(arg[1]))'
+        for name, argv in actions.COMMANDS.items():
+            if name == "picker":
+                continue
+            output = subprocess.check_output(["/usr/bin/lua", "-e", "arg={os.getenv('NAME')}", "-e", script],
+                                             text=True, cwd=Path(__file__).resolve().parent,
+                                             env={"NAME": name}, timeout=5)
+            self.assertEqual(output.strip().split(), argv)
+
     def test_lab(self):
         self.run_lua(MNTG_LAB="1", MNTG_SHELL="/tmp/mntg/quickshell")
 
@@ -221,7 +254,7 @@ assert(bound["SUPER + ALT + O"] and not bound["F8"], "F8 sola reemplazó a una c
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def run_lua(self, **variables):
-        env = {**os.environ, "MNTG_FREEZE": "", "MNTG_GAME": "",
+        env = {**os.environ, "MNTG_FREEZE": "", "MNTG_GAME": "", "MNTG_DAEMON": "",
                "XDG_DATA_HOME": "/nonexistent-mntg-test"}
         for key in ("MNTG_SHELL", "MNTG_POWER", "MNTG_ENERGY"):
             env.pop(key, None)

@@ -13,6 +13,8 @@ import subprocess
 import sys
 import time
 
+import services
+
 SCRIPT = Path(__file__).resolve()
 PYTHON = ["/usr/bin/python3", "-B", "-E", "-s"]
 HYPRIDLE = "/usr/bin/hypridle"
@@ -177,7 +179,8 @@ def stage(env):
         folder = folder / "mntg" / "energy"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     env["MNTG_ENERGY_DIR"] = str(folder)
-    cmd = shlex.join([*PYTHON, str(SCRIPT)])
+    client = [str(services.DAEMON), "energy-call"] if services.native() else [*PYTHON, str(SCRIPT)]
+    cmd = shlex.join(client)
     (folder / "hypridle.conf").write_text(f"""
 general {{
     lock_cmd = {cmd} external-lock
@@ -208,10 +211,14 @@ def optional(env):
     if env.get("MNTG_ENERGY") != "1" or "MNTG_ENERGY_DIR" not in env:
         return
     missing = [tool for tool in (HYPRIDLE, HYPRLOCK) if not os.access(tool, os.X_OK)]
-    if missing or importlib.util.find_spec("gi") is None:
+    native = services.native()
+    if missing or (not native and importlib.util.find_spec("gi") is None):
         print("Energía privada no disponible. Requiere hypridle, hyprlock y PyGObject.", flush=True)
         return
-    yield [*PYTHON, str(SCRIPT), "daemon"]
+    if native:
+        yield [str(services.DAEMON), "energy", "--script", str(SCRIPT)]
+    else:
+        yield [*PYTHON, str(SCRIPT), "daemon"]
 
 
 def boottime():
@@ -686,7 +693,8 @@ def lock_without_daemon(env):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["daemon", "diagnose", "status", "lock", "lock-suspend",
-                                          "awake", "lock-date", *CALLBACKS])
+                                          "awake", "lock-date",
+                                          "write-lock-config", *CALLBACKS])
     parser.add_argument("duration", nargs="?", choices=[*DURATIONS, "off"])
     args = parser.parse_args()
     if args.duration is not None and args.action != "awake":
@@ -695,6 +703,10 @@ def main():
         print(lock_date())
         return 0
     try:
+        if args.action == "write-lock-config":
+            # El daemon nativo delega aquí la paleta y el fondo antes de bloquear.
+            write_lock_config(Path(os.environ["MNTG_ENERGY_DIR"]), os.environ)
+            return 0
         if args.action == "diagnose":
             print(json.dumps(diagnose()))
             return 0

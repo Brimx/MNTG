@@ -4,8 +4,14 @@ version = "0.1.0"
 edition = "2021"
 description = "Event-driven native session helpers for MNTG (zero polling)"
 
+[dependencies]
+libc = "0.2"
+rustbus = "0.19"
+
 [profile.release]
 opt-level = "s"
 lto = true
 codegen-units = 1
 strip = true
+# Un pánico en un módulo se captura y reinicia solo ese módulo.
+panic = "unwind"

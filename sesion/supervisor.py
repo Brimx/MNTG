@@ -11,6 +11,7 @@ import tempfile
 from contextlib import contextmanager
 
 import energy
+import services
 from cycle import launch, stage
 
 
@@ -208,6 +209,9 @@ def record_directory(env, explicit=None):
 
 
 def features(env, args):
+    env.pop("MNTG_DAEMON", None)
+    if services.native():
+        env["MNTG_DAEMON"] = str(services.DAEMON)
     if not args.no_shell:
         home = Path(env.get("HOME") or Path.home())
         pictures = home / "Imágenes" if (home / "Imágenes").is_dir() else home / "Pictures"

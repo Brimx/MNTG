@@ -1,4 +1,5 @@
 """Servicios de la sesión MNTG. Nunca se importa el entorno en systemd --user."""
+from functools import lru_cache
 import os
 from pathlib import Path
 import subprocess
@@ -12,6 +13,21 @@ MONITOR_WATCH = Path(__file__).resolve().with_name("monitor_watch.py")
 AUDIO_INHIBIT = Path(__file__).resolve().with_name("audio_inhibit.py")
 MONITOR_WATCH_UNITS = ("hypr-monitor-watch.service", "monitor-watch.service")
 AUDIO_INHIBIT_UNITS = ("hypr-audio-inhibit.service", "audio-inhibit.service")
+
+
+def native():
+    """El binario sustituye a los módulos Python; si falta o no arranca, estos son el respaldo."""
+    return DAEMON.is_file() and os.access(DAEMON, os.X_OK) and _starts(str(DAEMON))
+
+
+@lru_cache
+def _starts(path):
+    # Uno de otra arquitectura es ejecutable y aun así dejaría sin efecto las teclas de bloqueo.
+    try:
+        return subprocess.run([path, "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=2).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def _disabled(env):
@@ -100,9 +116,12 @@ def optional(env):
     for executable in (POLKIT, MPRIS):
         if Path(executable).name not in live and os.access(executable, os.X_OK):
             yield [executable]
-    if GESTOS.is_file() and env.get("MNTG_TTY") and "gestures" not in _disabled(env):
-        yield ["/usr/bin/python3", "-B", "-E", "-s", str(GESTOS)]
-    has_daemon = DAEMON.is_file() and os.access(DAEMON, os.X_OK)
+    has_daemon = native()
+    if env.get("MNTG_TTY") and "gestures" not in _disabled(env):
+        if has_daemon:
+            yield [str(DAEMON), "gestures"]
+        elif GESTOS.is_file():
+            yield ["/usr/bin/python3", "-B", "-E", "-s", str(GESTOS)]
     if (has_daemon or MONITOR_WATCH.is_file()) and (lab or not active_user_units(MONITOR_WATCH_UNITS)):
         yield [str(DAEMON), "monitor-watch"] if has_daemon else ["/usr/bin/python3", "-B", "-E", "-s", str(MONITOR_WATCH)]
     if (has_daemon or AUDIO_INHIBIT.is_file()) and (lab or not active_user_units(AUDIO_INHIBIT_UNITS)):

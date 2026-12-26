@@ -13,15 +13,19 @@ import time
 
 import audio
 import energy
+import hosts
 import services
 import services_panel
 
 PASTE = "/usr/bin/wl-paste"
 MONITOR = "/usr/bin/hyprmoncfgd"
+QS = "/usr/bin/qs"
 COMPOSITOR = ["/usr/bin/start-hyprland", "--", "-c"]
 # La espera deja que se libere el nombre ScreenSaver; el tope evita un bucle de reinicios.
 RESTART_DELAY = 2
 RESTART_LIMIT, RESTART_WINDOW = 5, 300
+# Quickshell enlaza jemalloc: pocas arenas y memoria libre devuelta pronto.
+MALLOC_CONF = "narenas:2,background_thread:true,dirty_decay_ms:2000,muzzy_decay_ms:0"
 
 
 def monitor_args(env):
@@ -150,30 +154,69 @@ def launch(env):
                 time.sleep(.05)
 
             confirm_daemon(endpoint, daemon)
-        controls = services_panel.Controller(active, child)
+        native = services.native()
+        host = hosts.ServeHost([str(services.DAEMON), "serve"], active, events)
+
+        def spawn(argv, variables):
+            if argv[0] == str(services.DAEMON) and argv[-1] in hosts.MODULES:
+                return host.module(argv[-1])
+            return child(argv, variables)
+
+        controls = services_panel.Controller(active, spawn)
         stack.callback(controls.close)
         service_socket = stack.enter_context(services_panel.server(active))
         events.register(service_socket, selectors.EVENT_READ)
         controls.boot()
+        stack.callback(host.close)
         if recorder := active.get("MNTG_RECORDER"):
-            watch([*energy.PYTHON, recorder, "serve"], active)
+            if native:
+                try:
+                    host.start("recording")
+                except OSError as error:
+                    print(f"Grabación no disponible: {error}", flush=True)
+            else:
+                watch([*energy.PYTHON, recorder, "serve"], active)
         power_command = power = None
         for command in energy.optional(active):
             power_command, power = command, watch(command, active)
+        pickers = None
         if shell := active.get("MNTG_SHELL"):
             # ExitStack detiene primero la interfaz, luego restaura las rutas propias.
             stack.callback(audio.cleanup, active)
-            watch([*energy.PYTHON, str(Path(__file__).with_name("pickers.py")), "serve"], active)
-            watch(["/usr/bin/qs", "-n", "-p", shell], active)
+            pickers = hosts.PickerSocket(
+                [*energy.PYTHON, str(Path(__file__).with_name("pickers.py"))], active, events)
+            stack.callback(pickers.close)
+            pickers.listen()
+            # Solo para qs; si el usuario ya fijó MALLOC_CONF, se respeta.
+            watch([QS, "-n", "-p", shell], {"MALLOC_CONF": MALLOC_CONF, **active})
         for mime in ("text", "image"):
             watch([PASTE, "--type", mime, "--watch", *energy.PYTHON,
                    str(Path(__file__).with_name("pickers.py")), "store"], active)
-        restarts, restart_at = [], None
+        restarts, pending = {"energy": [], "serve": []}, {}
+
+        def schedule(name, message):
+            now = time.monotonic()
+            restarts[name] = [start for start in restarts[name] if now - start < RESTART_WINDOW]
+            if len(restarts[name]) < RESTART_LIMIT:
+                restarts[name].append(now)
+                pending[name] = now + RESTART_DELAY
+            else:
+                print(message, flush=True)
+
         while True:
-            wait = None if restart_at is None else max(0, restart_at - time.monotonic())
+            wait = max(0, min(pending.values()) - time.monotonic()) if pending else None
             for key, _ in events.select(wait):
                 if key.fileobj is service_socket:
                     services_panel.serve_one(service_socket, controls)
+                    continue
+                if pickers is not None and key.data is pickers:
+                    pickers.ready(key)
+                    continue
+                if key.data is host:
+                    if (code := host.exited()) is not None:
+                        print(f"Proceso terminado: mntg-daemon serve ({code})", flush=True)
+                        if host.wanted:
+                            schedule("serve", "Auxiliares inactivos: demasiados reinicios.")
                     continue
                 proc = key.data
                 if proc is compositor:
@@ -189,14 +232,13 @@ def launch(env):
                     # Retira hypridle y pactl huérfanos; hyprlock corre en otra sesión.
                     with suppress(ProcessLookupError):
                         os.killpg(proc.pid, signal.SIGTERM)
-                    now = time.monotonic()
-                    restarts = [start for start in restarts if now - start < RESTART_WINDOW]
-                    if len(restarts) < RESTART_LIMIT:
-                        restarts.append(now)
-                        restart_at = now + RESTART_DELAY
+                    schedule("energy", "Energía inactiva: demasiados reinicios. "
+                                       "El bloqueo manual sigue disponible.")
+            now = time.monotonic()
+            for name, when in list(pending.items()):
+                if now >= when:
+                    del pending[name]
+                    if name == "energy":
+                        power = watch(power_command, active)
                     else:
-                        print("Energía inactiva: demasiados reinicios. El bloqueo manual sigue disponible.",
-                              flush=True)
-            if restart_at is not None and time.monotonic() >= restart_at:
-                restart_at = None
-                power = watch(power_command, active)
+                        host.restore()

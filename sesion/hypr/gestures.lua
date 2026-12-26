@@ -24,9 +24,11 @@ hl.gesture({
 })
 -- Teclado y touchpad comparten la selección del reproductor.
 
+local command = require("commands")
+
 local function media_action(name)
     return function()
-        hl.dispatch(hl.dsp.exec_cmd([[/usr/bin/python3 -I "$MNTG_ACTIONS" ]] .. name))
+        hl.dispatch(hl.dsp.exec_cmd(command(name)))
     end
 end
 

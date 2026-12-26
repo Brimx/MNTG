@@ -231,3 +231,30 @@ impl<'a> Parser<'a> {
         }
     }
 }
+
+/// Cadena JSON con escapes; la salida es UTF-8 válido.
+pub fn quote(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+pub fn optional_string(value: Option<&str>) -> String {
+    value.map_or_else(|| "null".into(), quote)
+}
+
+pub fn optional_number(value: Option<f64>) -> String {
+    value.map_or_else(|| "null".into(), |n| n.to_string())
+}

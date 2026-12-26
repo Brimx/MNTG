@@ -12,6 +12,18 @@ import supervisor
 
 
 class Services(unittest.TestCase):
+    def test_native_requires_a_binary_that_starts(self):
+        self.addCleanup(services._starts.cache_clear)
+        with tempfile.TemporaryDirectory() as folder:
+            for name, content, expected in (("ok", "#!/bin/sh\nexit 0\n", True),
+                                            ("roto", "#!/bin/sh\nexit 1\n", False),
+                                            ("ajeno", "\x7fELFotro", False)):
+                fake = Path(folder) / name
+                fake.write_text(content)
+                fake.chmod(0o755)
+                with self.subTest(name), patch.object(services, "DAEMON", fake):
+                    self.assertIs(services.native(), expected)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -54,9 +66,15 @@ class Services(unittest.TestCase):
                 self.assertEqual(names & existing, existing - live)
 
     def test_gestures_require_visible_tty(self):
-        self.assertFalse(any(cmd[-1].endswith("gestures.py") for cmd in services.optional(self.env)))
+        def gestures(env):
+            return [cmd[-1] for cmd in services.optional(env) if cmd[-1].endswith("gestures.py")
+                    or cmd[-1] == "gestures"]
+
         env = dict(self.env, MNTG_TTY="tty1")
-        self.assertTrue(any(cmd[-1].endswith("gestures.py") for cmd in services.optional(env)))
+        for native, expected in ((True, "gestures"), (False, str(services.GESTOS))):
+            with patch.object(services, "native", return_value=native):
+                self.assertEqual(gestures(self.env), [])
+                self.assertEqual(gestures(env), [expected])
 
     def test_shared_helpers_skip_duplicate_systemd_units_in_daily_session(self):
         has_daemon = services.DAEMON.is_file() and os.access(services.DAEMON, os.X_OK)
