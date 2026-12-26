@@ -2,10 +2,10 @@
 
 [English](galeria.md)
 
-La galería pública contiene **72 vistas simuladas a 1920×1080, escala 1**:
+La galería pública contiene **76 vistas simuladas a 1920×1080, escala 1**:
 
 - [Galería HTML interactiva](galeria/index.html) — filtros, búsqueda y ampliación con teclado.
-- [Galería en PDF](galeria/MNTG-galeria.pdf) — 72 páginas, una vista por página.
+- [Galería en PDF](galeria/MNTG-galeria.pdf) — 76 páginas, una vista por página.
 - Capturas PNG individuales en `assets/screenshots/`.
 
 Las capturas se generan desde el código actual con `qmltestrunner` en modo
@@ -32,6 +32,6 @@ python3 tools/build_gallery.py --pdf    # además genera docs/galeria/MNTG-galer
 
 El script ejecuta las suites `tst_preview`, `tst_gallery`, `tst_settings`,
 `tst_launcher`, `tst_displays`, `tst_connectivity`, `tst_notices` y
-`tst_tray`, verifica que las 72 imágenes existan y midan 1920×1080, y solo
+`tst_tray`, verifica que las 76 imágenes existan y midan 1920×1080, y solo
 después reemplaza los assets. Las pruebas de humo se ejecutan con
 `quickshell/preview.sh`.

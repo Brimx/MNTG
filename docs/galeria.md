@@ -2,10 +2,10 @@
 
 [Español](galeria.es.md)
 
-The public gallery contains **72 simulated 1920×1080 views at scale 1**:
+The public gallery contains **76 simulated 1920×1080 views at scale 1**:
 
 - [Interactive HTML gallery](galeria/index.html) — filters, search, and keyboard zoom.
-- [PDF gallery](galeria/MNTG-galeria.pdf) — 72 pages, one view per page.
+- [PDF gallery](galeria/MNTG-galeria.pdf) — 76 pages, one view per page.
 - Individual PNG screenshots in `assets/screenshots/`.
 
 Screenshots are generated from the current code with `qmltestrunner` in
@@ -31,6 +31,6 @@ python3 tools/build_gallery.py --pdf    # also generates docs/galeria/MNTG-galer
 
 The script runs the `tst_preview`, `tst_gallery`, `tst_settings`,
 `tst_launcher`, `tst_displays`, `tst_connectivity`, `tst_notices`, and
-`tst_tray` suites, verifies that all 72 images exist and measure 1920×1080, and
+`tst_tray` suites, verifies that all 76 images exist and measure 1920×1080, and
 only then replaces the assets. Smoke tests are run with
 `quickshell/preview.sh`.

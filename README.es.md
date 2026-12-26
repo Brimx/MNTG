@@ -33,7 +33,7 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
   oculta y máscara de entrada conservadora por bandas.
 - **Barra:** espacios 1–5 siempre disponibles más espacios activos, reloj
   central que abre Actividad, estado de red, Bluetooth, volumen, batería,
-  bloqueo, No molestar y grabación REC. Modo unificado o en islas y
+  bloqueo, No molestar y grabación REC con el tiempo transcurrido. Modo unificado o en islas y
   auto-ocultado configurable (`4/6/10/16 px`).
 - **Vista general:** cuadrícula por monitor con navegación por teclado y
   arrastre entre espacios, miniaturas diferidas y pestaña de Rendimiento
@@ -55,19 +55,26 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
   30 min/1 h/hasta desactivar e inhibición con audio activo.
 - **Grabación:** activa por defecto en `~/Vídeos/Recordings` (o `MNTG_RECORD_DIR`).
   `Ctrl+Alt+R` graba el monitor sin audio, `Super+Alt+R` incluye audio de salida y
-  `Super+Shift+Alt+R` selecciona una región con `slurp`. Muestra REC en barra,
-  Control y Gamebar, y detiene la captura al bloquear o salir.
+  `Super+Shift+Alt+R` selecciona una región con `slurp`. Muestra REC y el tiempo
+  transcurrido en la barra, el indicador flotante (con la barra oculta), Control
+  y Gamebar; al terminar avisa con la ruta del vídeo y detiene la captura al
+  bloquear o salir.
+- **Capturas:** `F12` captura el monitor enfocado; `Super+Shift+S` congela la
+  pantalla y captura una ventana con un clic o una región arrastrando. Ninguno
+  de los dos muestra una interfaz intermedia: es una decisión de diseño. El
+  aviso muestra la ruta, al pulsarlo abre la imagen y permite editarla con
+  `swappy`.
 
 ### Paneles y aplicaciones
 
 - **Control:** Wi-Fi, Bluetooth, batería y límite de carga, brillo, volumen,
   micrófono, proyección, Gamebar, No molestar, vigilia, grabación y sesión
-  (bloquear, cerrar sesión, reiniciar, apagar directo; `Ctrl+Alt+Supr` abre el menú de sesión).
+  (bloquear, suspender, cerrar sesión, reiniciar y apagar con un solo clic; `Ctrl+Alt+Supr` abre el menú de sesión).
 - **Lanzador:** búsqueda difusa de aplicaciones, recientes, A–Z, acciones por
   aplicación, fijados y carpetas, preferencias y cinco comandos internos:
   `> wallpaper`, `> theme`, `> power`, `> monitors` y `> audio`.
-- **Ajustes (17 páginas):** Apariencia, Paneles, Notificaciones, Atajos y
-  gestos, Aplicaciones (perfiles privados de Firefox/Thunar), Pantallas, Red y
+- **Ajustes (18 páginas):** Apariencia, Paneles, Notificaciones, Atajos y
+  gestos, Capturas, Aplicaciones (perfiles privados de Firefox/Thunar), Pantallas, Red y
   VPN, Bluetooth, Audio, Energía, Teclado y RGB, Apps e inicio, Servicios,
   Privacidad, Diagnóstico, Rendimiento y Almacenamiento.
 - **Actividad y música:** reproductor MPRIS con transporte, letras LRC/TXT,
@@ -84,7 +91,10 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 - **Clima y calendario:** pronóstico Open-Meteo por localidad manual (24 h y
   7 días, caché y modo sin conexión), calendario local con navegación completa.
 - **Notificaciones:** servidor de notificaciones, agrupación por aplicación,
-  historial en memoria, acciones, No molestar y bandeja del sistema plegable.
+  historial en memoria, No molestar con excepciones por app y bandeja del sistema
+  plegable. Pulsar el cuerpo de un aviso ejecuta su acción principal y debajo
+  caben hasta tres botones. Los críticos atraviesan No molestar y no se cierran
+  solos.
 
 ### Terminal y CLI
 
@@ -124,23 +134,23 @@ del usuario, `~/.config/hypr` ni `hyprland.desktop`.
 
 ## Vistas y galería
 
-La galería reúne **72 vistas simuladas a 1920×1080 y escala 1** generadas
+La galería reúne **76 vistas simuladas a 1920×1080 y escala 1** generadas
 desde el código actual, sobre el fondo de *La novena ola* de Ivan Aivazovsky
 (dominio público) y con iconografía Phosphor:
 
 - [Galería HTML interactiva](docs/galeria/index.html) — filtros por grupo,
   búsqueda, ampliación con teclado y controles con iconos Phosphor.
-- [Galería PDF](docs/galeria/MNTG-galeria.pdf) — 72 páginas.
+- [Galería PDF](docs/galeria/MNTG-galeria.pdf) — 76 páginas.
 - Capturas PNG individuales en `assets/screenshots/`.
 
 | Grupo | Vistas |
 | --- | --- |
 | Escritorio | Barra y escritorio, menú contextual, ventanas, vista general, dashboard general, dashboard de rendimiento, bandeja, OSD de volumen/brillo y paneles simultáneos |
-| Control | Centro de control, Wi-Fi, Bluetooth, batería, pantalla/brillo, proyección, selector de salida y sesión |
+| Control | Centro de control, Wi-Fi, Bluetooth, batería, pantalla/brillo, proyección, selector de salida, sesión y grabación en curso |
 | Lanzador | Recientes, A–Z, búsqueda, acciones de app, fijados y carpetas, preferencias y los cinco comandos `>` |
-| Actividad | Actividad y reproducción, letras, ecualizador, mezclador, calendario, clima, avisos y toast |
+| Actividad | Actividad y reproducción, letras, ecualizador, mezclador, calendario, clima, avisos, toast y avisos críticos |
 | Herramientas | Gamebar/telemetría, portapapeles, emojis, editor de apariencia, diálogos de historial y perfil de juego |
-| Ajustes · Personal | Apariencia, textura, paneles, notificaciones, atajos, conflictos, tema de aplicaciones y perfiles Firefox/Thunar |
+| Ajustes · Personal | Apariencia, textura, paneles, notificaciones, atajos, conflictos, capturas, tema de aplicaciones y perfiles Firefox/Thunar |
 | Ajustes · Equipo | Pantallas, red/VPN, conexiones, Bluetooth, audio, energía y teclado/RGB |
 | Ajustes · Sistema | Apps e inicio, autoinicio, servicios, privacidad, diagnóstico, rendimiento, almacenamiento y USB |
 

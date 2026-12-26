@@ -75,10 +75,20 @@ NetworkManager, BlueZ, UPower/sysfs, and Power Profiles Daemon.
 - `recording.py` is enabled by default when the shell starts; it saves MP4
   files in `~/Vídeos/Recordings` (change with `MNTG_RECORD_DIR` or
   `--record-dir`). Shortcuts: `Ctrl+Alt+R` monitor without audio, `Super+Alt+R`
-  with output audio, `Super+Shift+Alt+R` region. It publishes REC state and
-  stops on lock or exit.
+  with output audio, `Super+Shift+Alt+R` region. It publishes REC state in
+  `mntg-recording.json`, including the start time (`started`, seconds since the
+  epoch), and stops on lock or exit. When it ends, a notice gives the path;
+  clicking it opens the MP4.
 - Screenshots are copied to the clipboard and saved to `Capturas` inside the XDG
   pictures directory (change with `MNTG_SCREENSHOT_DIR`). OCR saves no image.
+  The notice shows the path; clicking it opens the image, and its buttons edit
+  it or open the folder. In clipboard history, **Edit** or `Ctrl+E` open the
+  selected image in `swappy`.
+- `F12` captures the focused monitor. `Super+Shift+S` (when `hyprpicker` is
+  present) freezes the screen: a click captures the window and dragging captures
+  a region; `Super+Shift+Alt+S` does the same without freezing. Neither `F12`
+  nor `Super+Shift+S` shows an intermediate interface before capturing: that is a
+  design decision.
 - Settings → Captures writes `~/.config/mntg/capture.json`: screenshot and
   recording folders, save or copy only, success notice, and swappy editing.
   `MNTG_SCREENSHOT_DIR`, `MNTG_RECORD_DIR`, and `--record-dir` take precedence;
@@ -99,7 +109,10 @@ by reloading QML without closing the session. `Ctrl+Alt+Del` opens Control's
 Session panel; its actions run on the first click.
 `Super+Space` switches the keyboard layout; numbered workspaces use blocks of
 ten; `Super+Alt+G` toggles 10; `Super+Shift+P` pins a window; `Super+P`
-projects; `Ctrl+Shift+Escape` opens btop. `Super+W`, `Super+C`, and `Super+E`
+projects; `Ctrl+Shift+Escape` opens btop. Settings → Shortcuts and gestures can
+change `F12`, `Super+Shift+S`, `Super+Shift+Alt+S`, `Super+Alt+O`,
+`Super+Shift+C`, and `Super+Tab`, among others, and restore them all; a lone F
+key can only replace another F key. `Super+W`, `Super+C`, and `Super+E`
 open the user's browser, editor, and file manager. The gesture reader and the
 F12/capture/OCR/color-picker keys live in `actions.py` and
 `adapters/gestures.py`; the physical keyboard still uses `/etc/keyd/default.conf`.

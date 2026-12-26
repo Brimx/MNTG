@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Regenera las 72 capturas 1920×1080 y la galería HTML/PDF de MNTG.
+"""Regenera las 76 capturas 1920×1080 y la galería HTML/PDF de MNTG.
 
 Uso:
   python3 tools/build_gallery.py            # capturas + HTML
@@ -44,6 +44,7 @@ SHOTS = [
     ('control-sound', 'Selección de salida', 'Control'),
     ('control-session', 'Sesión', 'Control'),
     ('control-confirm', 'Confirmación de sesión', 'Control'),
+    ('recording-control', 'Grabación en curso', 'Control'),
     ('launcher', 'Recientes', 'Lanzador'),
     ('launcher-az', 'Aplicaciones de la A a la Z', 'Lanzador'),
     ('launcher-search', 'Búsqueda', 'Lanzador'),
@@ -64,6 +65,8 @@ SHOTS = [
     ('weather', 'Clima', 'Actividad'),
     ('notices', 'Centro de notificaciones', 'Actividad'),
     ('toast', 'Aviso emergente', 'Actividad'),
+    ('notices-critical', 'Aviso crítico en el centro', 'Actividad'),
+    ('notices-critical-toast', 'Aviso crítico emergente', 'Actividad'),
     ('gamebar', 'Gamebar y telemetría', 'Herramientas'),
     ('clipboard', 'Portapapeles', 'Herramientas'),
     ('emoji', 'Emojis', 'Herramientas'),
@@ -74,6 +77,7 @@ SHOTS = [
     ('settings-notifications', 'Notificaciones', 'Personal'),
     ('settings-shortcuts', 'Atajos y gestos', 'Personal'),
     ('settings-shortcut-conflict', 'Conflicto de atajos', 'Personal'),
+    ('settings-captures', 'Capturas', 'Personal'),
     ('settings-apps_theme', 'Tema de aplicaciones', 'Personal'),
     ('settings-apps-theme', 'Firefox y Thunar personalizados', 'Personal'),
     ('settings-displays', 'Pantallas', 'Equipo'),
@@ -109,6 +113,10 @@ SUITES = (
     "tst_notices.qml",
     "tst_tray.qml",
 )
+
+# Capturas que las pruebas guardan para revisión propia; no forman parte de la galería.
+UNLISTED = {"launcher-pins-keyboard", "notices-default", "rec-pill", "recording-gamebar",
+            "settings-notifications-selected", "settings-shortcuts-restore"}
 
 STYLE = """@font-face{font-family:Phosphor;src:url("../../assets/fonts/Phosphor.ttf") format("truetype");font-display:block}
 *{box-sizing:border-box}body{margin:0;background:#0b1018;color:#f3efe6;font:15px system-ui;position:relative;min-height:100vh}
@@ -273,9 +281,9 @@ def main():
         print(f"Renderizando {len(SHOTS)} vistas en {tmp}…", flush=True)
         run_suites(out)
         produced = {p.stem for p in out.glob("*.png")}
-        if produced != expected:
-            missing = sorted(expected - produced)
-            extra = sorted(produced - expected)
+        missing = sorted(expected - produced)
+        extra = sorted(produced - expected - UNLISTED)
+        if missing or extra:
             raise SystemExit(f"Capturas incompletas. Faltan: {missing}. Sobran: {extra}")
         from PIL import Image
         for shot in SHOTS:

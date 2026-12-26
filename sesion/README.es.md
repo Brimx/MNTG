@@ -75,10 +75,18 @@ BlueZ, UPower/sysfs y Power Profiles Daemon.
 - `recording.py` está activo por defecto cuando la shell arranca; guarda MP4 en
   `~/Vídeos/Recordings` (se puede cambiar con `MNTG_RECORD_DIR` o `--record-dir`).
   Atajos: `Ctrl+Alt+R` monitor sin audio, `Super+Alt+R` con audio de salida,
-  `Super+Shift+Alt+R` región. Publica el estado REC y detiene al bloquear o salir.
+  `Super+Shift+Alt+R` región. Publica el estado REC en `mntg-recording.json`,
+  con el instante de inicio (`started`, segundos desde la época), y detiene al
+  bloquear o salir. Al terminar avisa con la ruta; pulsar el aviso abre el MP4.
 - Las capturas se copian al portapapeles y se guardan en `Capturas` dentro del
   directorio XDG de imágenes (se puede cambiar con `MNTG_SCREENSHOT_DIR`). El OCR
-  no guarda imagen.
+  no guarda imagen. El aviso muestra la ruta; pulsarlo abre la imagen y sus
+  botones permiten editarla o abrir la carpeta. En el historial del portapapeles,
+  **Editar** o `Ctrl+E` abren la imagen seleccionada en `swappy`.
+- `F12` captura el monitor enfocado. `Super+Shift+S` (si hay `hyprpicker`)
+  congela la pantalla: un clic captura la ventana y arrastrar captura una región;
+  `Super+Shift+Alt+S` hace lo mismo sin congelar. Ni `F12` ni `Super+Shift+S`
+  muestran una interfaz intermedia antes de capturar: es una decisión de diseño.
 - Ajustes → Capturas escribe `~/.config/mntg/capture.json`: carpetas de capturas
   y grabaciones, guardar o solo copiar, aviso al terminar y edición con swappy.
   `MNTG_SCREENSHOT_DIR`, `MNTG_RECORD_DIR` y `--record-dir` mandan; el supervisor
@@ -99,7 +107,10 @@ recargando el QML sin cerrar la sesión. `Ctrl+Alt+Supr` abre el panel Sesión
 de Control; sus acciones actúan al primer clic.
 `Super+Space` cambia el teclado; los espacios numerados usan bloques de diez;
 `Super+Alt+G` alterna el 10; `Super+Shift+P` fija ventana; `Super+P` proyecta;
-`Ctrl+Shift+Escape` abre btop. `Super+W`, `Super+C` y `Super+E` abren
+`Ctrl+Shift+Escape` abre btop. Ajustes → Atajos y gestos permite cambiar, entre
+otros, `F12`, `Super+Shift+S`, `Super+Shift+Alt+S`, `Super+Alt+O`,
+`Super+Shift+C` y `Super+Tab`, y restaurarlos todos; una tecla F sola solo puede
+sustituir a otra tecla F. `Super+W`, `Super+C` y `Super+E` abren
 navegador, editor y gestor de archivos del usuario. El lector de gestos y las
 teclas F12/capturas/OCR/selector de color están en `actions.py` y
 `adapters/gestures.py`; el teclado físico sigue usando `/etc/keyd/default.conf`.

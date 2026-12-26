@@ -33,7 +33,7 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
   hidden, and a conservative band-based input mask.
 - **Bar:** workspaces 1–5 always available plus active workspaces, centered
   clock that opens Activity, network status, Bluetooth, volume, battery, lock,
-  Do Not Disturb, and REC indicator. Unified or island mode and configurable
+  Do Not Disturb, and REC indicator with elapsed time. Unified or island mode and configurable
   auto-hide (`4/6/10/16 px`).
 - **Overview:** per-monitor grid with keyboard navigation and drag between
   workspaces, deferred thumbnails, and a Performance tab (CPU, RAM, GPU,
@@ -56,20 +56,25 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
 - **Recording:** enabled by default in `~/Vídeos/Recordings` (or
   `MNTG_RECORD_DIR`). `Ctrl+Alt+R` records the monitor without audio,
   `Super+Alt+R` includes output audio, and `Super+Shift+Alt+R` selects a region
-  with `slurp`. Shows REC in the bar, Control, and Gamebar, and stops recording
-  on lock or exit.
+  with `slurp`. Shows REC with the elapsed time in the bar, the floating
+  indicator (when the bar is hidden), Control, and Gamebar; when it ends, a
+  notice gives the video path. Recording stops on lock or exit.
+- **Screenshots:** `F12` captures the focused monitor; `Super+Shift+S` freezes
+  the screen and captures a window with a click or a region by dragging. Neither
+  shows an intermediate interface: that is a design decision. The notice shows
+  the path, opens the image when clicked, and lets you edit it with `swappy`.
 
 ### Panels and applications
 
 - **Control:** Wi-Fi, Bluetooth, battery and charge limit, brightness, volume,
   microphone, projection, Gamebar, Do Not Disturb, keep-awake, recording, and
-  session (lock, log out, restart, shut down directly; `Ctrl+Alt+Del` opens the
-  session menu).
+  session (lock, suspend, log out, restart, and shut down on a single click;
+  `Ctrl+Alt+Del` opens the session menu).
 - **Launcher:** fuzzy application search, recents, A–Z, per-app actions, pins
   and folders, preferences, and five internal commands: `> wallpaper`,
   `> theme`, `> power`, `> monitors`, and `> audio`.
-- **Settings (17 pages):** Appearance, Panels, Notifications, Shortcuts and
-  gestures, Applications (private Firefox/Thunar profiles), Displays, Network
+- **Settings (18 pages):** Appearance, Panels, Notifications, Shortcuts and
+  gestures, Captures, Applications (private Firefox/Thunar profiles), Displays, Network
   and VPN, Bluetooth, Audio, Energy, Keyboard and RGB, Apps and startup,
   Services, Privacy, Diagnostics, Performance, and Storage.
 - **Activity and music:** MPRIS player with transport, LRC/TXT lyrics, 5-band
@@ -86,7 +91,10 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
   (24 h and 7 days, cache and offline mode), local calendar with full
   navigation.
 - **Notifications:** notification server, grouping by application, in-memory
-  history, actions, Do Not Disturb, and collapsible system tray.
+  history, Do Not Disturb with per-app exceptions, and collapsible system tray.
+  Clicking the body of a notice runs its primary action, with up to three
+  buttons below. Critical notices pass through Do Not Disturb and do not close on
+  their own.
 
 ### Terminal and CLI
 
@@ -126,23 +134,23 @@ modifying other user sessions, `~/.config/hypr`, or `hyprland.desktop`.
 
 ## Views and gallery
 
-The gallery contains **72 simulated 1920×1080 views at scale 1** generated
+The gallery contains **76 simulated 1920×1080 views at scale 1** generated
 from the current code, over *The Ninth Wave* by Ivan Aivazovsky (public
 domain) and with Phosphor iconography:
 
 - [Interactive HTML gallery](docs/galeria/index.html) — group filters, search,
   keyboard zoom, and Phosphor icon controls.
-- [PDF gallery](docs/galeria/MNTG-galeria.pdf) — 72 pages.
+- [PDF gallery](docs/galeria/MNTG-galeria.pdf) — 76 pages.
 - Individual PNG captures in `assets/screenshots/`.
 
 | Group | Views |
 | --- | --- |
 | Desktop | Bar and desktop, context menu, windows, overview, general dashboard, performance dashboard, tray, volume/brightness OSD, and simultaneous panels |
-| Control | Control center, Wi-Fi, Bluetooth, battery, display/brightness, projection, output selector, and session |
+| Control | Control center, Wi-Fi, Bluetooth, battery, display/brightness, projection, output selector, session, and recording in progress |
 | Launcher | Recents, A–Z, search, app actions, pins and folders, preferences, and the five `>` commands |
-| Activity | Activity and playback, lyrics, equalizer, mixer, calendar, weather, notices, and toast |
+| Activity | Activity and playback, lyrics, equalizer, mixer, calendar, weather, notices, toast, and critical notices |
 | Tools | Gamebar/telemetry, clipboard, emojis, appearance editor, clipboard dialogs, and game profile |
-| Settings · Personal | Appearance, texture, panels, notifications, shortcuts, conflicts, app theme, and Firefox/Thunar profiles |
+| Settings · Personal | Appearance, texture, panels, notifications, shortcuts, conflicts, captures, app theme, and Firefox/Thunar profiles |
 | Settings · Hardware | Displays, network/VPN, connections, Bluetooth, audio, energy, and keyboard/RGB |
 | Settings · System | Apps and startup, autostart, services, privacy, diagnostics, performance, storage, and USB |
 

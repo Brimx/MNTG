@@ -13,7 +13,7 @@ composition and decisions are in [Patterns and decisions](REFERENCIAS.md).
 From this folder, `./preview.sh` runs Qt Quick Test offscreen
 (`tst_preview.qml`, `tst_surface.qml`, `tst_notices.qml`, `tst_tray.qml`,
 `tst_connectivity.qml`, `tst_displays.qml`, and `tst_fixes.qml`) in a temporary directory,
-leaving no captures in the tree. To regenerate the gallery's 71 captures,
+leaving no captures in the tree. To regenerate the gallery's 76 captures,
 run `python3 tools/build_gallery.py` from the repository root.
 `python3 -B test_shell.py` tests Quickshell IPC, Live loading, and the preview,
 plus REC indicator changes through an atomic file. It uses temporary paths and
@@ -34,7 +34,18 @@ real hardware when the session is enabled.
 - Fixed 32 px bar with centered clock, workspaces, REC indicator, status, and
   lock. Workspaces 1 to 5 remain available even when empty. Other active
   numbered workspaces are added when width permits. The clock opens Activity.
-  Notices use a temporary list with no persistence and a Do Not Disturb mode.
+  While recording, REC shows the elapsed time, as do the floating indicator,
+  the Control tile, and the Gamebar button. It comes from `started` in
+  `mntg-recording.json`.
+- Notices use a temporary list with no persistence and a Do Not Disturb mode
+  with per-app exceptions. Clicking the body of a notice runs its primary action
+  (for MNTG notices, opening the screenshot or video), with up to three buttons
+  below. In the center, Enter or Space activate the focused body.
+- A critical notice passes through Do Not Disturb, does not close on its own
+  (dismiss it with ×), and the next one does not cover it. It does not pop up
+  while the screen is locked or another panel is open.
+- Plugging or unplugging the charger immediately shows a notice with the active
+  profile, updated if the profile changes within the next 10 s.
 - Control lets you toggle radios, adjust brightness and audio, mute output and
   microphone, and check battery and profile. Keep-awake, lock, and recording
   depend on optional services. The gear opens [Settings](#mntg-settings).
@@ -54,7 +65,7 @@ The bar and the `desktop` and `drawers` IPC share ScreenState. Available views
 are `control`, `clock` (Activity), `alerts`, `toast` (notice without keyboard),
 `overview`, `clipboard`, `emoji`, `appearance`, `gamebar`, and `launcher`. The
 bar can hide; while recording with the bar hidden, a small clickable REC
-indicator stays on screen. Other drawer-reserved names
+indicator (`RecPill`) with the elapsed time stays on screen. Other drawer-reserved names
 keep state for exclusion tests, with no surface or content yet.
 
 Panels is shared by the lab and Preview. Escape cancels a confirmation,
@@ -422,7 +433,9 @@ Releasing left Super makes Hyprland send `drawers toggle launcher`. The bottom
 by name, alias, keyword, or category. Ctrl+Tab toggles Recents and A–Z. Arrows
 and Enter select and open. Escape goes back by levels.
 
-- Right-click, Shift+F10, or the keyboard Menu key shows open, numbered and
+- With an empty search, ← and → move through pins; ↑ from the first row enters
+  them and ↓ returns to the list. Enter opens the selected pin or folder.
+- Right-click, Ctrl+Enter, Shift+F10, or the Menu key shows open, numbered and
   special workspaces, follow, desktop actions, pins, locations, and recents.
   Show location opens the folder in Thunar, with xdg-open as fallback. The
   path can also be copied. Ambiguous executables show the reason.
@@ -480,15 +493,15 @@ preferences belong to MNTG's private environment.
 |---|---|---|
 | Personal | [Appearance](../assets/screenshots/settings-appearance.png) | Gallery, color modes, palette editing, apply, and undo. Session reduced motion and persistent [texture intensity](../assets/screenshots/settings-texture.png). |
 | | [Panels](../assets/screenshots/settings-panels.png) | Bar visibility, auto-hide with top threshold (`4/6/10/16 px`), unified or island bar compatible with Surface Engine, density, history, preferences, and launcher pin editor. |
-| | [Notifications](../assets/screenshots/settings-notifications.png) | Temporary or indefinite Do Not Disturb, notice duration, and apps allowed through Do Not Disturb (chosen among those that have notified). All persist in `shell.json`; a timed mute keeps its end time across shell restarts. Nothing is shown while locked. [Grouped center](../assets/screenshots/notices.png) with in-memory history (100/25 per app), actions, and [collapsible tray](../assets/screenshots/tray.png) in the bar. |
-| | Shortcuts and gestures | [Gestures](../assets/screenshots/settings-gestures.png) shows five ASCP1200 touchpad zones and gestures configured in Hyprland. Selecting a zone explains its function without running it. Keyboard keeps the filterable query. Capture or typing, [conflict detection](../assets/screenshots/settings-shortcut-conflict.png), and restore for Settings, clipboard, emojis, and Control. Original combinations are reserved for restoring them. |
-| | Captures | Screenshot and recording folders, save or copy only, notice, and automatic editing with swappy. Stored in `capture.json`; `MNTG_SCREENSHOT_DIR` and `MNTG_RECORD_DIR` take precedence. |
+| | [Notifications](../assets/screenshots/settings-notifications.png) | Temporary or indefinite Do Not Disturb, notice duration, and apps allowed through Do Not Disturb (chosen among those that have notified). [Critical](../assets/screenshots/notices-critical.png) notices always pass through, and their [pop-up](../assets/screenshots/notices-critical-toast.png) does not expire. All persist in `shell.json`; a timed mute keeps its end time across shell restarts. Nothing is shown while locked. [Grouped center](../assets/screenshots/notices.png) with in-memory history (100/25 per app), actions, and [collapsible tray](../assets/screenshots/tray.png) in the bar. |
+| | Shortcuts and gestures | [Gestures](../assets/screenshots/settings-gestures.png) shows five ASCP1200 touchpad zones and gestures configured in Hyprland. Selecting a zone explains its function without running it. Keyboard keeps the filterable query. These can be customized, by capture or typing, with [conflict detection](../assets/screenshots/settings-shortcut-conflict.png): Settings, Project, clipboard, emojis, Control, F12, Super+Shift+S (when `hyprpicker` is present), Super+Shift+Alt+S, Super+Alt+O, Super+Shift+C, and Super+Tab. Each can be restored on its own, and **Restore all** asks for confirmation. A lone F key can only replace another F key. Original combinations are reserved for restoring them. |
+| | [Captures](../assets/screenshots/settings-captures.png) | Screenshot and recording folders (typed or with **Choose…**, labeled *Elegir…*), save or copy only, notice, and automatic editing with swappy. Stored in `capture.json`; `MNTG_SCREENSHOT_DIR` and `MNTG_RECORD_DIR` take precedence. |
 | | [Applications](../assets/screenshots/settings-apps-theme.png) | Private profiles for Firefox (`userChrome.css`, `userContent.css`, `user.js`) and Thunar (GTK 3/4 overlay, settings, and private fonts). Enable prepares files; Remove deletes them. Does not touch global GTK/Qt, GSettings, MIME, or shared profiles. |
 | Hardware | [Displays](../assets/screenshots/settings-displays.png) | Interactive map with drag/keyboard, mode, sharp scaling, rotation, mirroring, profiles, and 30 s reversible test countdown. [Project](../assets/screenshots/control-project.png) in Control with four modes. |
 | | [Network and VPN](../assets/screenshots/settings-connectivity.png) | Wi-Fi, Ethernet, saved profiles, and VPN with editing, activation, and confirmed forgetting without exposing secrets; nmtui access with Foot. |
 | | Bluetooth | Radio, manual scan, device detail (pair, trust, alias, block, and confirmed forget), and Audio access. |
 | | [Audio](../assets/screenshots/settings-audio.png) | Session mixer. Ports and profiles through pwvucontrol. |
-| | [Energy](../assets/screenshots/settings-energy.png) | Status, profile query, limit with direct apply and verification read, keep-awake, and lock when available. |
+| | [Energy](../assets/screenshots/settings-energy.png) | Status, profile query, limit with direct apply and verification read, keep-awake, lock, and suspend when available (suspend is disabled while recording). |
 | | [Keyboard and RGB](../assets/screenshots/settings-keyboard.png) | Saved color and brightness. Rainbow only with a compatible provider and access to the control UI. |
 | System | [Apps and startup](../assets/screenshots/settings-startup.png) | Pins, launcher, and launch of private helpers. External XDG entries are shown read-only. |
 | | [Services](../assets/screenshots/settings-services.png) | Start and stop the five available private helpers: authorization (Polkit), Bluetooth media (MPRIS), gestures, monitor watcher (`monitor_watch.py`), and audio inhibitor (`audio_inhibit.py`), avoiding duplicates with already-active `systemd --user` units. `keyd` and portals remain read-only. |
