@@ -16,6 +16,8 @@ Column {
     // Quickshell entrega rutas, file:// o image://; una ruta suelta se resolvería contra el QML.
     readonly property string picture: {
         const raw = notice?.image ?? ""
+        // Un icono va junto al nombre de la app, no como miniatura.
+        if (raw.startsWith("image://icon/")) return ""
         return raw.startsWith("/") ? "file://" + encodeURI(raw).replace(/#/g, "%23").replace(/\?/g, "%3F") : raw
     }
     // No usar visible de un hijo: es la visibilidad efectiva y se quedaría en falso.

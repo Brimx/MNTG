@@ -263,6 +263,26 @@ TestCase {
         power.onBattery = false
         compare(power.sent.length, 1)
     }
+    function test_missing_icon_is_not_a_picture() {
+        store.receive({id:61, appName:"Energía", summary:"Cargador", body:"x", image:"image://icon/no-existe",
+                       actions:[], closed:{connect:() => {}}, dismiss:() => {}, expire:() => {}}, new Date())
+        compare(store.groups[0].icon, "no-existe")
+        demo.sampleData.page = "alerts"
+        wait(120)
+        const thumbnail = findChild(demo.view, "thumbnail-61")
+        verify(!thumbnail || String(thumbnail.source) === "")
+    }
+    function test_rec_pill_steps_aside() {
+        const pill = createTemporaryObject(recPill, demo.view, {session: createTemporaryObject(recSession, suite)})
+        verify(pill.shown && pill.visible)
+        pill.hovered = true
+        wait(4300)
+        verify(pill.shown)
+        pill.hovered = false
+        tryVerify(() => !pill.shown && !pill.visible, 5500)
+        pill.hovered = true
+        tryVerify(() => pill.shown && pill.visible)
+    }
     Component { id: recPill; RecPill {} }
     Component {
         id: recSession

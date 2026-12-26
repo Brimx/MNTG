@@ -4,12 +4,17 @@ QtObject {
     id: store
     property var items: []
     readonly property int count: items.length
+    // notify-send -i llega como image://icon/…, que pinta un damero si el tema no lo tiene.
+    function iconOf(notice): string {
+        const image = notice?.image ?? ""
+        return notice?.appIcon || (image.startsWith("image://icon/") ? image.slice(13).split("?")[0] : "")
+    }
     readonly property var groups: {
         const groups = []
         const byApp = new Map()
         for (const entry of items) {
             const app = entry.notice?.appName?.trim() || qsTr("Sistema")
-            const icon = entry.notice?.appIcon || ""
+            const icon = store.iconOf(entry.notice)
             if (!byApp.has(app)) {
                 const group = {app, icon, entries:[]}
                 groups.push(group)

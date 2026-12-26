@@ -39,7 +39,7 @@ FocusScope {
                 IconImage {
                     id: toastIcon
                     anchors.centerIn: parent; width: 14; height: 14
-                    name: center.latest?.notice?.appIcon ?? ""
+                    name: center.store.iconOf(center.latest?.notice)
                     fillMode: Image.PreserveAspectFit
                 }
                 LabelText {
