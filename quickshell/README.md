@@ -65,7 +65,8 @@ The bar and the `desktop` and `drawers` IPC share ScreenState. Available views
 are `control`, `clock` (Activity), `alerts`, `toast` (notice without keyboard),
 `overview`, `clipboard`, `emoji`, `appearance`, `gamebar`, and `launcher`. The
 bar can hide; while recording with the bar hidden, a small clickable REC
-indicator (`RecPill`) with the elapsed time stays on screen. Other drawer-reserved names
+indicator (`RecPill`) shows the elapsed time, steps aside after 4 s, and returns
+when the pointer reaches the bottom-right corner. Other drawer-reserved names
 keep state for exclusion tests, with no surface or content yet.
 
 Panels is shared by the lab and Preview. Escape cancels a confirmation,
@@ -279,8 +280,10 @@ lock, or fullscreen.
 
 ![Simulated emojis](../assets/screenshots/emoji.png)
 
-Typing filters with fuzzy matches. Ctrl+Left and Ctrl+Right move across
-sections. Arrows change selection. Enter, double click, or Copy places the
+Typing filters with fuzzy matches. In the clipboard, ← and → move across
+sections when the cursor is at the edge of the text; Ctrl+← and Ctrl+→ always do,
+emojis included. Shift+↑↓ or Ctrl+click mark several entries, Ctrl+A marks all,
+Delete asks for confirmation, and Enter removes them. Up and down change selection. Enter, double click, or Copy places the
 entry in the Wayland selection. Pasting is handled by the application. Escape
 cancels a confirmation, clears the filter, or closes the view. In emojis, Load
 more expands the limit in batches of 300. Up to 24 recents are kept.

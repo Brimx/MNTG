@@ -115,7 +115,7 @@ SUITES = (
 )
 
 # Capturas que las pruebas guardan para revisión propia; no forman parte de la galería.
-UNLISTED = {"launcher-pins-keyboard", "notices-default", "rec-pill", "recording-gamebar",
+UNLISTED = {"clipboard-marks", "launcher-pins-keyboard", "notices-default", "rec-pill", "recording-gamebar",
             "settings-notifications-selected", "settings-shortcuts-restore"}
 
 STYLE = """@font-face{font-family:Phosphor;src:url("../../assets/fonts/Phosphor.ttf") format("truetype");font-display:block}

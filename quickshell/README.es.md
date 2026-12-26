@@ -25,7 +25,7 @@ El [supervisor](../sesion/README.es.md) suministra las rutas y el entorno de la 
 
 ## Capas y foco
 
-La barra y los IPC `desktop` y `drawers` comparten ScreenState. Las vistas disponibles son `control`, `clock` (Actividad), `alerts`, `toast` (aviso sin teclado), `overview`, `clipboard`, `emoji`, `appearance`, `gamebar` y `launcher`. La barra admite ocultarse; si se oculta durante una grabación, queda un indicador REC pequeño y pulsable (`RecPill`) con el tiempo transcurrido. El resto de nombres reservados por drawers conservan estado para pruebas de exclusión, sin superficie ni contenido todavía.
+La barra y los IPC `desktop` y `drawers` comparten ScreenState. Las vistas disponibles son `control`, `clock` (Actividad), `alerts`, `toast` (aviso sin teclado), `overview`, `clipboard`, `emoji`, `appearance`, `gamebar` y `launcher`. La barra admite ocultarse; si se oculta durante una grabación, un indicador REC pequeño y pulsable (`RecPill`) muestra el tiempo transcurrido, se aparta a los 4 s y vuelve al llevar el puntero a la esquina inferior derecha. El resto de nombres reservados por drawers conservan estado para pruebas de exclusión, sin superficie ni contenido todavía.
 
 Panels es común al laboratorio y a Preview. Escape cancela una confirmación, deselecciona el dispositivo, vuelve del detalle o cierra. La apertura recorre 8 px en 150 ms salvo movimiento reducido. El cierre libera el teclado inmediatamente. El bloqueo depende del estado publicado por energy.py. La detección de pantalla completa sigue el espacio normal o especial de la salida de la barra.
 
@@ -102,7 +102,7 @@ Ambos selectores aparecen centrados en el borde inferior. Ver vista previa y Ocu
 
 ![Emojis simulados](../assets/screenshots/emoji.png)
 
-Escribir filtra con coincidencias difusas. Ctrl+Izquierda y Ctrl+Derecha recorren secciones. Las flechas cambian la selección. Enter, doble clic o Copiar colocan la entrada en la selección de Wayland. El pegado queda a cargo de la aplicación. Escape cancela una confirmación, limpia el filtro o cierra la vista. En emojis, Cargar más amplía el límite en lotes de 300. Se conservan hasta 24 recientes.
+Escribir filtra con coincidencias difusas. En el portapapeles, ← y → recorren las secciones cuando el cursor está en el borde del texto; Ctrl+← y Ctrl+→ lo hacen siempre, también en emojis. Mayús+↑↓ o Ctrl+clic marcan varias entradas, Ctrl+A las marca todas, Supr pide confirmar y Enter las elimina. Las flechas cambian la selección. Enter, doble clic o Copiar colocan la entrada en la selección de Wayland. El pegado queda a cargo de la aplicación. Escape cancela una confirmación, limpia el filtro o cierra la vista. En emojis, Cargar más amplía el límite en lotes de 300. Se conservan hasta 24 recientes.
 
 En el historial, Abrir requiere una acción explícita sobre un enlace HTTP(S) o una ruta local admitida. La vista de texto llega a 4000 caracteres. Las imágenes de hasta 4 MiB se entregan como datos embebidos sin crear miniaturas en disco. Eliminar y Vaciar historial requieren confirmación separada. Vaciar afecta también a entradas fuera del filtro. Pausar evita guardar nuevas entradas y conserva el historial existente. El máximo de filas limita lo mostrado, no la captura. Ver [almacenamiento y dependencias](../sesion/README.es.md#historial-y-catálogo-privados).
 
