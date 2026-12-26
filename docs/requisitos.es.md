@@ -12,7 +12,7 @@ la memoria local del proyecto; aquí quedan los requisitos funcionales.
 | --- | --- |
 | Sesión | `hyprland` (`start-hyprland`, `hyprctl`), `systemd`, `dbus`, `polkit`, `polkit-gnome` |
 | Shell | `quickshell` (`qs`), `qt6-base`, `qt6-declarative`, `qt6-wayland`, `qt6-svg`, `qt6-imageformats` |
-| Python | `python`, `python-pillow`, `python-libevdev` y `python-gobject` (solo para el respaldo sin `mntg-daemon`) |
+| Python | `python`, `python-pillow`, `python-materialyoucolor`, `python-libevdev` y `python-gobject` (solo para el respaldo sin `mntg-daemon`) |
 | Terminal | `foot`, `fish`, `fastfetch`, `starship`, `btop`, `imagemagick` (opcional para tintar el saludo) |
 | Portapapeles/emojis | `wl-clipboard`, `cliphist`, `noto-fonts-emoji` |
 | Captura | `grim`, `slurp`, `hyprpicker`, `tesseract`, `tesseract-data-eng`, `tesseract-data-spa`, `swappy` (edición), `gpu-screen-recorder` (grabación) |
