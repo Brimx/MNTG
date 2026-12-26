@@ -42,6 +42,7 @@ local function dispatcher(name)
                 return DIRECT[arg]
                     or arg:match("^/usr/bin/python3 %-I .- (%S+)$")
                     or arg:match('^"%$MNTG_DAEMON" media (%S+)$')
+                    or arg:match('^"%$MNTG_DAEMON" volume (%S+)$')
                     or arg:match("call drawers toggle (%w+)$")
                     or arg:match("call desktop (%w+)$")
                     or (arg:find("^hyprctl switchxkblayout") and "layout")

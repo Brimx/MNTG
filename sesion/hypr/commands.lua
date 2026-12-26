@@ -10,9 +10,16 @@ local direct = {
 }
 local media = { next = true, previous = true, ["play-pause"] = true, stop = true }
 
+-- Con mono o ecualizador activos la salida predeterminada es un filtro; mntg-daemon
+-- cambia el volumen de la física y conserva el balance.
+local volume = { ["volume-up"] = true, ["volume-down"] = true, mute = true }
+
 return function(name)
-    if direct[name] then return direct[name] end
     local daemon = os.getenv("MNTG_DAEMON")
+    if volume[name] and daemon and daemon ~= "" then
+        return [["$MNTG_DAEMON" volume ]] .. name
+    end
+    if direct[name] then return direct[name] end
     if media[name] and daemon and daemon ~= "" then
         return [["$MNTG_DAEMON" media ]] .. name
     end

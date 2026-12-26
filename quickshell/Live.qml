@@ -178,11 +178,18 @@ Item {
         }
     }
 
-    readonly property PwNode sink: Pipewire.defaultAudioSink
+    // Con el filtro de mono o ecualizador, el volumen que cuenta es el de la salida física.
+    readonly property PwNode sink: {
+        const node = Pipewire.defaultAudioSink
+        if (!node?.name.startsWith("mntg_effect_")) return node
+        return Pipewire.nodes.values.find(other => other.name === node.nickname) ?? node
+    }
     readonly property PwNode source: Pipewire.defaultAudioSource
     readonly property PwNodeAudio outputAudio: sink?.ready ? sink.audio : null
     readonly property PwNodeAudio inputAudio: source?.ready ? source.audio : null
-    readonly property int volume: outputAudio ? Math.round(outputAudio.volume * 100) : -1
+    readonly property int volume: outputAudio ? Math.round(peak * 100) : -1
+    // El canal más alto, como el mezclador; la media bajaría con el balance.
+    readonly property real peak: Math.max(0, ...(outputAudio?.volumes ?? []))
     readonly property bool muted: outputAudio?.muted ?? false
     readonly property bool micAvailable: inputAudio !== null
     readonly property bool micMuted: inputAudio?.muted ?? false
@@ -462,8 +469,12 @@ Item {
     }
 
     function setVolume(value: real): void {
-        if (outputAudio && Number.isFinite(value))
-            outputAudio.volume = percent(value) / 100;
+        if (!outputAudio || !Number.isFinite(value))
+            return;
+        const levels = outputAudio.volumes;
+        // En el cero exacto se olvidaría el balance; .0045 es inaudible.
+        const next = Math.max(percent(value) / 100, levels.some(level => level !== peak) ? .0045 : 0);
+        outputAudio.volumes = levels.map(level => peak > 0 ? next * level / peak : next);
     }
 
     function setBrightness(value: real): void {

@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str = "Uso: mntg-daemon <serve|energy|energy-call ACCIÓN [DURACIÓN]|record ACCIÓN [PID]|\
-media ACCIÓN|lyrics|monitor-watch|audio-inhibit|gestures|session> [--once]";
+media ACCIÓN|volume ACCIÓN|lyrics|monitor-watch|audio-inhibit|gestures|session> [--once]";
 
 fn run(args: &[String]) -> Result<i32, (&'static str, String)> {
     let env = sys::environment();
@@ -64,6 +64,7 @@ fn run(args: &[String]) -> Result<i32, (&'static str, String)> {
             let limit = recording::STOP_TIMEOUT + std::time::Duration::from_secs(5);
             recording::request(&env, &command.join(" "), limit).map_err(tag("Grabación"))
         }
+        ["volume", action] if actions::is_volume(action) => actions::perform(&env, action).map_err(tag("Volumen")),
         ["media", action] if actions::is_media(action) => actions::perform(&env, action).map_err(tag("Multimedia")),
         _ => return Err(("Uso", USAGE.into())),
     }

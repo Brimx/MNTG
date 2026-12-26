@@ -413,6 +413,9 @@ def _scale_sink_volume(row, value, runner):
     if not peak:
         return set_sink_volume(row["name"], percent, runner)
     volume = percent * 65536 / 100
+    if len(set(levels)) > 1:
+        # En el cero exacto se olvidaría el balance; 300 de 65536 es inaudible.
+        volume = max(volume, 300)
     runner(["pactl", "set-sink-volume", row["name"],
             *(str(round(volume * level / peak)) for level in levels)])
 
@@ -514,6 +517,7 @@ def handle(req, env=None):
         with effects.locked():
             try:
                 effects.recover()
+                effects.fold_volume()
                 _perform(req, runner, effects)
             except audio_effects.ERRORS as exc:
                 error = _error_text(exc)

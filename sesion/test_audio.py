@@ -378,8 +378,38 @@ class EffectsTest(unittest.TestCase):
         self.assertIn("error", self.handle("effects", mono=True, bands=list(audio_effects.FLAT)))
         self.assertFalse(self.runner.processes)
 
+    def test_volume_and_balance_set_on_the_filter_move_to_the_output(self):
+        self.assertNotIn("error", self.handle("effects", mono=True, bands=[0] * 5))
+        name = self.runner.default_sink
+        self.assertIn(["pactl", "set-sink-volume", name, "100%"], self.runner.calls)
+        private = next(row for row in self.runner.sinks if row["name"] == name)
+        output = next(row for row in self.runner.sinks if row["name"] == "alsa_output.speakers")
+        output["volume"] = {channel: {"value": 46530} for channel in ("front-left", "front-right")}
+        private["volume"] = {"front-left": {"value": 65536}, "front-right": {"value": 36045}}
+        private["mute"] = True
+        self.runner.calls.clear()
+        self.assertNotIn("error", self.handle("status"))
+        self.assertIn(["pactl", "set-sink-volume", "alsa_output.speakers", "46530", "25592"], self.runner.calls)
+        self.assertIn(["pactl", "set-sink-volume", name, "100%"], self.runner.calls)
+        self.assertIn(["pactl", "set-sink-mute", "alsa_output.speakers", "1"], self.runner.calls)
+        self.assertIn(["pactl", "set-sink-mute", name, "0"], self.runner.calls)
+        # Neutro: no se toca nada más.
+        private["volume"] = {channel: {"value": 65536} for channel in ("front-left", "front-right")}
+        private["mute"] = False
+        self.runner.calls.clear()
+        self.handle("status")
+        self.assertFalse([call for call in self.runner.calls if call[1:2] == ["set-sink-volume"]])
+
+    def test_balance_survives_volume_zero(self):
+        self.handle("balance", target=67, value=0.75)
+        self.runner.calls.clear()
+        self.handle("sinkVolume", target=67, value=0)
+        levels = next(call[3:] for call in self.runner.calls if call[1] == "set-sink-volume")
+        self.assertEqual(max(map(int, levels)), 300)
+        self.assertLess(min(map(int, levels)), 200)
+
     def test_graph_has_two_identical_mono_sums_and_five_filters_per_channel(self):
-        record = {"id": "0", "mono": True, "bands": [1, 2, 3, 4, 5], "targetSerial": "670"}
+        record = {"id": "0", "mono": True, "bands": [1, 2, 3, 4, 5], "targetSerial": "670", "target": "alsa"}
         args = audio_effects.filter_config(record)["context.modules"][-1]["args"]
         self.assertEqual(args["playback.props"]["target.object"], "670")
         self.assertTrue(args["playback.props"]["node.dont-fallback"])

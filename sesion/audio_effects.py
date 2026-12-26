@@ -19,6 +19,7 @@ import uuid
 
 FREQUENCIES = (60, 250, 1000, 4000, 12000)
 FLAT = (0,) * len(FREQUENCIES)
+UNITY = 65536
 CHANNELS = {"front-left", "front-right"}
 DEFAULT_KEY = "default.configured.audio.sink"
 FILTER_MODULE = "libpipewire-module-filter-chain"
@@ -85,7 +86,8 @@ def filter_config(record):
             {"name": FILTER_MODULE, "args": {
                 "node.description": "Efectos de MNTG", "filter.graph": graph,
                 "audio.channels": 2, "audio.position": ["FL", "FR"],
-                "capture.props": {"node.name": _sink_name(record),
+                # Quickshell localiza por node.nick la salida física que gobierna el volumen.
+                "capture.props": {"node.name": _sink_name(record), "node.nick": record["target"],
                                   "media.class": "Audio/Sink", "node.virtual": True,
                                   "priority.session": 0},
                 "playback.props": {"node.name": _output_name(record),
@@ -367,6 +369,32 @@ class Effects:
     def is_private(self, name):
         return any(_sink_name(record) == name for record in self.records)
 
+    def fold_volume(self):
+        """Pasa a la salida física lo que otra aplicación cambie en el volumen del filtro.
+
+        El filtro mezcla a mono después de su propio volumen: un balance puesto ahí se
+        perdería, y todo se perdería al recrearlo.
+        """
+        active = self.state["active"]
+        if not active:
+            return
+        sinks = {row.get("name"): row for row in self.list("sinks")}
+        source, target = sinks.get(_sink_name(active)), sinks.get(active["target"])
+        if not source or not target:
+            return
+        mine, theirs = ({channel: value.get("value") for channel, value in (row.get("volume") or {}).items()}
+                        for row in (source, target))
+        if set(mine) != CHANNELS or set(theirs) != CHANNELS:
+            return
+        if any(value != UNITY for value in mine.values()):
+            channels = target["channel_map"].split(",") if target.get("channel_map") else list(theirs)
+            self.run(["pactl", "set-sink-volume", target["name"],
+                      *(str(min(UNITY, round(theirs[channel] * mine[channel] / UNITY))) for channel in channels)])
+            self.run(["pactl", "set-sink-volume", source["name"], "100%"])
+        if source.get("mute"):
+            self.run(["pactl", "set-sink-mute", target["name"], "1"])
+            self.run(["pactl", "set-sink-mute", source["name"], "0"])
+
     def route_for(self, name, row):
         active = self.state["active"]
         if (active and name == active["target"] and self.graph().linked(active)
@@ -514,6 +542,8 @@ class Effects:
             destination = self._pactl_sink(_sink_name(record))
             if not destination:
                 raise RuntimeError("PipeWire retiró el filtro antes de cambiar el destino")
+            # Neutro: el volumen y el balance siguen en la salida física.
+            self.run(["pactl", "set-sink-volume", destination["name"], "100%"])
             record["routed"] = True
             self._save()
             self._default(destination["name"])

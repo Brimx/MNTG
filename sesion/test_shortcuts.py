@@ -99,7 +99,9 @@ end
 local shot, shot_flags = press("F12")
 assert(shot.args == prefix .. "screenshot" and not shot_flags.locked)
 local volume, volume_flags = press("XF86AudioRaiseVolume")
-assert(volume.args == "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+")
+local has_daemon = (os.getenv("MNTG_DAEMON") or "") ~= ""
+assert(volume.args == (has_daemon and [["$MNTG_DAEMON" volume volume-up]]
+    or "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"))
 assert(volume_flags.locked and volume_flags.repeating)
 local player, player_flags = press("XF86AudioPlay")
 local daemon = os.getenv("MNTG_DAEMON")
@@ -114,7 +116,7 @@ special = { name = "special:music" }
 dispatched = {}
 gestures["3:down"].action()
 assert(#dispatched == 1 and dispatched[1].args == "music")
-for key, expected in pairs({ ["4:down"] = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+for key, expected in pairs({ ["4:down"] = has_daemon and [["$MNTG_DAEMON" volume mute]] or "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
                              ["3:left"] = media .. "previous", ["3:right"] = media .. "next" }) do
     dispatched = {}
     gestures[key].action()
@@ -181,6 +183,13 @@ class AtajosTest(unittest.TestCase):
                                              text=True, cwd=Path(__file__).resolve().parent,
                                              env={"NAME": name}, timeout=5)
             self.assertEqual(output.strip().split(), argv)
+
+    def test_volume_goes_through_the_daemon_when_present(self):
+        script = 'package.path="hypr/?.lua"; local c=require("commands"); print(c("volume-up")); print(c("mic-mute"))'
+        output = subprocess.check_output(["/usr/bin/lua", "-e", script], text=True, timeout=5,
+                                         cwd=Path(__file__).resolve().parent, env={"MNTG_DAEMON": "/x"})
+        self.assertEqual(output.splitlines()[0], '"$MNTG_DAEMON" volume volume-up')
+        self.assertTrue(output.splitlines()[1].startswith("wpctl "))
 
     def test_lab(self):
         self.run_lua(MNTG_LAB="1", MNTG_SHELL="/tmp/mntg/quickshell")
