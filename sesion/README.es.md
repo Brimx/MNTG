@@ -68,7 +68,8 @@ BlueZ, UPower/sysfs y Power Profiles Daemon.
   binario no arranca. `hosts.py` los supervisa y activa `pickers.py` bajo demanda.
 - Volumen, silencio y brillo ejecutan `wpctl` y `brightnessctl` directamente
   (`hypr/commands.lua`); las teclas multimedia usan `mntg-daemon media`.
-- Para recompilar: `cargo build --release` en `daemon/` y copiar
+- Para recompilar: `RUSTFLAGS="--remap-path-prefix=$HOME=/build" cargo build --release`
+  en `daemon/` (así el binario no guarda rutas personales) y copiar
   `target/release/mntg-daemon` a `bin/`.
 - En la sesión normal se reutiliza el bus D-Bus del usuario y se actualiza el
   entorno de activación con las variables gráficas de MNTG. En `lab` se crea un

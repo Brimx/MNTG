@@ -69,7 +69,8 @@ NetworkManager, BlueZ, UPower/sysfs, and Power Profiles Daemon.
   demand.
 - Volume, mute, and brightness run `wpctl` and `brightnessctl` directly
   (`hypr/commands.lua`); media keys use `mntg-daemon media`.
-- To rebuild: `cargo build --release` in `daemon/` and copy
+- To rebuild: `RUSTFLAGS="--remap-path-prefix=$HOME=/build" cargo build --release`
+  in `daemon/` (keeps personal paths out of the binary) and copy
   `target/release/mntg-daemon` to `bin/`.
 - The normal session reuses the user's D-Bus bus and updates the activation
   environment with MNTG's graphics variables. In `lab`, a private bus is
