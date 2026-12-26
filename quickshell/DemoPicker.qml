@@ -221,7 +221,7 @@ Item {
         } else {
             lastAction = req.action
             if (req.action === "settings") { recording = req.enabled; limit = req.maxRows }
-            if (req.action === "delete" && req.confirm) clips = clips.filter(c => c.id !== req.id)
+            if (req.action === "delete" && req.confirm) clips = clips.filter(c => !(req.ids ?? [req.id]).includes(c.id))
             if (req.action === "wipe" && req.confirm) clips = []
             result(req, {})
         }

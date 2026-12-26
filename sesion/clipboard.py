@@ -400,6 +400,15 @@ def handle(request, env=None):
         return {}
     if action not in ("copy", "delete", "edit", "open", "preview"):
         raise ValueError("Acción de portapapeles desconocida")
+    batch = request.get("ids") if action == "delete" else None
+    if batch is not None:
+        if not isinstance(batch, list) or not batch:
+            raise ValueError("Selección de portapapeles inválida")
+        wanted = {_identifier(item) for item in batch}
+        # Las que ya no existan se ignoran: el resultado pedido es el mismo.
+        delete([item for item in list_entries(env, limit=CLIPHIST_MAX_ITEMS, runner=_run)
+                if item["id"] in wanted], env, runner=_run)
+        return {}
     identifier = _identifier(request.get("id"))
     entries = list_entries(env, limit=CLIPHIST_MAX_ITEMS, runner=_run)
     entry = next((item for item in entries if item["id"] == identifier), None)

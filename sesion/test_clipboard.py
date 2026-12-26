@@ -182,6 +182,17 @@ class PortapapelesTest(unittest.TestCase):
             self.assertEqual(clipboard.handle({"action": "wipe", "confirm": True}, self.env), {})
             self.assertEqual(clipboard.handle({"action": "list"}, self.env)["items"], [])
 
+    def test_handle_deletes_several_entries_at_once(self):
+        with patch.object(clipboard, "_run", self.runner):
+            for ids in ([], "41", [0], ["x"]):
+                with self.assertRaises(ValueError):
+                    clipboard.handle({"action": "delete", "ids": ids, "confirm": True}, self.env)
+            with self.assertRaisesRegex(ValueError, "confirmación"):
+                clipboard.handle({"action": "delete", "ids": [41]}, self.env)
+            self.assertEqual(clipboard.handle({"action": "delete", "ids": [41, 43, 999], "confirm": True}, self.env), {})
+            left = clipboard.handle({"action": "list"}, self.env)["items"]
+        self.assertEqual([item["id"] for item in left], [42, 40])
+
     def test_handle_opens_only_decoded_http_links_and_safe_paths(self):
         file = self.root / "archivo con espacios.txt"
         file.touch()

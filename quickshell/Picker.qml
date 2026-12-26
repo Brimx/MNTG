@@ -24,6 +24,21 @@ FocusScope {
     property int total: 0
     property int limit: 300
     property int serial: 0
+    // Entradas marcadas para eliminar juntas.
+    property var marks: []
+    readonly property var doomed: marks.length ? marks : selected ? [selected.id] : []
+    function mark(id, on = !marks.includes(id)) {
+        if (emoji || pending || id === undefined) return
+        marks = marks.filter(other => other !== id).concat(on ? [id] : [])
+    }
+    function moveTo(index) {
+        grid.currentIndex = Math.min(grid.count - 1, Math.max(0, index))
+        grid.positionViewAtIndex(grid.currentIndex, GridView.Contain)
+    }
+    function stepSection(delta) {
+        const at = sections.findIndex(s => s.id === section)
+        choose(sections[(at + delta + sections.length) % sections.length].id)
+    }
     property bool recording: true
     property int maxRows: 150
     property bool pending: false
@@ -55,7 +70,7 @@ FocusScope {
         ++serial
         debounce.stop()
         preview.stop()
-        if (reset) { limit = 300; items = []; total = 0; detail = {} }
+        if (reset) { limit = 300; items = []; total = 0; detail = {}; marks = [] }
         pending = true
         ask("list", {section, query: filter.text, limit})
     }
@@ -85,6 +100,7 @@ FocusScope {
     function back() {
         if (committing) return
         if (dialog) { dialog = ""; filter.forceActiveFocus() }
+        else if (marks.length) marks = []
         else if (filter.text) { filter.clear(); reload() }
         else dismiss()
     }
@@ -93,7 +109,8 @@ FocusScope {
         editLimit.text = String(maxRows)
         editCapture.checked = recording
         dialog = name
-        cancel.forceActiveFocus(Qt.TabFocusReason)
+        // Eliminar lo elegido se confirma con otro Enter; vaciar todo exige ir al botón.
+        ;(name === "delete" ? confirmButton : cancel).forceActiveFocus(Qt.TabFocusReason)
     }
     function respond(req, data) {
         if (req.serial !== serial || req.kind !== kind) return
@@ -151,7 +168,7 @@ FocusScope {
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 12
             LabelText {
                 height: 32; color: Ink.ink; font.family: Ink.mono.name; font.pixelSize: 12
-                text: !root.emoji && !root.recording ? qsTr("Captura pausada") : root.total + qsTr(" resultados")
+                text: !root.emoji && !root.recording ? qsTr("Captura pausada") : root.marks.length ? qsTr("%1 marcadas").arg(root.marks.length) : root.total + qsTr(" resultados")
             }
             Tap {
                 objectName: "togglePreview"
@@ -211,10 +228,15 @@ FocusScope {
                 required property var modelData
                 required property int index
                 readonly property bool active: index === grid.currentIndex
+                readonly property bool marked: root.marks.includes(modelData.id)
                 width: grid.cellWidth - 4; height: grid.cellHeight - 4
                 color: active ? "#253650" : hover.hovered ? Ink.tile : Ink.panel
                 border.color: active ? Ink.accent : Ink.line
                 Behavior on color { ColorAnimation { duration: Ink.motion } }
+                Rectangle {
+                    visible: cell.marked
+                    width: Ink.selectionBarWidth; height: parent.height; color: Ink.alert
+                }
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.label ?? modelData.title ?? ""
                 Accessible.selected: active
@@ -224,8 +246,8 @@ FocusScope {
                     font.family: cell.modelData.font || Ink.regular.name; font.pixelSize: 25
                 }
                 LabelText {
-                    visible: !root.emoji; x: 12; y: 5; height: 17; color: cell.active ? Ink.accent : Ink.muted
-                    font.family: Ink.mono.name; font.pixelSize: 11; text: cell.modelData.title ?? ""
+                    visible: !root.emoji; x: 12; y: 5; height: 17; color: cell.marked ? Ink.alert : cell.active ? Ink.accent : Ink.muted
+                    font.family: Ink.mono.name; font.pixelSize: 11; text: (cell.modelData.title ?? "") + (cell.marked ? qsTr("  ·  marcada") : "")
                 }
                 LabelText {
                     visible: !root.emoji; x: 12; y: 22; height: 22; width: parent.width - 24
@@ -234,7 +256,11 @@ FocusScope {
                 }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: { grid.currentIndex = cell.index; filter.forceActiveFocus() }
+                    onClicked: mouse => {
+                        if (mouse.modifiers & Qt.ControlModifier) root.mark(cell.modelData.id)
+                        grid.currentIndex = cell.index
+                        filter.forceActiveFocus()
+                    }
                     onDoubleClicked: root.copySelected()
                 }
             }
@@ -299,7 +325,8 @@ FocusScope {
                 }
                 Tap {
                     objectName: "delete"; visible: !root.emoji && !!root.selected
-                    compact: true; outlined: true; text: qsTr("Eliminar"); onClicked: root.showDialog("delete")
+                    compact: true; outlined: true; hint: qsTr("Supr · Mayús+↑↓ o Ctrl+clic para marcar varias")
+                    text: root.marks.length ? qsTr("Eliminar (%1)").arg(root.marks.length) : qsTr("Eliminar"); onClicked: root.showDialog("delete")
                 }
                 Tap {
                     objectName: "more"; visible: root.emoji && root.items.length < root.total
@@ -330,17 +357,27 @@ FocusScope {
                 onAccepted: root.copySelected()
                 Keys.onPressed: event => {
                     const k = event.key
+                    const shift = event.modifiers & Qt.ShiftModifier, ctrl = event.modifiers & Qt.ControlModifier
+                    // Las flechas y Supr solo dejan el texto cuando ya no tienen nada que hacer en él.
+                    const atEnd = !filter.selectedText && filter.cursorPosition === filter.length
+                    const atStart = !filter.selectedText && filter.cursorPosition === 0
                     if (k === Qt.Key_Escape) root.back()
                     else if (k === Qt.Key_E && (event.modifiers & Qt.ControlModifier) && root.selected?.image)
                         root.editSelected()
-                    else if (k === Qt.Key_Delete && (event.modifiers & Qt.ControlModifier) && !root.emoji && root.selected)
+                    else if (k === Qt.Key_Delete && (ctrl || atEnd) && !root.emoji && root.selected)
                         root.showDialog("delete")
-                    else if ((event.modifiers & Qt.ControlModifier) && (k === Qt.Key_Left || k === Qt.Key_Right) && tabs.count) {
-                        root.choose(root.sections[(tabs.currentIndex + (k === Qt.Key_Right ? 1 : -1) + tabs.count) % tabs.count].id)
+                    else if (k === Qt.Key_A && ctrl && !filter.text && !root.emoji && !root.pending)
+                        root.marks = root.marks.length === root.items.length ? [] : root.items.map(item => item.id)
+                    else if (tabs.count && !shift && (k === Qt.Key_Right && (ctrl || (!root.emoji && atEnd))
+                             || k === Qt.Key_Left && (ctrl || (!root.emoji && atStart))))
+                        root.stepSection(k === Qt.Key_Right ? 1 : -1)
+                    else if (shift && !root.emoji && root.selected && (k === Qt.Key_Up || k === Qt.Key_Down)) {
+                        root.mark(root.selected.id, true)
+                        root.moveTo(grid.currentIndex + (k === Qt.Key_Down ? 1 : -1))
+                        root.mark(root.selected.id, true)
                     } else if (k === Qt.Key_Up || k === Qt.Key_Down || (root.emoji && (k === Qt.Key_Left || k === Qt.Key_Right))) {
                         const delta = k === Qt.Key_Up ? -grid.columns : k === Qt.Key_Down ? grid.columns : k === Qt.Key_Right ? 1 : -1
-                        grid.currentIndex = Math.min(grid.count-1, Math.max(0, grid.currentIndex + delta))
-                        grid.positionViewAtIndex(grid.currentIndex, GridView.Contain)
+                        root.moveTo(grid.currentIndex + delta)
                     } else return
                     event.accepted = true
                 }
@@ -378,12 +415,14 @@ FocusScope {
                 LabelText {
                     font.family: Ink.notch.name; font.pixelSize: 21
                     text: root.dialog === "settings" ? qsTr("Historial privado") :
-                        root.dialog === "wipe" ? qsTr("¿Vaciar todo el historial?") : qsTr("¿Eliminar esta entrada?")
+                        root.dialog === "wipe" ? qsTr("¿Vaciar todo el historial?") :
+                        root.doomed.length > 1 ? qsTr("¿Eliminar %1 entradas?").arg(root.doomed.length) : qsTr("¿Eliminar esta entrada?")
                 }
                 LabelText {
                     width: parent.width; wrapMode: Text.Wrap; color: Ink.muted
                     text: root.dialog === "settings" ? qsTr("Pausar detiene las nuevas capturas. El límite solo cambia cuántas entradas se muestran.") :
                         root.dialog === "wipe" ? qsTr("Incluye las entradas ocultas por filtros y por el límite. Esta acción es irreversible.") :
+                        root.doomed.length > 1 ? qsTr("Se quitarán del historial de MNTG. Esta acción es irreversible.") :
                         qsTr("Se quitará del historial de MNTG. Esta acción es irreversible.")
                 }
                 Row {
@@ -407,12 +446,14 @@ FocusScope {
                     spacing: 10
                     Tap { id: cancel; objectName: "cancel"; outlined: true; text: qsTr("Cancelar"); onClicked: root.back() }
                     Tap {
-                        objectName: "confirm"; outlined: true
+                        id: confirmButton; objectName: "confirm"; outlined: true
+                        Keys.onReturnPressed: clicked()
+                        Keys.onEnterPressed: clicked()
                         enabled: !root.committing && (root.dialog !== "settings" || editLimit.acceptableInput)
                         tint: root.dialog === "settings" ? Ink.paper : Ink.alert
-                        text: root.dialog === "settings" ? qsTr("Guardar") : root.dialog === "wipe" ? qsTr("Vaciar historial") : qsTr("Eliminar entrada")
+                        text: root.dialog === "settings" ? qsTr("Guardar") : root.dialog === "wipe" ? qsTr("Vaciar historial") : root.doomed.length > 1 ? qsTr("Eliminar entradas") : qsTr("Eliminar entrada")
                         onClicked: root.ask(root.dialog, root.dialog === "settings" ?
-                            {enabled:editCapture.checked, maxRows:Number(editLimit.text)} : {confirm:true, id:root.selected?.id})
+                            {enabled:editCapture.checked, maxRows:Number(editLimit.text)} : root.dialog === "delete" ? {confirm:true, ids:root.doomed} : {confirm:true})
                     }
                 }
             }
