@@ -324,35 +324,36 @@ Item {
         }
     }
 
-    function link(kind: string, key: string, secret: string): void {
+    // false: hay otra operación en curso y la petición no se usó.
+    function link(kind: string, key: string, secret: string): bool {
         if (kind !== "wifi" && kind !== "bt")
-            return;
+            return true;
         if (menuState.pendingKind !== "")
-            return;
+            return false;
 
         const entries = kind === "wifi" ? menuState.wifiEntries : menuState.btEntries;
         const selected = entries.find(entry => entry.row.key === key);
         if (!selected) {
             menuState.message = kind === "wifi" ? "La red ya no está disponible."
                                                : "El dispositivo ya no está disponible.";
-            return;
+            return true;
         }
         if (selected.row.unsupported) {
             menuState.message = kind === "wifi" ? "Este tipo de seguridad requiere un perfil de red."
                                                : "El dispositivo está bloqueado.";
-            return;
+            return true;
         }
         const connecting = !selected.row.connected;
         const target = selected.target;
         const needsSecret = kind === "wifi" && connecting && !selected.row.known && selected.row.secured;
         if (needsSecret && !secret) {
             menuState.message = "Introduce la contraseña de la red.";
-            return;
+            return true;
         }
         if (kind === "wifi" ? target.stateChanging
             : target.state === BluetoothDeviceState.Connecting || target.state === BluetoothDeviceState.Disconnecting) {
             menuState.message = "Ya hay una operación en curso.";
-            return;
+            return false;
         }
         if (kind === "bt" && connecting && !selected.row.known) {
             stopScan();
@@ -362,7 +363,7 @@ Item {
                 blueman.startedSuccessfully = false;
                 blueman.running = true;
             }
-            return;
+            return true;
         }
 
         menuState.pendingKind = kind;
@@ -376,6 +377,7 @@ Item {
             target.connectWithPsk(secret);
         else
             target.connect();
+        return true;
     }
 
     onWifiOnChanged: {

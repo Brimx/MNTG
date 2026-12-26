@@ -78,6 +78,10 @@ FocusScope {
         if (!selected || pending || dialog) return
         ask("copy", emoji ? {char:selected.c} : {id:selected.id})
     }
+    function editSelected() {
+        if (!selected?.image || emoji || pending || dialog) return
+        ask("edit", {id:selected.id})
+    }
     function back() {
         if (committing) return
         if (dialog) { dialog = ""; filter.forceActiveFocus() }
@@ -113,7 +117,7 @@ FocusScope {
             tabs.positionViewAtIndex(tabs.currentIndex, ListView.Contain)
         } else if (req.action === "preview") {
             if (showPreview && selected?.id === req.id) detail = data
-        } else if (req.action === "copy" || req.action === "open") dismiss()
+        } else if (["copy", "open", "edit"].includes(req.action)) dismiss()
         else { dialog = ""; reload(); filter.forceActiveFocus() }
     }
     Component.onCompleted: { ready = true; start() }
@@ -289,6 +293,11 @@ FocusScope {
                     text: qsTr("Abrir"); onClicked: root.ask("open", {id:root.selected.id})
                 }
                 Tap {
+                    objectName: "edit"; visible: !root.emoji && !!root.selected?.image
+                    enabled: !root.pending; compact: true; outlined: true
+                    text: qsTr("Editar"); hint: qsTr("Editar imagen · Ctrl+E"); onClicked: root.editSelected()
+                }
+                Tap {
                     objectName: "delete"; visible: !root.emoji && !!root.selected
                     compact: true; outlined: true; text: qsTr("Eliminar"); onClicked: root.showDialog("delete")
                 }
@@ -322,6 +331,8 @@ FocusScope {
                 Keys.onPressed: event => {
                     const k = event.key
                     if (k === Qt.Key_Escape) root.back()
+                    else if (k === Qt.Key_E && (event.modifiers & Qt.ControlModifier) && root.selected?.image)
+                        root.editSelected()
                     else if (k === Qt.Key_Delete && (event.modifiers & Qt.ControlModifier) && !root.emoji && root.selected)
                         root.showDialog("delete")
                     else if ((event.modifiers & Qt.ControlModifier) && (k === Qt.Key_Left || k === Qt.Key_Right) && tabs.count) {

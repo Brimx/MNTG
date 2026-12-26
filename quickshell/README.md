@@ -12,7 +12,7 @@ composition and decisions are in [Patterns and decisions](REFERENCIAS.md).
 
 From this folder, `./preview.sh` runs Qt Quick Test offscreen
 (`tst_preview.qml`, `tst_surface.qml`, `tst_notices.qml`, `tst_tray.qml`,
-`tst_connectivity.qml`, and `tst_displays.qml`) in a temporary directory,
+`tst_connectivity.qml`, `tst_displays.qml`, and `tst_fixes.qml`) in a temporary directory,
 leaving no captures in the tree. To regenerate the gallery's 71 captures,
 run `python3 tools/build_gallery.py` from the repository root.
 `python3 -B test_shell.py` tests Quickshell IPC, Live loading, and the preview,
@@ -38,8 +38,9 @@ real hardware when the session is enabled.
 - Control lets you toggle radios, adjust brightness and audio, mute output and
   microphone, and check battery and profile. Keep-awake, lock, and recording
   depend on optional services. The gear opens [Settings](#mntg-settings).
-  Session groups the four icons in a column; `Ctrl+Alt+Del` opens its panel
-  directly, and log out, restart, and shut down act on the first click.
+  Session groups lock, suspend, log out, restart, and shut down in a column,
+  each with icon and name;
+  `Ctrl+Alt+Del` opens its panel directly, and each acts on the first click.
 - The first bar uses the default output. Per-monitor bars, mixed scaling, layer
   focus, device testing, and service recovery are still pending. The wave
   background exists only in Preview.qml.
@@ -52,7 +53,8 @@ real hardware when the session is enabled.
 The bar and the `desktop` and `drawers` IPC share ScreenState. Available views
 are `control`, `clock` (Activity), `alerts`, `toast` (notice without keyboard),
 `overview`, `clipboard`, `emoji`, `appearance`, `gamebar`, and `launcher`. The
-bar can hide, giving REC priority while recording. Other drawer-reserved names
+bar can hide; while recording with the bar hidden, a small clickable REC
+indicator stays on screen. Other drawer-reserved names
 keep state for exclusion tests, with no surface or content yet.
 
 Panels is shared by the lab and Preview. Escape cancels a confirmation,
@@ -464,6 +466,10 @@ audio, and display details have a shortcut to their page. MNTG IPC offers
 `$XDG_CONFIG_HOME/mntg/settings-window.json`. On lock the window closes and
 drafts are discarded without applying.
 
+Pages share a centered column (up to 900 units; 1280 for Appearance,
+Displays, Performance, and Storage) with titled sections. Shortcuts are listed
+one per row, grouped by category.
+
 Ctrl+F searches by option or synonym. Arrows and Enter open the result. Back
 and Alt+← return from details and traverse section history in the wide window.
 Escape goes back or closes. Reducing width below 860 logical units alternates
@@ -474,8 +480,9 @@ preferences belong to MNTG's private environment.
 |---|---|---|
 | Personal | [Appearance](../assets/screenshots/settings-appearance.png) | Gallery, color modes, palette editing, apply, and undo. Session reduced motion and persistent [texture intensity](../assets/screenshots/settings-texture.png). |
 | | [Panels](../assets/screenshots/settings-panels.png) | Bar visibility, auto-hide with top threshold (`4/6/10/16 px`), unified or island bar compatible with Surface Engine, density, history, preferences, and launcher pin editor. |
-| | [Notifications](../assets/screenshots/settings-notifications.png) | Temporary or indefinite Do Not Disturb and notice duration for the session. [Grouped center](../assets/screenshots/notices.png) with in-memory history (100/25 per app), actions, and [collapsible tray](../assets/screenshots/tray.png) in the bar. |
+| | [Notifications](../assets/screenshots/settings-notifications.png) | Temporary or indefinite Do Not Disturb, notice duration, and apps allowed through Do Not Disturb (chosen among those that have notified). All persist in `shell.json`; a timed mute keeps its end time across shell restarts. Nothing is shown while locked. [Grouped center](../assets/screenshots/notices.png) with in-memory history (100/25 per app), actions, and [collapsible tray](../assets/screenshots/tray.png) in the bar. |
 | | Shortcuts and gestures | [Gestures](../assets/screenshots/settings-gestures.png) shows five ASCP1200 touchpad zones and gestures configured in Hyprland. Selecting a zone explains its function without running it. Keyboard keeps the filterable query. Capture or typing, [conflict detection](../assets/screenshots/settings-shortcut-conflict.png), and restore for Settings, clipboard, emojis, and Control. Original combinations are reserved for restoring them. |
+| | Captures | Screenshot and recording folders, save or copy only, notice, and automatic editing with swappy. Stored in `capture.json`; `MNTG_SCREENSHOT_DIR` and `MNTG_RECORD_DIR` take precedence. |
 | | [Applications](../assets/screenshots/settings-apps-theme.png) | Private profiles for Firefox (`userChrome.css`, `userContent.css`, `user.js`) and Thunar (GTK 3/4 overlay, settings, and private fonts). Enable prepares files; Remove deletes them. Does not touch global GTK/Qt, GSettings, MIME, or shared profiles. |
 | Hardware | [Displays](../assets/screenshots/settings-displays.png) | Interactive map with drag/keyboard, mode, sharp scaling, rotation, mirroring, profiles, and 30 s reversible test countdown. [Project](../assets/screenshots/control-project.png) in Control with four modes. |
 | | [Network and VPN](../assets/screenshots/settings-connectivity.png) | Wi-Fi, Ethernet, saved profiles, and VPN with editing, activation, and confirmed forgetting without exposing secrets; nmtui access with Foot. |
@@ -490,7 +497,7 @@ preferences belong to MNTG's private environment.
 | | [Performance](../assets/screenshots/settings-performance.png) | CPU, RAM, network, temperatures, GPU, battery, root, activity, and processes by memory. Direct `/proc` and `/sys` read; automatic query after 1 s idle while the view is visible, shared pause, interface selector, and charts of the last 60 CPU, RAM, and GPU reads. Gaps indicate pauses or missing data. |
 | | [Storage](../assets/screenshots/settings-storage.png) | Disk and partition selector, usage, free and available space. [Mount, unmount, and eject](../assets/screenshots/settings-storage-usb.png) with confirmation and fresh identity check. UDisks events and backup query every 30 s while the panel is visible. |
 
-From quickshell, `python3 -B test_settings_ui.py` traverses the 17 pages and
+From quickshell, `python3 -B test_settings_ui.py` traverses the 18 pages and
 tests Control, drafts, keyboard, lock, system metrics, private app profiles, and
 narrow layouts in Qt offscreen. Captures use simulated data.
 `python3 -B test_shell.py` tests IPC with temporary paths. Focus and geometry

@@ -23,6 +23,8 @@ function move(order, folder, from, to) {
 function remove(order, folder, index) {
     const next = copy(order)
     items(next, folder).splice(index, 1)
+    if (folder >= 0 && !next[folder].apps.length)
+        next.splice(folder, 1)
     return next
 }
 
@@ -60,5 +62,7 @@ function moveOut(order, folder, index) {
     const next = copy(order)
     const id = next[folder].apps.splice(index, 1)[0]
     next.splice(folder + 1, 0, app(id))
+    if (!next[folder].apps.length)
+        next.splice(folder, 1)
     return next
 }

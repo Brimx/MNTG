@@ -22,8 +22,13 @@ DashStats 1.0 DashStats.qml
 CalendarPane 1.0 CalendarPane.qml
 NoticeCenter 1.0 NoticeCenter.qml
 NoticeStore 1.0 NoticeStore.qml
+NoticePolicy 1.0 NoticePolicy.qml
 NoticeCard 1.0 NoticeCard.qml
 PowerToast 1.0 PowerToast.qml
+PowerNotice 1.0 PowerNotice.qml
+ToastTimer 1.0 ToastTimer.qml
+RecPill 1.0 RecPill.qml
+RecIndicator 1.0 RecIndicator.qml
 DesktopMenu 1.0 DesktopMenu.qml
 WindowPreferences 1.0 WindowPreferences.qml
 WeatherPane 1.0 WeatherPane.qml
@@ -91,6 +96,10 @@ SettingsStorage 1.0 SettingsStorage.qml
 PerformanceHistory 1.0 PerformanceHistory.qml
 SettingsAppTheme 1.0 SettingsAppTheme.qml
 SettingsAppearance 1.0 SettingsAppearance.qml
+SettingsCaptures 1.0 SettingsCaptures.qml
+SettingsSection 1.0 SettingsSection.qml
+SettingsRow 1.0 SettingsRow.qml
+FocusFollow 1.0 FocusFollow.qml
 SettingsDisplays 1.0 SettingsDisplays.qml
 DemoDisplay 1.0 DemoDisplay.qml
 SettingsTool 1.0 SettingsTool.qml

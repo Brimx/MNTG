@@ -77,6 +77,13 @@ NetworkManager, BlueZ, UPower/sysfs, and Power Profiles Daemon.
   `--record-dir`). Shortcuts: `Ctrl+Alt+R` monitor without audio, `Super+Alt+R`
   with output audio, `Super+Shift+Alt+R` region. It publishes REC state and
   stops on lock or exit.
+- Screenshots are copied to the clipboard and saved to `Capturas` inside the XDG
+  pictures directory (change with `MNTG_SCREENSHOT_DIR`). OCR saves no image.
+- Settings → Captures writes `~/.config/mntg/capture.json`: screenshot and
+  recording folders, save or copy only, success notice, and swappy editing.
+  `MNTG_SCREENSHOT_DIR`, `MNTG_RECORD_DIR`, and `--record-dir` take precedence;
+  the supervisor marks its own default recording folder with
+  `MNTG_RECORD_DIR_DEFAULT` so the saved one can replace it.
 - Two `wl-paste` watchers feed the private `cliphist` history
   (`$XDG_CACHE_HOME/mntg/cliphist/db`).
 - Appearance, windows, shortcuts, texture, weather, and services preferences

@@ -58,7 +58,7 @@ Item {
         Tap { compact: true; text: qsTr("Plano"); outlined: true; enabled: eq.available; onClicked: eq.draft = [0,0,0,0,0] }
         Tap {
             objectName: "applyEq"; compact: true; text: qsTr("Aplicar"); selected: true
-            enabled: eq.available && !!eq.draft && !eq.sound.busy
+            enabled: eq.available && !!eq.draft && !eq.sound.writing
             onClicked: eq.sound.send("effects", {mono:eq.sound.effects.mono,bands:eq.draft})
         }
     }

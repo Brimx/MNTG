@@ -175,12 +175,14 @@ FocusScope {
             contentWidth: width
             contentHeight: rows.implicitHeight
             ScrollBar.vertical: ScrollBar {}
+            FocusFollow { view: index }
 
             ColumnLayout {
                 id: rows
                 width: index.width - 10
-                spacing: 6
+                spacing: 2
 
+                SectionTitle { visible: root.page === "panels"; title: qsTr("Barra superior") }
                 SettingRow {
                     objectName: "settingsAppsBar"
                     visible: root.page === "panels"
@@ -214,6 +216,7 @@ FocusScope {
                     value: root.session.drawers.barUnified ? qsTr("Unificada") : qsTr("Islas")
                     onClicked: root.session.drawers.barUnified = !root.session.drawers.barUnified
                 }
+                SectionTitle { title: qsTr("Lanzador") }
                 SettingRow {
                     objectName: "settingsAppsLauncher"
                     title: qsTr("Lanzador")
@@ -234,21 +237,14 @@ FocusScope {
                     text: qsTr("Reintentar")
                     onClicked: root.send("list")
                 }
+                SectionTitle { visible: root.page === "apps"; title: qsTr("Inicio automático") }
                 Loader {
                     Layout.fillWidth: true
-                    Layout.topMargin: 12
                     active: root.page === "apps"
                     visible: active
                     sourceComponent: SettingsServices { desktop: root.desktop; mode: "autostart" }
                 }
-                LabelText {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 12
-                    Layout.preferredHeight: 28
-                    visible: root.page === "apps"
-                    text: qsTr("Orígenes de inicio")
-                    font.family: Ink.bold.name
-                }
+                SectionTitle { visible: root.page === "apps"; title: qsTr("Orígenes de inicio") }
                 LabelText {
                     Layout.fillWidth: true
                     visible: root.page === "apps" && !!root.startupStatus
@@ -349,6 +345,8 @@ FocusScope {
         }
     }
 
+    component SectionTitle: SettingsSection { Layout.fillWidth: true }
+
     component SettingRow: Tap {
         id: row
         required property string title
@@ -357,7 +355,10 @@ FocusScope {
         leftPadding: 14
         rightPadding: 14
         implicitHeight: 46
-        outlined: true
+        Rectangle {
+            anchors.bottom: parent.bottom; width: parent.width
+            height: Ink.rowDividerWidth; color: Ink.rowDivider
+        }
         hint: value ? qsTr("%1, %2").arg(title).arg(value) : title
         contentItem: RowLayout {
             LabelText {

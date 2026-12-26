@@ -26,7 +26,7 @@ TestCase {
     }
     function cleanup() { win.finish(); wait(50) }
     function test_allPages() {
-        compare(view.pages.length,17)
+        compare(view.pages.length,18)
         verify(!view.dirty)
         for (const page of view.pages) {
             view.go(page[0])
@@ -211,13 +211,13 @@ TestCase {
         const shutdown = findChild(demo.controls, "session-shutdown")
         tryVerify(() => shutdown.visible && demo.controls.width === 204)
         const symbols = new Set()
-        for (const action of ["lock","logout","restart","shutdown"]) {
+        for (const action of ["lock","suspend","logout","restart","shutdown"]) {
             const button = findChild(demo.controls,"session-"+action)
             verify(button.symbol.length && button.hint.length)
-            compare(button.text,"")
+            verify(button.text.length)
             symbols.add(button.symbol)
         }
-        compare(symbols.size,4)
+        compare(symbols.size,5)
         wait(190)
         mouseClick(shutdown)
         compare(demo.currentPage, "")
@@ -257,6 +257,56 @@ TestCase {
         verify(demo.sampleData.dnd)
         mouseClick(findChild(view,"quiet"))
         verify(!demo.sampleData.dnd)
+    }
+    function test_quietExceptions() {
+        const session = demo.sampleData
+        session.quiet(0)
+        const app = {appName: "Chat"}
+        verify(session.notices.shows(app))
+        view.go("notifications")
+        session.quiet(15)
+        verify(session.quietUntil > Date.now())
+        verify(!session.notices.shows(app))
+        const allow = findChild(view, "allow-Chat")
+        tryVerify(() => allow.visible)
+        allow.clicked()
+        verify(session.notices.shows(app))
+        // Reinicio de la shell: se respeta la hora de fin y una vencida se apaga.
+        const saved = JSON.parse(JSON.stringify(session.notices.state()))
+        session.quiet(0)
+        session.notices.restore(saved)
+        verify(session.dnd)
+        compare(session.quietUntil, saved.quietUntil)
+        compare(session.quietMinutes, 15)
+        session.notices.restore(Object.assign({}, saved, {quietUntil: Date.now() - 1000}))
+        verify(!session.dnd)
+        session.allowApp("Chat", false)
+        session.quiet(0)
+    }
+    function test_captures() {
+        view.go("captures")
+        tryVerify(() => !!view.content?.values)
+        const copy = findChild(view, "capture-save")
+        copy.clicked()
+        compare(view.content.values.save, false)
+        const field = findChild(view, "screenshotDir")
+        field.text = "relativa"
+        verify(view.dirty)
+        field.accepted()
+        compare(view.content.errorKey, "screenshotDir")
+        field.text = "~/Capturas"
+        field.accepted()
+        compare(view.content.values.screenshotDir, "~/Capturas")
+        verify(!view.dirty)
+        // El foco de teclado desplaza la página a la altura mínima.
+        win.height = 360
+        wait(150)
+        const last = findChild(view, "capture-notify")
+        last.forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(() => last.mapToItem(view, 0, 0).y + last.height <= view.height)
+        win.height = 1080
+        wait(150)
+        copy.clicked()
     }
     function test_systemMetrics() {
         view.go("performance")

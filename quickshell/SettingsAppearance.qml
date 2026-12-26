@@ -48,43 +48,50 @@ FocusScope {
         contentHeight: Math.max(590,availableHeight)
         Item {
             width: scroll.contentWidth; height: scroll.contentHeight
+            Flow {
+                id: textureControls
+                x: 4; width: scroll.availableWidth-8; spacing: 8
+                Flow {
+                    width: Math.min(412, textureControls.width); spacing: 8
+                    LabelText { width: textureControls.width < 412 ? textureControls.width : 176; height: 32; text: qsTr("Intensidad de textura") }
+                    Tap {
+                        compact: true; outlined: true; enabled: !pane.savingTexture
+                        text: qsTr("Suave"); selected: Ink.textureIntensity === "subtle"
+                        onClicked: pane.setTexture("subtle")
+                    }
+                    Tap {
+                        id: normalTexture; compact: true; outlined: true; enabled: !pane.savingTexture
+                        text: qsTr("Media"); selected: Ink.textureIntensity === "normal"
+                        onClicked: pane.setTexture("normal")
+                    }
+                    Tap {
+                        compact: true; outlined: true; enabled: !pane.savingTexture
+                        text: qsTr("Intensa"); selected: Ink.textureIntensity === "vivid"
+                        onClicked: pane.setTexture("vivid")
+                    }
+                }
+                Flow {
+                    width: Math.min(350, textureControls.width); spacing: 8
+                    LabelText { height: 32; width: 210; text: qsTr("Reducir movimiento en MNTG"); elide: Text.ElideRight }
+                    Tap {
+                        id: motion; objectName: "reduceMotion"; compact: true; outlined: true
+                        selected: Ink.motion === 0
+                        enabled: !Qt.application.arguments.includes("--reduced-motion")
+                        text: selected ? qsTr("Activado") : qsTr("Desactivado")
+                        hint: qsTr("Reducir movimiento en MNTG: %1").arg(text)
+                        onClicked: Ink.reduceMotion = !Ink.reduceMotion
+                    }
+                }
+                LabelText { height: 32; visible: !!pane.textureError; text: pane.textureError; color: Ink.alert }
+            }
             Loader {
-                id: editor; y: textureControls.height + 10; width: parent.width; height: parent.height-y-46
+                id: editor; y: textureControls.height + 14; width: parent.width; height: parent.height-y
                 sourceComponent: AppearanceEditor {
                     controller: pane.controller
                     embedded: true
                     onDismiss: pane.discard()
                     onLeave: pane.leave()
                 }
-            }
-            Flow {
-                id: textureControls
-                x: 4; width: scroll.availableWidth-8; spacing: 8
-                LabelText { width: 176; height: 32; text: qsTr("Intensidad de textura") }
-                Tap {
-                    compact: true; outlined: true; enabled: !pane.savingTexture
-                    text: qsTr("Suave"); selected: Ink.textureIntensity === "subtle"
-                    onClicked: pane.setTexture("subtle")
-                }
-                Tap {
-                    id: normalTexture; compact: true; outlined: true; enabled: !pane.savingTexture
-                    text: qsTr("Media"); selected: Ink.textureIntensity === "normal"
-                    onClicked: pane.setTexture("normal")
-                }
-                Tap {
-                    compact: true; outlined: true; enabled: !pane.savingTexture
-                    text: qsTr("Intensa"); selected: Ink.textureIntensity === "vivid"
-                    onClicked: pane.setTexture("vivid")
-                }
-                LabelText { height: 32; visible: !!pane.textureError; text: pane.textureError; color: Ink.alert }
-            }
-            LabelText { x: 4; height: 36; y: parent.height-36; text: qsTr("Reducir movimiento en MNTG") }
-            Tap {
-                id: motion; anchors.right: parent.right; anchors.bottom: parent.bottom; outlined: true
-                selected: Ink.motion === 0
-                enabled: !Qt.application.arguments.includes("--reduced-motion")
-                text: selected ? qsTr("Activado") : qsTr("Desactivado")
-                onClicked: Ink.reduceMotion = !Ink.reduceMotion
             }
         }
     }

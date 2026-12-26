@@ -76,6 +76,14 @@ BlueZ, UPower/sysfs y Power Profiles Daemon.
   `~/Vídeos/Recordings` (se puede cambiar con `MNTG_RECORD_DIR` o `--record-dir`).
   Atajos: `Ctrl+Alt+R` monitor sin audio, `Super+Alt+R` con audio de salida,
   `Super+Shift+Alt+R` región. Publica el estado REC y detiene al bloquear o salir.
+- Las capturas se copian al portapapeles y se guardan en `Capturas` dentro del
+  directorio XDG de imágenes (se puede cambiar con `MNTG_SCREENSHOT_DIR`). El OCR
+  no guarda imagen.
+- Ajustes → Capturas escribe `~/.config/mntg/capture.json`: carpetas de capturas
+  y grabaciones, guardar o solo copiar, aviso al terminar y edición con swappy.
+  `MNTG_SCREENSHOT_DIR`, `MNTG_RECORD_DIR` y `--record-dir` mandan; el supervisor
+  marca su carpeta de grabaciones predeterminada con `MNTG_RECORD_DIR_DEFAULT`
+  para que la guardada pueda sustituirla.
 - Dos vigilantes de `wl-paste` alimentan el historial privado de `cliphist`
   (`$XDG_CACHE_HOME/mntg/cliphist/db`).
 - La apariencia, ventanas, atajos, textura, clima y preferencias de servicios

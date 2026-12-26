@@ -15,7 +15,7 @@ Column {
         required property var choices
         signal choose(string name)
         height: 32
-        enabled: count > 0 && !mixer.sound.busy
+        enabled: count > 0 && !mixer.sound.writing
         model: choices
         textRole: "description"
         Accessible.name: purpose
@@ -50,7 +50,7 @@ Column {
         required property var device
         required property string kind
         readonly property var params: kind === "stream" ? {index:device.index,serial:device.serial || undefined} : {target:device?.name}
-        enabled: !!device && !mixer.sound.busy
+        enabled: !!device && !mixer.sound.writing
         spacing: 6
         Tap {
             compact: true; selected: !!volume.device?.mute
@@ -83,7 +83,7 @@ Column {
             text: selected ? qsTr("Mono · Sí") : qsTr("Mono · No")
             hint: qsTr("Mezclar ambos canales en ") + (mixer.sound.sink?.description ?? "")
             selected: !!mixer.sound.effects.mono
-            enabled: !!mixer.sound.effects.available && !mixer.sound.busy
+            enabled: !!mixer.sound.effects.available && !mixer.sound.writing
             onClicked: mixer.sound.send("effects", {mono:!selected,bands:mixer.sound.effects.bands})
         }
     }
@@ -100,7 +100,7 @@ Column {
             enabled: !!mixer.sound.sink && (mixer.sound.sink.channels?.length ?? 0) === 2
                 && mixer.sound.sink.channels.includes("front-left")
                 && mixer.sound.sink.channels.includes("front-right")
-                && !mixer.sound.busy
+                && !mixer.sound.writing
             Accessible.name: qsTr("Balance de salida")
             onCommit: amount => mixer.sound.send("balance",{target:mixer.sound.sink.name,value:amount/100})
         }

@@ -70,6 +70,22 @@ Item {
             compare(disbanded.map(pin => pin.id), ["a.desktop", "missing.desktop", "b.desktop"])
         }
 
+        function test_removingLastAppDropsTheFolder() {
+            const order = [{type: "app", id: "a.desktop"}, {type: "folder", name: "C", apps: ["b.desktop"]}]
+            compare(Pins.remove(order, 1, 0).length, 1)
+            const out = Pins.moveOut(order, 1, 0)
+            compare(out.map(pin => pin.id), ["a.desktop", "b.desktop"])
+            editor.draft = Pins.copy(order)
+            editor.folder = 1
+            editor.select(0)
+            editor.remove()
+            compare(editor.folder, -1)
+            compare(editor.draft.length, 1)
+            editor.undo()
+            compare(editor.folder, 1)
+            compare(editor.draft[1].apps, ["b.desktop"])
+        }
+
         function test_dragReorderAndApply() {
             const handle = findChild(editor, "pinDragHandle0")
             verify(handle)

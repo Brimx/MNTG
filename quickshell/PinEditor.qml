@@ -135,8 +135,13 @@ FocusScope {
     }
 
     function remove() {
-        if (current?.type === "app")
-            record(Pins.remove(draft, folder, selected), folder, selected)
+        if (current?.type !== "app")
+            return
+        const next = Pins.remove(draft, folder, selected)
+        if (folder >= 0 && next.length < draft.length)
+            record(next, -1, folder)
+        else
+            record(next, folder, selected)
     }
 
     function startNaming(index, rename, source = -1) {
@@ -470,7 +475,11 @@ FocusScope {
                 visible: editor.folder >= 0
                 text: qsTr("Sacar de carpeta")
                 enabled: editor.current !== null
-                onClicked: editor.record(Pins.moveOut(editor.draft, editor.folder, editor.selected), -1, editor.folder + 1)
+                onClicked: {
+                    const next = Pins.moveOut(editor.draft, editor.folder, editor.selected)
+                    // Si la carpeta quedó vacía desaparece y la app ocupa su lugar.
+                    editor.record(next, -1, editor.folder + next.length - editor.draft.length)
+                }
             }
         }
 

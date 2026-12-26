@@ -9,7 +9,9 @@ FocusScope {
     required property var store
     required property var session
     required property bool toast
-    readonly property var latest: store.items[0] ?? null
+    // En No molestar el toast solo puede mostrar apps exceptuadas.
+    readonly property var latest: store.items.find(entry => !toast || !session.dnd
+        || (session.dndAllow ?? []).includes(entry.notice?.appName?.trim() || qsTr("Sistema"))) ?? null
     property var folded: []
     property bool confirming: false
     implicitHeight: toast ? popup.implicitHeight + 28 : Math.min(516, Math.max(206, list.contentHeight + 112))
@@ -34,7 +36,6 @@ FocusScope {
                     id: toastIcon
                     anchors.centerIn: parent; width: 14; height: 14
                     name: center.latest?.notice?.appIcon ?? ""
-                    source: center.latest?.notice?.image ?? ""
                     fillMode: Image.PreserveAspectFit
                 }
                 LabelText {
@@ -50,7 +51,16 @@ FocusScope {
                 color: Ink.accent; font.family: Ink.mono.name; font.pixelSize: 13
             }
         }
-        NoticeCard { width: parent.width; entry: center.latest; toast: true }
+        NoticeCard {
+            width: parent.width; entry: center.latest; toast: true
+            // Sin esto, el toast pasaría a mostrar el aviso anterior.
+            onActionInvoked: center.session.drawers?.closePage
+                ? center.session.drawers.closePage("toast") : center.session.page = ""
+        }
+    }
+    HoverHandler {
+        enabled: center.toast
+        onHoveredChanged: center.session.holdToast?.(hovered)
     }
     Item {
         anchors.fill: parent; visible: !center.toast && !center.session.drawers?.locked

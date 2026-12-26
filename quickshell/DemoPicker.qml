@@ -11,12 +11,13 @@ Item {
     property bool appThunar: false
     property bool appFirefoxPrepared: false
     property bool appThunarPrepared: false
+    property var demoCaptures: ({screenshotDir:"", recordDir:"", save:true, notify:true, edit:false})
     property var demoBindings: [
-        {title:"SUPER + I", default:"SUPER + I", value:"Abrir Ajustes", customized:false},
-        {title:"SUPER + V", default:"SUPER + V", value:"Historial del portapapeles", customized:false},
-        {title:"SUPER + PERIOD", default:"SUPER + PERIOD", value:"Selector de emojis", customized:false},
-        {title:"SUPER + A", default:"SUPER + A", value:"Centro de control", customized:false},
-        {title:"SUPER + Q", value:"Cerrar ventana"},
+        {title:"SUPER + I", group:"Paneles de MNTG", default:"SUPER + I", value:"Abrir Ajustes", customized:false},
+        {title:"SUPER + V", group:"Paneles de MNTG", default:"SUPER + V", value:"Historial del portapapeles", customized:false},
+        {title:"SUPER + PERIOD", group:"Paneles de MNTG", default:"SUPER + PERIOD", value:"Selector de emojis", customized:false},
+        {title:"SUPER + A", group:"Paneles de MNTG", default:"SUPER + A", value:"Centro de control", customized:false},
+        {title:"SUPER + Q", group:"Ventanas", value:"Cerrar ventana"},
         {gesture:true,title:"3 dedos · Izquierda", value:"Pista anterior"},
         {gesture:true,title:"3 dedos · Derecha", value:"Siguiente pista"},
         {gesture:true,title:"3 dedos · Arriba", value:"Mostrar espacio especial"},
@@ -151,6 +152,18 @@ Item {
         }
         if (req.kind === "storage") { demoStorageRequest(req); return }
         if (req.kind === "settings") {
+            if (req.action === "captures") {
+                if (req.key?.endsWith("Dir") && req.value && !/^(\/|~)/.test(req.value)) {
+                    result(req,{error:qsTr("Escribe una ruta completa, por ejemplo ~/Imágenes/Capturas."), key:req.key}); return
+                }
+                if (req.key) settingsState.demoCaptures = Object.assign({},settingsState.demoCaptures,{[req.key]:req.value})
+                const prefs = settingsState.demoCaptures
+                result(req,{captures:Object.assign({},prefs,{
+                    screenshotResolved:prefs.screenshotDir || "/home/demo/Imágenes/Capturas",
+                    recordResolved:prefs.recordDir || "/home/demo/Vídeos/Recordings",
+                    screenshotLocked:false, recordLocked:false, recorder:true})})
+                return
+            }
             if (req.action === "texture") { result(req,{level:req.level ?? Ink.textureIntensity}); return }
             if (req.action === "info" && req.page === "shortcuts") { result(req,{rows:settingsState.demoBindings}); return }
             if (req.action === "info" && req.page === "keyboard") {

@@ -482,6 +482,27 @@ TestCase {
         keyClick(Qt.Key_Escape)
         compare(demo.sampleData.page, "")
     }
+    function test_clipboardEditImage() {
+        demo.requestActivate()
+        tryVerify(() => demo.active)
+        demo.sampleData.page = "clipboard"
+        const picker = findChild(demo.view, "picker")
+        const query = findChild(picker, "query")
+        tryVerify(() => query.activeFocus)
+        tryCompare(picker.items, "length", 5)
+        const edit = findChild(picker, "edit")
+        verify(!edit.visible)
+        for (let i = 0; i < 4; i++) keyClick(Qt.Key_Down)
+        verify(picker.selected.image)
+        tryVerify(() => edit.visible)
+        // El selector se cierra y destruye su backend al recibir la respuesta.
+        let sent = null
+        picker.backend.result.connect(request => sent = [request.action, request.id])
+        keyClick(Qt.Key_E, Qt.ControlModifier)
+        tryVerify(() => sent !== null)
+        compare(sent, ["edit", 5])
+        tryCompare(demo.sampleData, "page", "")
+    }
     function test_emoji() {
         demo.requestActivate()
         tryVerify(() => demo.active)

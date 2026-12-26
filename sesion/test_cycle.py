@@ -108,6 +108,19 @@ with cycle.signals(), cycle.child(["/usr/bin/sleep", "15"], os.environ) as proc:
             self.assertEqual(cycle.launch(self.env), 23)
         self.assertFalse((self.base / "hyprmoncfg.writer.lock").exists())
 
+    def test_power_daemon_restarts_are_bounded(self):
+        for key in ("MNTG_PROFILES", "HYPRMONCFG_MONITORS_CONF"):
+            self.env.pop(key)
+        fake = FAKE.replace(', "hyprmoncfg.writer.lock"', '').replace(
+            "raise SystemExit(23)", "time.sleep(1)\nraise SystemExit(23)")
+        power = [self.script("power", 'echo x >> "$1"; exit 1'), str(self.base / "starts")]
+        with patch.object(cycle, "COMPOSITOR", ["/usr/bin/python3", "-c", fake]), \
+             patch.object(cycle, "PASTE", self.paste), patch.object(cycle, "RESTART_DELAY", .05), \
+             patch.object(cycle, "RESTART_LIMIT", 2), \
+             patch("energy.optional", return_value=[power]):
+            self.assertEqual(cycle.launch(self.env), 23)
+        self.assertEqual((self.base / "starts").read_text().split(), ["x"] * 3)
+
     def test_real_daemon_private_socket_and_cleanup(self):
         with patch.object(cycle, "COMPOSITOR", ["/usr/bin/python3", "-c", FAKE]), \
              patch.object(cycle, "PASTE", self.paste):

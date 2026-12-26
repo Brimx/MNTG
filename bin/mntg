@@ -40,6 +40,7 @@ CORE = {
     "slurp": "slurp",
     "hyprpicker": "hyprpicker",
     "tesseract": "tesseract",
+    "swappy": "swappy",
     "pactl": "libpulse",
     "powerprofilesctl": "power-profiles-daemon",
     "notify-send": "libnotify",
@@ -368,6 +369,10 @@ def rollback(args):
         if not backups:
             raise RuntimeError("No hay respaldo de configuración para restaurar.")
         source = backups[-1]
+        # Después de elegir el origen: el respaldo nuevo no debe restaurarse sobre sí mismo.
+        backup = backup_config("pre-rollback-" + previous)
+        if backup:
+            print("Respaldo de configuración:", backup)
         for item in source.iterdir():
             if item.name in ("install.json", "backups"):
                 continue

@@ -20,7 +20,7 @@ def test_ipc():
         (Path(tmp) / "applications/demo.desktop").write_text(
             "[Desktop Entry]\nType=Application\nName=Demo\nExec=/usr/bin/false\n")
         env["MNTG_LYRICS_DIR"] = tmp
-        (Path(tmp) / "MNTG - Frecuencias.lrc").write_text("[00:01.00]Una línea de prueba")
+        (Path(tmp) / "Daft Punk - Harder, Better, Faster, Stronger.lrc").write_text("[00:01.00]Una línea de prueba")
         walls = Path(tmp) / "Fondos de prueba"
         walls.mkdir()
         env["MNTG_WALLPAPERS"] = str(walls)

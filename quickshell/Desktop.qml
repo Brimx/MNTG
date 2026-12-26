@@ -91,6 +91,16 @@ Item {
 
     Variants {
         model: Quickshell.screens
+        RecIndicator {
+            required property var modelData
+            screen: modelData
+            session: desktop.session
+            outputFullscreen: Hyprland.monitorFor(modelData)?.activeWorkspace?.hasFullscreen ?? false
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
         OsdSensor {
             required property var modelData
             screen: modelData

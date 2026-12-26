@@ -1,5 +1,5 @@
 """Supervisión del compositor y sus auxiliares en la sesión MNTG."""
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 import json
 import os
 from pathlib import Path
@@ -19,6 +19,9 @@ import services_panel
 PASTE = "/usr/bin/wl-paste"
 MONITOR = "/usr/bin/hyprmoncfgd"
 COMPOSITOR = ["/usr/bin/start-hyprland", "--", "-c"]
+# La espera deja que se libere el nombre ScreenSaver; el tope evita un bucle de reinicios.
+RESTART_DELAY = 2
+RESTART_LIMIT, RESTART_WINDOW = 5, 300
 
 
 def monitor_args(env):
@@ -73,7 +76,7 @@ def child(argv, env):
         # Incluye descendientes aunque haya caído el líder del grupo.
         try:
             os.killpg(proc.pid, signal.SIGTERM)
-            proc.wait(timeout=7 if argv[-1] == "serve" else 3)
+            proc.wait(timeout=18 if argv[-1] == "serve" else 3)
         except subprocess.TimeoutExpired:
             os.killpg(proc.pid, signal.SIGKILL)
         except ProcessLookupError:
@@ -154,8 +157,9 @@ def launch(env):
         controls.boot()
         if recorder := active.get("MNTG_RECORDER"):
             watch([*energy.PYTHON, recorder, "serve"], active)
+        power_command = power = None
         for command in energy.optional(active):
-            watch(command, active)
+            power_command, power = command, watch(command, active)
         if shell := active.get("MNTG_SHELL"):
             # ExitStack detiene primero la interfaz, luego restaura las rutas propias.
             stack.callback(audio.cleanup, active)
@@ -164,8 +168,10 @@ def launch(env):
         for mime in ("text", "image"):
             watch([PASTE, "--type", mime, "--watch", *energy.PYTHON,
                    str(Path(__file__).with_name("pickers.py")), "store"], active)
+        restarts, restart_at = [], None
         while True:
-            for key, _ in events.select():
+            wait = None if restart_at is None else max(0, restart_at - time.monotonic())
+            for key, _ in events.select(wait):
                 if key.fileobj is service_socket:
                     services_panel.serve_one(service_socket, controls)
                     continue
@@ -179,3 +185,18 @@ def launch(env):
                 if proc is daemon:
                     # Conservar el último diseño en memoria, sin cerrar las aplicaciones.
                     print("Perfiles automáticos inactivos hasta el siguiente inicio.", flush=True)
+                if proc is power:
+                    # Retira hypridle y pactl huérfanos; hyprlock corre en otra sesión.
+                    with suppress(ProcessLookupError):
+                        os.killpg(proc.pid, signal.SIGTERM)
+                    now = time.monotonic()
+                    restarts = [start for start in restarts if now - start < RESTART_WINDOW]
+                    if len(restarts) < RESTART_LIMIT:
+                        restarts.append(now)
+                        restart_at = now + RESTART_DELAY
+                    else:
+                        print("Energía inactiva: demasiados reinicios. El bloqueo manual sigue disponible.",
+                              flush=True)
+            if restart_at is not None and time.monotonic() >= restart_at:
+                restart_at = None
+                power = watch(power_command, active)

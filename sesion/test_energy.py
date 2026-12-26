@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock, call
+from unittest.mock import Mock, call, patch
 
 import energy
 
@@ -99,6 +99,108 @@ class PolicyTest(unittest.TestCase):
         self.assertFalse(self.policy.status()["awake"])
 
 
+class LockTest(unittest.TestCase):
+    """hyprlock y el daemon siempre simulados: no se bloquea la sesión real."""
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.env = {"XDG_RUNTIME_DIR": str(self.root), "MNTG_ENERGY_DIR": str(self.root),
+                    "HOME": str(self.root)}
+
+    def run_main(self, action):
+        with patch.dict(energy.os.environ, self.env, clear=True), \
+             patch.object(energy.sys, "argv", ["energy.py", action]), \
+             patch.object(energy.sys, "stderr"), patch.object(energy.Locker, "start") as start:
+            return energy.main(), start
+
+    def test_lock_without_daemon_locks_directly(self):
+        for action in ("lock", "external-lock", "idle-lock"):
+            code, start = self.run_main(action)
+            self.assertEqual(code, 0)
+            start.assert_called_once_with()
+
+    def test_lock_suspend_without_daemon_locks_and_reports(self):
+        code, start = self.run_main("lock-suspend")
+        self.assertEqual(code, 1)
+        start.assert_called_once_with()
+
+    def test_other_actions_without_daemon_do_not_lock(self):
+        code, start = self.run_main("status")
+        self.assertEqual(code, 1)
+        start.assert_not_called()
+
+    def test_locker_that_dies_on_start_is_an_error(self):
+        with patch.object(energy, "HYPRLOCK", "/usr/bin/false"), \
+             self.assertRaisesRegex(RuntimeError, "al arrancar"):
+            energy.Locker(self.root / "hyprlock.conf").start()
+
+    def test_crashed_locker_is_restarted_with_limit(self):
+        locker = energy.Locker(self.root / "hyprlock.conf", clock=lambda: 100)
+        process = Mock()
+        process.wait.side_effect = energy.subprocess.TimeoutExpired("hyprlock", .5)
+        with patch.object(energy.subprocess, "Popen", return_value=process) as popen:
+            locker.start()
+            self.assertTrue(popen.call_args.kwargs["start_new_session"])
+            process.poll.return_value = -11
+            for _ in range(energy.LOCK_RESTARTS):
+                locker.check()
+            with self.assertRaisesRegex(RuntimeError, "repetidamente"):
+                locker.check()
+            self.assertEqual(popen.call_count, 1 + energy.LOCK_RESTARTS)
+
+    def test_unlock_does_not_restart_locker(self):
+        locker = energy.Locker(self.root / "hyprlock.conf")
+        locker.process = Mock(**{"poll.return_value": 0})
+        with patch.object(energy.subprocess, "Popen") as popen:
+            locker.check()
+            locker.check()
+        popen.assert_not_called()
+
+
+class LockStyleTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.env = {"HOME": str(self.root), "XDG_CONFIG_HOME": str(self.root / "config"),
+                    "MNTG_WALLPAPERS": str(self.root / "walls"),
+                    "MNTG_APPEARANCE_STATE": str(self.root / "appearance.json")}
+
+    def test_without_wallpaper_or_manifest_uses_plain_colour(self):
+        config = energy.lock_config(self.env)
+        self.assertNotIn("path =", config)
+        self.assertIn("color = rgb(121316)", config)
+        for expected in ("$TIME", "Stack Sans Notch", "rgb(b33625)", "rgb(e9e2d0)", "lock-date",
+                         "Bloq Mayús", "$LAYOUT", "fail_text = $FAIL · intentos: $ATTEMPTS"):
+            self.assertIn(expected, config)
+
+    def test_current_wallpaper_and_palette_are_escaped_for_hyprlang(self):
+        import appearance
+        wall = self.root / "Cañón #1.png"
+        wall.write_bytes(b"imagen")
+        appearance.commit(appearance.derive_theme("cc3366"), env=self.env,
+                          metadata={"path": str(wall)})
+        theme = appearance.load_manifest(self.env)["theme"]
+        config = energy.lock_config(self.env)
+        self.assertIn(f"path = {self.root}/Cañón ##1.png", config)
+        self.assertIn(f"outer_color = rgb({theme['primary'].lstrip('#')})", config)
+
+    def test_damaged_manifest_still_writes_a_config(self):
+        (self.root / "appearance.json").write_text("{roto")
+        with patch.object(energy.sys, "stderr"):
+            energy.write_lock_config(self.root, self.env)
+        self.assertIn("input-field", (self.root / "hyprlock.conf").read_text())
+
+    def test_config_is_refreshed_before_each_start(self):
+        order = Mock()
+        order.popen.return_value.wait.side_effect = energy.subprocess.TimeoutExpired("hyprlock", .5)
+        locker = energy.Locker(self.root / "hyprlock.conf", prepare=order.prepare)
+        with patch.object(energy.subprocess, "Popen", order.popen):
+            locker.start()
+        self.assertEqual([entry[0] for entry in order.mock_calls[:2]], ["prepare", "popen"])
+
+    def test_lock_date_is_spanish_without_system_locale(self):
+        self.assertEqual(energy.lock_date(energy.time.struct_time((2026, 12, 25, 0, 0, 0, 4, 359, 0))),
+                         "viernes, 25 de diciembre")
+
+
 class InputsTest(unittest.TestCase):
     def test_screen_saver_rejects_another_owner(self):
         saver = energy.ScreenSaver.__new__(energy.ScreenSaver)
@@ -120,7 +222,7 @@ class InputsTest(unittest.TestCase):
             root = Path(tmp)
             config = root / "config"
             config.mkdir()
-            env = {"XDG_RUNTIME_DIR": tmp, "XDG_CONFIG_HOME": str(config)}
+            env = {"XDG_RUNTIME_DIR": tmp, "XDG_CONFIG_HOME": str(config), "HOME": tmp}
             energy.stage(env)
             self.assertEqual(list(config.iterdir()), [])
             self.assertEqual(list(energy.optional(env)), [])
@@ -131,7 +233,9 @@ class InputsTest(unittest.TestCase):
             for seconds in (180, 210, 300):
                 self.assertIn(f"timeout = {seconds}", idle)
             self.assertIn("inhibit_sleep = 3", idle)
-            self.assertIn("module = hyprlock", (folder / "hyprlock.conf").read_text())
+            lock = (folder / "hyprlock.conf").read_text()
+            self.assertIn("module = hyprlock", lock)
+            self.assertIn("fail_text = $FAIL · intentos: $ATTEMPTS", lock)
 
     def test_battery_diagnostic_reads_separate_charge_and_threshold(self):
         with tempfile.TemporaryDirectory() as tmp:

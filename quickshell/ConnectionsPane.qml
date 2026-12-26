@@ -24,11 +24,14 @@ Item {
     }
     function submit() {
         if (!chosen || chosen.unsupported) return
+        let rejected = false
         try {
-            backend.link(kind, selectedKey, prompt ? secret.text : "")
+            rejected = backend.link(kind, selectedKey, prompt ? secret.text : "") === false
         } finally {
-            secret.clear()
-            reveal.checked = false
+            if (!rejected) {
+                secret.clear()
+                reveal.checked = false
+            }
         }
     }
     onChosenChanged: if (!chosen) clearSelection()

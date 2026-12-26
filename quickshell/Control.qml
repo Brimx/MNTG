@@ -128,7 +128,13 @@ InkSurface {
             width: parent.width; visible: box.detail === "Sesión"; spacing: 6
             Tap {
                 objectName: "session-lock"; width: parent.width; symbol: "\ue2fe"; outlined: true
+                text: qsTr("Bloquear"); alignLeft: true
                 hint: qsTr("Bloquear la pantalla"); enabled: box.s.canLock; onClicked: box.s.lock()
+            }
+            Tap {
+                objectName: "session-suspend"; width: parent.width; symbol: "\ue330"; outlined: true
+                text: qsTr("Suspender"); alignLeft: true
+                hint: qsTr("Suspender el equipo"); enabled: box.s.canLock && !box.s.recording; onClicked: box.s.suspend()
             }
             Repeater {
                 model: [
@@ -140,7 +146,7 @@ InkSurface {
                     required property var modelData
                     objectName: "session-" + modelData.name
                     width: content.width; outlined: true
-                    symbol: modelData.icon
+                    symbol: modelData.icon; text: modelData.label; alignLeft: true
                     tint: modelData.name === "shutdown" ? Ink.alert : Ink.paper
                     enabled: !box.s.recording
                     hint: modelData.hint

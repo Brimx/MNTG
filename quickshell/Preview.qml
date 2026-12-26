@@ -66,7 +66,7 @@ Window {
             minWidth: Math.min(width, 360),
             minHeight: page === "control" || page === "clock" ? height : Math.min(height, bottom ? 280 : 200),
             priority: id === "companion" ? 2 : 1,
-            input: page !== "toast",
+            input: true,
             focus: page === "clipboard" || page === "emoji" || page === "launcher" ? "search"
                 : (page === "toast" ? null : "panel"),
             model: page
@@ -188,9 +188,16 @@ Window {
         function power(action) { page="" }
         property bool recording: false
         property int toastDuration: 5
-        property int quietMinutes: 0
-        function quiet(minutes) { quietMinutes = minutes; dnd = minutes !== 0 }
-        property bool dnd: false
+        property bool toastHeld: false
+        function holdToast(hovered) { toastHeld = hovered }
+        property NoticePolicy notices: NoticePolicy { id: quietPolicy }
+        property alias dnd: quietPolicy.dnd
+        readonly property alias quietMinutes: quietPolicy.quietMinutes
+        readonly property alias quietUntil: quietPolicy.quietUntil
+        readonly property alias dndAllow: quietPolicy.allowed
+        readonly property alias seenApps: quietPolicy.seen
+        function quiet(minutes) { quietPolicy.quiet(minutes) }
+        function allowApp(name, on) { quietPolicy.allow(name, on) }
         property bool awake: false
         property bool canAwake: true
         property bool canDnd: true
@@ -214,6 +221,7 @@ Window {
         function record() { recording=!recording }
         function wake() { awake=!awake }
         function lock() { page="" }
+        function suspend() { page="" }
     }
     Timer { id: timeout; interval: 500; onTriggered: sample.scanning=false }
     QtObject {
