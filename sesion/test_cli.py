@@ -36,6 +36,20 @@ class RollbackTest(unittest.TestCase):
             saved = list((config / "backups").glob("pre-rollback-1-*/launcher.json"))
             self.assertEqual([item.read_text() for item in saved], ["actual"])
 
+    def test_unchanged_sddm_entry_is_not_rewritten(self):
+        cli = load_cli()
+        with tempfile.TemporaryDirectory() as tmp, patch("builtins.print"), \
+                patch.object(cli, "sddm_path", return_value=Path(tmp)):
+            target = cli.install_sddm()
+            target.chmod(0o444)
+            Path(tmp).chmod(0o555)
+            try:
+                with patch.object(cli.subprocess, "run") as sudo:
+                    self.assertEqual(cli.install_sddm(), target)
+                sudo.assert_not_called()
+            finally:
+                Path(tmp).chmod(0o755)
+
 
 if __name__ == "__main__":
     unittest.main()

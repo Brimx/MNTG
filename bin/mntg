@@ -198,6 +198,13 @@ def install_sddm(force=False):
     target = target_dir / "mntg.desktop"
     supervisor = default_root() / "current" / "sesion" / "supervisor.py"
     content = "# Managed by MNTG installer\n" + sddm_content(supervisor)
+    # Apunta a "current": entre versiones no suele cambiar y no hace falta pedir sudo.
+    try:
+        if target.read_text(encoding="utf-8") == content:
+            print("Entrada SDDM sin cambios:", target)
+            return target
+    except (OSError, UnicodeDecodeError):
+        pass
     try:
         target_dir.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
